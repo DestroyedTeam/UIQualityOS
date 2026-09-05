@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/project.schema.json",
+  "title": "UI Quality OS project contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "product", "targets", "status", "gates"],
+  "properties": {
+    "schema_version": {"enum": ["uios.project/v0.1", "uios.project/v0.2"]},
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "critical_jobs"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+        "name": {"type": "string", "minLength": 1},
+        "primary_users": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "critical_jobs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"enum": ["web", "ios", "ipados", "macos", "android", "windows", "linux-gnome", "linux-kde", "linux-generic", "qt"]}
+    },
+    "status": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent_proposed_status", "verifier_status"],
+      "properties": {
+        "agent_proposed_status": {"enum": ["draft", "candidate_ready"]},
+        "verifier_status": {"enum": ["pending", "pending_pilot", "pass", "fail", "blocked"]}
+      }
+    },
+    "gates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required_lanes", "human_task_evidence"],
+      "properties": {
+        "required_lanes": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {"enum": ["machine", "independent_ai", "human"]}
+        },
+        "human_task_evidence": {"enum": ["not_required", "required_for_material_flow_change", "required_for_release"]}
+      }
+    },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirement", "active"],
+      "properties": {
+        "requirement": {"enum": ["mechanical", "micro", "standard", "deep"]},
+        "active": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "run_id",
+                "direction_lock_sha256",
+                "style_fit_sha256",
+                "design_package_sha256",
+                "design_review_sha256"
+              ],
+              "properties": {
+                "run_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+                "direction_lock_sha256": {"$ref": "#/$defs/hash"},
+                "style_fit_sha256": {"$ref": "#/$defs/hash"},
+                "design_package_sha256": {"$ref": "#/$defs/hash"},
+                "design_review_sha256": {"$ref": "#/$defs/hash"}
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"schema_version": {"const": "uios.project/v0.2"}}},
+      "then": {"required": ["design"]},
+      "else": {"not": {"required": ["design"]}}
+    }
+  ],
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

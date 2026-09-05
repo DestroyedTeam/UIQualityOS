@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/evidence.schema.json",
+  "title": "UI Quality OS evidence manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "project", "inputs", "cells", "verdicts"],
+  "properties": {
+    "schema_version": {"enum": ["uios.evidence/v0.1", "uios.evidence/v0.2", "uios.evidence/v0.3"]},
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "revision"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "revision": {"type": ["string", "null"]},
+        "dirty": {"type": ["boolean", "null"]}
+      }
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["contract_sha256", "flows_sha256", "tokens_sha256"],
+      "properties": {
+        "contract_sha256": {"$ref": "#/$defs/hash"},
+        "flows_sha256": {"$ref": "#/$defs/hash"},
+        "tokens_sha256": {"$ref": "#/$defs/hash"},
+        "direction_lock_sha256": {"$ref": "#/$defs/hash"},
+        "style_fit_sha256": {"$ref": "#/$defs/hash"},
+        "design_package_sha256": {"$ref": "#/$defs/hash"},
+        "design_review_sha256": {"$ref": "#/$defs/hash"},
+        "fidelity_contract_sha256": {"$ref": "#/$defs/hash"},
+        "implementation_candidate_sha256": {"$ref": "#/$defs/hash"},
+        "fidelity_evidence_sha256": {"$ref": "#/$defs/hash"},
+        "fidelity_review_sha256": {"$ref": "#/$defs/hash"},
+        "fidelity_human_sha256": {"$ref": "#/$defs/hash"}
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "target", "state", "artifacts", "machine_status"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "target": {"type": "string", "minLength": 1},
+          "state": {"type": "string", "minLength": 1},
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "path", "sha256"],
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "screenshot",
+                    "semantic_tree",
+                    "interaction_trace",
+                    "accessibility_report",
+                    "task_result",
+                    "log",
+                    "motion_trace",
+                    "frame_timeline",
+                    "state_action_trace",
+                    "focus_trace",
+                    "token_snapshot",
+                    "geometry_tree",
+                    "asset_snapshot",
+                    "diff_image",
+                    "comparison_report",
+                    "capture_attestation"
+                  ]
+                },
+                "path": {"type": "string", "minLength": 1},
+                "sha256": {"$ref": "#/$defs/hash"}
+              }
+            }
+          },
+          "machine_status": {"enum": ["pending", "pass", "fail", "unsupported"]}
+        }
+      }
+    },
+    "verdicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["machine", "independent_ai", "human", "release"],
+      "properties": {
+        "machine": {"enum": ["pending", "pass", "fail"]},
+        "independent_ai": {"enum": ["pending", "pass", "changes_required"]},
+        "human": {"enum": ["pending", "not_required", "pass", "fail"]},
+        "release": {"enum": ["blocked", "eligible"]}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"schema_version": {"const": "uios.evidence/v0.1"}}},
+      "then": {
+        "properties": {
+          "inputs": {
+            "not": {
+              "anyOf": [
+                {"required": ["direction_lock_sha256"]},
+                {"required": ["style_fit_sha256"]},
+                {"required": ["design_package_sha256"]},
+                {"required": ["design_review_sha256"]},
+                {"required": ["fidelity_contract_sha256"]},
+                {"required": ["implementation_candidate_sha256"]},
+                {"required": ["fidelity_evidence_sha256"]},
+                {"required": ["fidelity_review_sha256"]},
+                {"required": ["fidelity_human_sha256"]}
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "schema_version": {"enum": ["uios.evidence/v0.1", "uios.evidence/v0.2"]}
+        }
+      },
+      "then": {
+        "properties": {
+          "inputs": {
+            "not": {
+              "anyOf": [
+                {"required": ["fidelity_contract_sha256"]},
+                {"required": ["implementation_candidate_sha256"]},
+                {"required": ["fidelity_evidence_sha256"]},
+                {"required": ["fidelity_review_sha256"]},
+                {"required": ["fidelity_human_sha256"]}
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"schema_version": {"const": "uios.evidence/v0.3"}}},
+      "then": {
+        "properties": {
+          "cells": {
+            "items": {
+              "properties": {
+                "artifacts": {"minItems": 1},
+                "machine_status": {"const": "pass"}
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+  }
+}

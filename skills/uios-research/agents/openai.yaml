@@ -1,0 +1,6 @@
+interface:
+  display_name: "Research with UI Quality OS"
+  short_description: "Live motion, style, and interaction pattern intelligence."
+  default_prompt: "Use $uios-research to research current UI patterns for this exact task."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/flows.schema.json",
+  "title": "UI Quality OS flow and state contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "flows", "states"],
+  "properties": {
+    "schema_version": {"const": "uios.flows/v0.1"},
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "entry", "success", "actions"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "entry": {"type": "string", "minLength": 1},
+          "success": {"type": "string", "minLength": 1},
+          "actions": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true}
+        }
+      }
+    },
+    "states": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "scope", "severity", "blocks", "recovery", "presentation"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "scope": {"enum": ["global", "surface", "section", "control"]},
+          "severity": {"enum": ["info", "advisory", "warning", "error", "success"]},
+          "blocks": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+          "recovery": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+          "presentation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["allowed_hosts", "max_primary_instances", "global_banner"],
+            "properties": {
+              "allowed_hosts": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+              "max_primary_instances": {"const": 1},
+              "global_banner": {"enum": ["allowed", "forbidden"]}
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"}
+  }
+}

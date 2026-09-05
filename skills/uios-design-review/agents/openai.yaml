@@ -1,0 +1,6 @@
+interface:
+  display_name: "UIOS Design Review"
+  short_description: "Review design packages and fidelity contracts"
+  default_prompt: "Use $uios-design-review to independently verify this design package, target-specific references, and executable fidelity contract before implementation."
+policy:
+  allow_implicit_invocation: false

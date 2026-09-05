@@ -1,0 +1,6 @@
+interface:
+  display_name: "Orchestrate UI Quality OS"
+  short_description: "Design and enforce exact cross-platform UI delivery"
+  default_prompt: "Use $uios-orchestrate to research and freeze a context-fit design, then enforce target-specific implementation fidelity through release."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Implement with UI Quality OS"
+  short_description: "Implement and bind exact approved UI candidates."
+  default_prompt: "Use $uios-implement to implement every approved fidelity cell, bind exact builds, and emit capture evidence without changing the design truth."
+policy:
+  allow_implicit_invocation: false

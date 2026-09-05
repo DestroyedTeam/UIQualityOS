@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/style-fit.schema.json",
+  "title": "UI Quality OS project-specific style fit contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "mode", "bindings", "hard_gates", "candidates", "selection", "rejections", "unknowns"],
+  "properties": {
+    "schema_version": {"const": "uios.style-fit/v0.4"},
+    "run_id": {"$ref": "#/$defs/id"},
+    "mode": {"enum": ["mechanical", "micro", "standard", "deep"]},
+    "bindings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["context_sha256", "catalog_sha256", "taxonomy_sha256"],
+      "properties": {"context_sha256": {"$ref": "#/$defs/hash"}, "catalog_sha256": {"$ref": "#/$defs/hash"}, "taxonomy_sha256": {"$ref": "#/$defs/hash"}}
+    },
+    "hard_gates": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "status", "evidence", "rationale"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "status": {"enum": ["pass", "fail", "unknown", "not_applicable"]},
+          "evidence": {"type": "array", "items": {"type": "string", "minLength": 1}}, "rationale": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "candidates": {"type": "array", "items": {"$ref": "#/$defs/candidate"}},
+    "selection": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "selected_candidate_id", "selected_by", "selected_at", "approval_note"],
+      "properties": {
+        "status": {"enum": ["pending", "selected", "not_required"]},
+        "selected_candidate_id": {"type": ["string", "null"]}, "selected_by": {"type": ["string", "null"]},
+        "selected_at": {"type": ["string", "null"], "format": "date-time"}, "approval_note": {"type": ["string", "null"]}
+      }
+    },
+    "rejections": {
+      "type": "array",
+      "items": {"type": "object", "additionalProperties": false, "required": ["candidate_id", "reason"], "properties": {"candidate_id": {"$ref": "#/$defs/id"}, "reason": {"type": "string", "minLength": 1}}}
+    },
+    "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "display_name", "base_style_pack_id", "modifier_ids", "experience_template_id", "catalog_entry_ids", "why_fit", "why_not", "unknowns", "current_source_ids", "historical_experience_ids", "rationale", "tradeoffs", "confidence", "target_mappings"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "display_name": {"type": "string", "minLength": 1},
+        "base_style_pack_id": {"$ref": "#/$defs/id"}, "modifier_ids": {"type": "array", "maxItems": 2, "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "experience_template_id": {"$ref": "#/$defs/id"}, "catalog_entry_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "why_fit": {"type": "string", "minLength": 1}, "why_not": {"type": "string", "minLength": 1},
+        "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "current_source_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "historical_experience_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+        "rationale": {"type": "string", "minLength": 1}, "tradeoffs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "target_mappings": {
+          "type": "object", "minProperties": 1,
+          "additionalProperties": {
+            "type": "object", "additionalProperties": false,
+            "required": ["platform_profile", "adaptations", "protected_intent"],
+            "properties": {
+              "platform_profile": {"type": "string", "minLength": 1},
+              "adaptations": {"type": "array", "items": {"type": "string", "minLength": 1}},
+              "protected_intent": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      }
+    }
+  }
+}

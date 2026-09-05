@@ -1,0 +1,6 @@
+interface:
+  display_name: "Design with UI Quality OS"
+  short_description: "Deliver design truth and executable fidelity contracts"
+  default_prompt: "Use $uios-design to resolve the art direction and deliver editable references, executable prototype, traced handoff, and target-specific fidelity contract."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/design-context.schema.json",
+  "title": "UI Quality OS design context",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "mode", "project", "targets", "audiences", "jobs", "brand", "content", "constraints", "evidence", "unknowns"],
+  "properties": {
+    "schema_version": {"const": "uios.design-context/v0.4"},
+    "run_id": {"$ref": "#/$defs/id"},
+    "mode": {"enum": ["mechanical", "micro", "standard", "deep"]},
+    "project": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "product_class", "lifecycle", "trust_context", "contract_fingerprint"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1}, "name": {"type": "string", "minLength": 1},
+        "product_class": {"type": "string", "minLength": 1}, "lifecycle": {"type": "string", "minLength": 1},
+        "trust_context": {"type": "string", "minLength": 1}, "contract_fingerprint": {"$ref": "#/$defs/hash"}
+      }
+    },
+    "targets": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "audiences": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "name", "facts", "hypotheses", "unknowns"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"}, "name": {"type": "string", "minLength": 1},
+          "facts": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+          "hypotheses": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+          "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+        }
+      }
+    },
+    "jobs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+    "brand": {"$ref": "#/$defs/context_block"},
+    "content": {"$ref": "#/$defs/context_block"},
+    "constraints": {"$ref": "#/$defs/context_block"},
+    "evidence": {"type": "array", "items": {"$ref": "#/$defs/evidence"}},
+    "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "claim": {
+      "type": "object", "additionalProperties": false, "required": ["statement", "evidence_ids", "confidence"],
+      "properties": {"statement": {"type": "string", "minLength": 1}, "evidence_ids": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true}, "confidence": {"type": "number", "minimum": 0, "maximum": 1}}
+    },
+    "context_block": {
+      "type": "object", "additionalProperties": false, "required": ["facts", "hypotheses", "unknowns"],
+      "properties": {"facts": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "hypotheses": {"type": "array", "items": {"$ref": "#/$defs/claim"}}, "unknowns": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true}}
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false, "required": ["id", "kind", "locator", "captured_at", "sha256"],
+      "properties": {"id": {"$ref": "#/$defs/id"}, "kind": {"enum": ["conversation", "local_experience", "project_artifact", "user_research", "analytics", "official_guidance", "live_research"]}, "locator": {"type": "string", "minLength": 1}, "captured_at": {"type": "string", "format": "date-time"}, "sha256": {"$ref": "#/$defs/hash"}}
+    }
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "UIOS Experience Curator"
+  short_description: "Record and recall local UI delivery experience"
+  default_prompt: "Use $uios-feedback to record, recall, or triage local UI delivery feedback without changing stable policy."
+policy:
+  allow_implicit_invocation: false

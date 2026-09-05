@@ -1,0 +1,60 @@
+---
+name: uios-orchestrate
+description: Orchestrate a fast, evidence-based UI Quality OS workflow for new interfaces, UI redesigns, UX improvements, cross-platform products, design-system work, frontend/native implementation, or any request where Codex must make an app or page coherent, attractive, accessible, and easy to use rather than merely functional.
+---
+
+# Orchestrate UI Quality OS
+
+Use one shared product kernel with composable native profiles. Never create separate product meanings for Web, iOS, macOS, Android, Windows, or Linux.
+
+## Start
+
+1. Read `../../references/kernel.md`, `../../references/workflow.md`, and, for material style or design work, `../../references/style-intelligence.md`, `../../references/design-delivery.md`, and `../../references/design-fidelity.md`.
+2. Inspect the real product, runtime, component system, target platforms, and user task before proposing design.
+3. After product class, targets, flow, and state are known, invoke `$uios-feedback` for a bounded relevant query. Present it only as `Historical Local Experience — NOT current research`; if the store is absent/unavailable, continue and report `memory_unavailable`.
+4. Classify the smallest route before creating artifacts.
+5. If `.ui-os/project.json` exists, validate it. If absent, initialize it only for Standard/Deep or another material design change; do not scaffold UI OS for a mechanical repair.
+
+Choose the smallest route that fits:
+
+- **Mechanical:** one known property/token/alignment/clipping fix; no new UI, copy, state, action, motion, component structure, or product meaning.
+- **Micro:** one reversible component/surface polish decision inside a frozen design language; no flow/state meaning change.
+- **Standard:** a new page, new motion/interaction, multi-component or multi-state style change, systemic token change, or change spanning targets.
+- **Deep:** a new visual language, major IA/task-flow change, novel cross-platform interaction, or high-cost rollout.
+
+If the request is a mechanical repair inside a frozen contract—such as correcting a known alignment, clipping, or token misuse—skip research and new design exploration. Implement against the existing contract and verify the affected runtime state. Specific routing rules here override the generic full workflow.
+
+## Route work
+
+- Invoke `$uios-research` before `$uios-design` for any material visual, motion, interaction, onboarding, iconography, component, or current-pattern decision. Research at task time; do not treat a scheduled snapshot or model memory as current evidence.
+- Initialize the research run before delegation and preserve the emitted `context_sha256` and `protected_snapshot_sha256` outside the research agent's context. Invoke `$uios-research-review` in isolation with those original hashes; it must issue a manifest-bound review receipt. Revalidate that receipt immediately before delegation to `$uios-design`; only an unchanged `pass` may feed design.
+- For material visual/style work, require a run-scoped Style Catalog grounded in current evidence; the packaged StylePacks are abstract starting vocabulary, not a current answer.
+- Invoke `$uios-design` before material visual or information-architecture changes. It must resolve the current ContextProfile and deliver editable high-fidelity visual, executable interaction, and implementation handoff artifacts—not prose alone.
+- Require explicit user direction selection, then invoke `$uios-design-review` in isolation. Invoke `$uios-implement` only after the exact DirectionLock, DesignPackage, and `uios.fidelity-contract/v0.5` have a passing manifest-bound review receipt and are active in the project contract.
+- After implementation, require an immutable implementation candidate, attested captures for the exact fidelity cell matrix, and machine-computed parity before invoking `$uios-verify` in an isolated agent. Mechanical/Micro work uses a focused runtime regression against the approved contract and must not claim broader UI verification.
+- Invoke `$uios-refresh` only for a requested/current-standards refresh.
+- Invoke `$uios-feedback` immediately for explicit user feedback, and after verification/reporting for evidence-bound reusable findings or independently verified outcomes. The experience curator—not the verifier—writes the ledger.
+- Re-run `$uios-research` only when a selected direction changes the research questions, task, target, framework, or material state—not during ordinary comparison of already researched variants. Reuse only when its task-context hash and live provenance still match.
+
+When delegation is unavailable, preserve the same role boundaries in separate passes and explicitly leave `verifier_status` pending; do not simulate independence.
+
+## Required behavior
+
+- Produce a delete/merge list before adding UI; skip it for a non-additive mechanical repair.
+- Keep one main navigation and one primary action per task surface.
+- Scope status and recovery to the affected surface/control.
+- Generate/review full flows when navigation, state progression, or multiple surfaces are in scope; use a focused affected-state check for Mechanical/Micro work.
+- Reuse native controls and the project's component library.
+- Keep Figma, ImageGen, Stitch, Mobbin, and other MCPs optional inputs, not authorities.
+- If no external design tool exists, use high-fidelity editable SVG plus an isolated executable HTML/CSS/JS prototype; do not downgrade material work to low-fidelity wireframes.
+- Keep volatile pattern intelligence in a run-scoped research brief. Never let a trend search silently rewrite the stable kernel, product tokens, or approved baseline.
+- Refresh volatile style intelligence on material use and source/platform/tool change; use schedules only as a backstop. Stable StylePacks/taxonomy still require `$uios-refresh`, regression, user approval, versioning, and rollback.
+- Keep recalled experience IDs separate from research source IDs. Historical experience may shape questions, preference constraints, risk hypotheses, and acceptance checks; it cannot satisfy freshness, authority, release, or human-task gates.
+- Do not record an implementing agent's unaided aesthetic self-assessment as cross-project experience. Preserve raw user statements, contradictions, and failed outcomes rather than rewriting history.
+- Keep machine, independent AI, and human/task verdicts separate.
+- Never call schema validity, a green build, or a visual diff proof of usability.
+- Never call a frozen handoff an implementation candidate. Do not accept self-reported verdict/status fields, source inspection, or “looks similar” as fidelity evidence. Required cells and visual/geometry/semantic/token/content/asset/interaction/motion/accessibility/focus lanes are non-compensating.
+- Never equate `comparison_passed` with `machine_parity_passed`: release also requires `release_authoritative=true` from a target OS capture broker. When that broker is unavailable, report the exact provisional stage and remain blocked.
+- Treat any unexplained design drift as release-blocking. A proposed deviation must round-trip through editable design, user selection, independent design review, a new freeze, and a new implementation candidate; never update the baseline from runtime automatically.
+
+When `.ui-os/project.json` exists, finish with `python3 ../../scripts/ui_os.py release-check <repo>` and `report <repo>`. Report the exact readiness stage—contract, direction, package, handoff, implementation authorization/binding, parity evidence/machine pass, independent fidelity verification, human acceptance, or release eligibility—rather than a broad candidate label. Otherwise report the focused Mechanical/Micro verification inline. Then append only eligible explicit feedback, evidence-bound findings, or verified outcomes through `$uios-feedback`; never infer a policy promotion. Always state what is verified, pending, blocked, learned locally, or unavailable.

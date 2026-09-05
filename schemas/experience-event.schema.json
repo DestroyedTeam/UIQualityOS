@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/experience-event.schema.json",
+  "title": "UI Quality OS local experience event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "id", "recorded_at", "kind", "actor", "scope",
+    "context", "observation", "assessment", "evidence", "links", "privacy"
+  ],
+  "properties": {
+    "schema_version": {"const": "uios.experience/v0.3"},
+    "id": {"type": "string", "pattern": "^uxe_[a-f0-9]{20}$"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "kind": {"enum": ["user_feedback", "verifier_finding", "runtime_observation", "occurrence", "outcome", "correction"]},
+    "actor": {
+      "type": "object", "additionalProperties": false,
+      "required": ["type", "role"],
+      "properties": {
+        "type": {"enum": ["user", "independent_verifier", "runtime", "curator"]},
+        "role": {"type": "string", "minLength": 1}
+      }
+    },
+    "scope": {"enum": ["project", "product_class", "target_profile", "personal_preference", "cross_product_candidate"]},
+    "context": {
+      "type": "object", "additionalProperties": false,
+      "required": ["product_id", "product_class", "project_revision", "targets", "frameworks", "form_factors", "input_modes", "flows", "states", "semantic_ids"],
+      "properties": {
+        "product_id": {"type": ["string", "null"]},
+        "product_class": {"type": ["string", "null"]},
+        "project_revision": {"type": ["string", "null"]},
+        "targets": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "frameworks": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "form_factors": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "input_modes": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "flows": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "states": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "semantic_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+      }
+    },
+    "observation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["raw_statement", "normalized", "category", "polarity"],
+      "properties": {
+        "raw_statement": {"type": "string", "minLength": 1},
+        "normalized": {"type": "string", "minLength": 1},
+        "category": {"enum": ["hierarchy", "density", "motion", "discoverability", "copy", "recovery", "onboarding", "iconography", "accessibility", "performance", "platform_fidelity", "visual_style", "process", "other"]},
+        "polarity": {"enum": ["problem", "preference", "positive", "mixed"]}
+      }
+    },
+    "assessment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["severity", "confidence", "status", "evidence_grade", "generalization"],
+      "properties": {
+        "severity": {"enum": ["critical", "high", "medium", "low", "note"]},
+        "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+        "status": {"enum": ["open", "fixed", "rejected", "superseded"]},
+        "evidence_grade": {"enum": ["raw", "supported", "independently_validated", "repeated_candidate", "promoted_policy"]},
+        "generalization": {"enum": ["none", "personal_only", "context_limited", "candidate"]}
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["kind", "sha256", "object_path", "source_ref", "reproduction"],
+        "properties": {
+          "kind": {"enum": ["screenshot", "semantic_tree", "interaction_trace", "motion_trace", "accessibility_report", "task_result", "verifier_report", "user_statement", "log", "other"]},
+          "sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+          "object_path": {"type": ["string", "null"], "pattern": "^objects/[a-f0-9]{2}/[a-f0-9]{64}$"},
+          "source_ref": {"type": ["string", "null"]},
+          "reproduction": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "links": {
+      "type": "object", "additionalProperties": false,
+      "required": ["caused_by", "resolves", "supersedes", "related"],
+      "properties": {
+        "caused_by": {"type": "array", "items": {"pattern": "^uxe_[a-f0-9]{20}$"}, "uniqueItems": true},
+        "resolves": {"type": "array", "items": {"pattern": "^uxe_[a-f0-9]{20}$"}, "uniqueItems": true},
+        "supersedes": {"type": "array", "items": {"pattern": "^uxe_[a-f0-9]{20}$"}, "uniqueItems": true},
+        "related": {"type": "array", "items": {"pattern": "^uxe_[a-f0-9]{20}$"}, "uniqueItems": true}
+      }
+    },
+    "privacy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["classification", "redacted", "contains_raw_artifact"],
+      "properties": {
+        "classification": {"enum": ["local", "sensitive_local"]},
+        "redacted": {"type": "boolean"},
+        "contains_raw_artifact": {"type": "boolean"}
+      }
+    }
+  }
+}

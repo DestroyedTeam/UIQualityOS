@@ -1,0 +1,693 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/fidelity-contract.schema.json",
+  "title": "UI Quality OS implementation fidelity contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "design_run_id",
+    "environments",
+    "comparison_policies",
+    "components",
+    "cells",
+    "release_policy"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "uios.fidelity-contract/v0.5"
+    },
+    "design_run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "environments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "target",
+          "viewport",
+          "scale",
+          "theme",
+          "locale",
+          "text_scale",
+          "input",
+          "renderer",
+          "font_hash",
+          "capture_fps"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "viewport": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "width",
+              "height"
+            ],
+            "properties": {
+              "width": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "scale": {
+            "type": "number",
+            "minimum": 0.25,
+            "maximum": 8
+          },
+          "theme": {
+            "type": "string",
+            "minLength": 1
+          },
+          "locale": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text_scale": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 4
+          },
+          "input": {
+            "type": "string",
+            "minLength": 1
+          },
+          "renderer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "version",
+              "backend"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version": {
+                "type": "string",
+                "minLength": 1
+              },
+              "backend": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "font_hash": {
+            "$ref": "#/$defs/hash"
+          },
+          "capture_fps": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 360
+          }
+        }
+      }
+    },
+    "comparison_policies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "mode",
+          "thresholds",
+          "masks"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/$defs/id"
+          },
+          "mode": {
+            "enum": [
+              "exact",
+              "antialias"
+            ]
+          },
+          "thresholds": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "changed_pixel_ratio",
+              "max_channel_delta",
+              "geometry_delta_logical_units",
+              "motion_duration_delta_ms",
+              "motion_frame_delta"
+            ],
+            "properties": {
+              "changed_pixel_ratio": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.005
+              },
+              "max_channel_delta": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 24
+              },
+              "geometry_delta_logical_units": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 0.5
+              },
+              "motion_duration_delta_ms": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 17
+              },
+              "motion_frame_delta": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "masks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "reason",
+                "bounds"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/$defs/id"
+                },
+                "reason": {
+                  "type": "string",
+                  "minLength": 12
+                },
+                "bounds": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "x",
+                    "y",
+                    "width",
+                    "height"
+                  ],
+                  "properties": {
+                    "x": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "y": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    },
+                    "width": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    },
+                    "height": {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "design_node_id",
+          "semantic_id",
+          "expected_code_symbol",
+          "runtime_locator"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "design_node_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "semantic_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "expected_code_symbol": {
+            "type": "string",
+            "minLength": 1
+          },
+          "runtime_locator": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "cells": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "target",
+          "surface",
+          "state",
+          "environment_id",
+          "criticality",
+          "reference_artifact_id",
+          "required_lanes",
+          "assertions",
+          "comparison_policy_id"
+        ],
+        "properties": {
+          "target": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "type": "string",
+            "minLength": 1
+          },
+          "environment_id": {
+            "$ref": "#/$defs/id"
+          },
+          "criticality": {
+            "enum": [
+              "critical",
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "reference_artifact_id": {
+            "$ref": "#/$defs/id"
+          },
+          "required_lanes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "visual",
+                "geometry",
+                "semantic",
+                "tokens",
+                "content",
+                "assets",
+                "interaction",
+                "motion",
+                "accessibility",
+                "focus"
+              ]
+            }
+          },
+          "assertions": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "semantic_nodes",
+              "tokens",
+              "content",
+              "assets",
+              "focus_order",
+              "interactions",
+              "motion",
+              "accessibility"
+            ],
+            "properties": {
+              "semantic_nodes": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "role",
+                    "parent",
+                    "order",
+                    "bounds",
+                    "name",
+                    "enabled",
+                    "visible",
+                    "focusable",
+                    "actions",
+                    "component_id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "role": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "parent": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "order": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "bounds": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "x",
+                        "y",
+                        "width",
+                        "height"
+                      ],
+                      "properties": {
+                        "x": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "y": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "width": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "height": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      }
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "visible": {
+                      "type": "boolean"
+                    },
+                    "focusable": {
+                      "type": "boolean"
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uniqueItems": true
+                    },
+                    "component_id": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "tokens": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "value"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "value": {}
+                  }
+                }
+              },
+              "content": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "node_id",
+                    "text",
+                    "locale"
+                  ],
+                  "properties": {
+                    "node_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "text": {
+                      "type": "string"
+                    },
+                    "locale": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "assets": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "node_id",
+                    "asset_id",
+                    "sha256"
+                  ],
+                  "properties": {
+                    "node_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "asset_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "sha256": {
+                      "$ref": "#/$defs/hash"
+                    }
+                  }
+                }
+              },
+              "focus_order": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/id"
+                },
+                "uniqueItems": true
+              },
+              "interactions": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "action_id",
+                    "node_id",
+                    "trigger",
+                    "result_state"
+                  ],
+                  "properties": {
+                    "action_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "node_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "trigger": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "result_state": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "motion": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "id",
+                    "node_id",
+                    "property",
+                    "duration_ms",
+                    "frame_count",
+                    "easing",
+                    "reduced_motion"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "node_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "property": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "duration_ms": {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    "frame_count": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "easing": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "reduced_motion": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              },
+              "accessibility": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "node_id",
+                    "standard",
+                    "criterion",
+                    "expected"
+                  ],
+                  "properties": {
+                    "node_id": {
+                      "$ref": "#/$defs/id"
+                    },
+                    "standard": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "criterion": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "expected": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "comparison_policy_id": {
+            "$ref": "#/$defs/id"
+          }
+        }
+      }
+    },
+    "release_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scope",
+        "context_sha256",
+        "design_artifacts_sha256",
+        "attestation_trust_root_sha256",
+        "require_all_cells",
+        "allow_unsupported",
+        "require_independent_review",
+        "require_human_acceptance"
+      ],
+      "properties": {
+        "scope": {
+          "enum": [
+            "full",
+            "focused"
+          ]
+        },
+        "context_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "design_artifacts_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "attestation_trust_root_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "require_all_cells": {
+          "type": "boolean"
+        },
+        "allow_unsupported": {
+          "type": "boolean"
+        },
+        "require_independent_review": {
+          "type": "boolean"
+        },
+        "require_human_acceptance": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

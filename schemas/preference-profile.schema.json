@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/preference-profile.schema.json",
+  "title": "UI Quality OS derived preference profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "generated_at", "as_of_event_id", "facets"],
+  "properties": {
+    "schema_version": {"const": "uios.preference-profile/v0.4"},
+    "generated_at": {"type": "string", "format": "date-time"},
+    "as_of_event_id": {"type": "string", "minLength": 1},
+    "facets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trait", "polarity", "strength", "confidence", "scope", "supporting_ids", "counterevidence_ids", "first_seen", "last_seen", "decay", "status"],
+        "properties": {
+          "trait": {"type": "string", "minLength": 1},
+          "polarity": {"enum": ["prefer", "avoid", "context-dependent"]},
+          "strength": {"type": "number", "minimum": 0, "maximum": 1},
+          "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "value"],
+            "properties": {
+              "level": {"enum": ["global", "product-class", "project", "target"]},
+              "value": {"type": ["string", "null"]}
+            }
+          },
+          "supporting_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "counterevidence_ids": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "first_seen": {"type": "string", "format": "date-time"},
+          "last_seen": {"type": "string", "format": "date-time"},
+          "decay": {"enum": ["none", "slow", "normal", "fast"]},
+          "status": {"enum": ["raw", "supported", "validated-local", "repeated", "superseded"]}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Review UI Pattern Research"
+  short_description: "Independently verify task-time UI research evidence."
+  default_prompt: "Use $uios-research-review to independently verify this Pattern Intelligence run."
+policy:
+  allow_implicit_invocation: false

@@ -1,0 +1,33 @@
+{
+  "kind": "user_feedback",
+  "actor": {"type": "user", "role": "product-owner"},
+  "scope": "personal_preference",
+  "context": {
+    "product_id": null,
+    "product_class": null,
+    "project_revision": null,
+    "targets": [],
+    "frameworks": [],
+    "form_factors": [],
+    "input_modes": [],
+    "flows": [],
+    "states": [],
+    "semantic_ids": []
+  },
+  "observation": {
+    "raw_statement": "Replace with the user's exact feedback.",
+    "normalized": "Replace with one evidence-preserving normalized observation.",
+    "category": "other",
+    "polarity": "mixed"
+  },
+  "assessment": {
+    "severity": "note",
+    "confidence": 1.0,
+    "status": "open",
+    "evidence_grade": "raw",
+    "generalization": "personal_only"
+  },
+  "evidence": [],
+  "links": {"caused_by": [], "resolves": [], "supersedes": [], "related": []},
+  "privacy": {"classification": "local", "redacted": false, "contains_raw_artifact": false}
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": "uios.research-task/v0.2",
+  "task_id": "replace-with-stable-task-id",
+  "summary": "Describe the exact UI decision and user problem.",
+  "product": {
+    "id": "replace-with-product-id",
+    "class": "desktop-utility",
+    "primary_users": ["first-time-user"],
+    "critical_job": "complete-the-task-safely"
+  },
+  "context_depth": {
+    "facts": [
+      {"statement": "Record an observed project or audience fact.", "evidence_refs": ["replace-with-product-evidence-id"]}
+    ],
+    "hypotheses": [
+      {"statement": "Record an unverified fit hypothesis.", "confidence": 0.5, "validation_question": "How will this be checked?"}
+    ],
+    "audience_segments": [
+      {
+        "id": "primary-task-user",
+        "priority": "primary",
+        "goals": ["finish the critical job"],
+        "domain_skill": "unknown",
+        "product_skill": "new",
+        "task_frequency": "infrequent",
+        "urgency": "normal",
+        "emotional_context": ["uncertain"],
+        "environment": ["replace-with-observed-environment"],
+        "devices": ["desktop"],
+        "input_modes": ["pointer", "keyboard"],
+        "accessibility_needs": ["unknown-needs-must-remain-explicit"],
+        "evidence_refs": ["replace-with-product-evidence-id"],
+        "unknowns": ["Do not infer aesthetic taste from demographic labels."]
+      }
+    ],
+    "task": {"frequency": "infrequent", "error_cost": "high", "reversibility": "partially-reversible", "trust_requirement": "high"},
+    "brand": {"desired_perception": [], "approved_assets": [], "maturity": "unknown"},
+    "content": {"density": "medium", "variability": "high", "locales": ["en"], "expansion_risk": "medium"},
+    "technical": {"existing_components": [], "legacy_constraints": [], "performance_constraints": []},
+    "historical_experience_ids": [],
+    "current_explicit_preferences": [],
+    "unknowns": []
+  },
+  "research_kinds": ["motion", "style", "interaction-pattern"],
+  "targets": [
+    {"id": "macos-swiftui-desktop", "platform": "macos", "framework": "swiftui", "form_factor": "desktop", "input_modes": ["pointer", "keyboard"]}
+  ],
+  "states": ["initial", "loading", "ready", "error", "success"],
+  "accessibility_requirements": ["reduced-motion", "text-scaling", "non-color-cues", "keyboard-and-assistive-technology"],
+  "constraints": {"brand": [], "existing_system": [], "forbidden": []},
+  "freshness_claim": "current"
+}

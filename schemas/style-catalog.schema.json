@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/style-catalog.schema.json",
+  "title": "UI Quality OS run-scoped style catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "run_id", "bindings", "freshness", "entries"],
+  "properties": {
+    "schema_version": {"const": "uios.style-catalog/v0.4"},
+    "run_id": {"$ref": "#/$defs/id"},
+    "bindings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["context_sha256", "taxonomy_sha256"],
+      "properties": {"context_sha256": {"$ref": "#/$defs/hash"}, "taxonomy_sha256": {"$ref": "#/$defs/hash"}}
+    },
+    "freshness": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "researched_at", "triggers", "source_receipts"],
+      "properties": {
+        "status": {"enum": ["not_required", "refresh_required", "current", "stale", "blocked"]},
+        "researched_at": {"type": ["string", "null"], "format": "date-time"},
+        "triggers": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+        "source_receipts": {"type": "array", "items": {"$ref": "#/$defs/source"}}
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["id", "kind", "display_name", "cluster_id", "vector", "structure", "suitable_contexts", "contraindications", "target_compatibility", "source_ids", "visual_evidence_refs", "license", "freshness"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "kind": {"enum": ["visual_language", "layout_archetype", "interaction_composition", "motion_language", "asset_language"]},
+          "display_name": {"type": "string", "minLength": 1},
+          "cluster_id": {"$ref": "#/$defs/id"},
+          "vector": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "number", "minimum": 0, "maximum": 1}},
+          "structure": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "suitable_contexts": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "contraindications": {"type": "array", "items": {"type": "string", "minLength": 1}, "uniqueItems": true},
+          "target_compatibility": {"type": "object", "minProperties": 1, "additionalProperties": {"enum": ["native", "adaptable", "poor", "unknown"]}},
+          "source_ids": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+          "visual_evidence_refs": {"type": "array", "items": {"$ref": "#/$defs/cas_ref"}},
+          "license": {"type": "string", "minLength": 1},
+          "freshness": {"enum": ["current", "stale", "unknown"]}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "hash": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "cas_ref": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "size_bytes", "media_type", "source_tool"],
+      "properties": {
+        "path": {"type": "string", "pattern": "^objects/[a-f0-9]{2}/[a-f0-9]{64}$"},
+        "sha256": {"$ref": "#/$defs/hash"}, "size_bytes": {"type": "integer", "minimum": 1},
+        "media_type": {"type": "string", "minLength": 1}, "source_tool": {"type": "string", "minLength": 1}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "publisher_id", "locator", "retrieved_at", "content_sha256", "license", "research_manifest_ref"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"}, "publisher_id": {"$ref": "#/$defs/id"}, "locator": {"type": "string", "minLength": 1},
+        "retrieved_at": {"type": "string", "format": "date-time"}, "content_sha256": {"$ref": "#/$defs/hash"},
+        "license": {"type": "string", "minLength": 1}, "research_manifest_ref": {"$ref": "#/$defs/cas_ref"}
+      }
+    }
+  }
+}

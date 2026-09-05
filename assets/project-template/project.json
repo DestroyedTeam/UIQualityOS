@@ -1,0 +1,22 @@
+{
+  "schema_version": "uios.project/v0.2",
+  "product": {
+    "id": "__PRODUCT_ID__",
+    "name": "__PRODUCT_NAME__",
+    "primary_users": [],
+    "critical_jobs": []
+  },
+  "targets": ["__TARGET__"],
+  "status": {
+    "agent_proposed_status": "draft",
+    "verifier_status": "pending_pilot"
+  },
+  "gates": {
+    "required_lanes": ["machine", "independent_ai", "human"],
+    "human_task_evidence": "required_for_material_flow_change"
+  },
+  "design": {
+    "requirement": "__DESIGN_MODE__",
+    "active": null
+  }
+}

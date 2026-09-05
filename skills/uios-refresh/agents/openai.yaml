@@ -1,0 +1,6 @@
+interface:
+  display_name: "Refresh UI Quality OS"
+  short_description: "Refresh official UI standards safely."
+  default_prompt: "Use $uios-refresh to check durable UI standards and propose reviewed updates."
+policy:
+  allow_implicit_invocation: false

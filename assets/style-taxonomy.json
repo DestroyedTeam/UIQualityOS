@@ -1,0 +1,1684 @@
+{
+  "schema_version": "uios.style-taxonomy/v0.4",
+  "taxonomy_id": "uios-stable-style-taxonomy",
+  "updated_at": "2026-08-13T00:00:00Z",
+  "axes": [
+    {
+      "id": "density",
+      "display_name": "Information density",
+      "low": "spacious",
+      "high": "dense",
+      "description": "How much decision-relevant content is visible at once."
+    },
+    {
+      "id": "expressiveness",
+      "display_name": "Expressiveness",
+      "low": "quiet",
+      "high": "expressive",
+      "description": "Strength of visual personality without changing task meaning."
+    },
+    {
+      "id": "warmth",
+      "display_name": "Warmth",
+      "low": "cool",
+      "high": "warm",
+      "description": "Emotional temperature of color, copy, imagery, and surfaces."
+    },
+    {
+      "id": "playfulness",
+      "display_name": "Playfulness",
+      "low": "serious",
+      "high": "playful",
+      "description": "Degree of delight and informality appropriate to the task."
+    },
+    {
+      "id": "formality",
+      "display_name": "Formality",
+      "low": "casual",
+      "high": "formal",
+      "description": "Institutional and procedural tone of the interface."
+    },
+    {
+      "id": "novelty",
+      "display_name": "Novelty",
+      "low": "conventional",
+      "high": "novel",
+      "description": "Distance from familiar platform and product patterns."
+    },
+    {
+      "id": "ornament",
+      "display_name": "Ornament",
+      "low": "austere",
+      "high": "ornamental",
+      "description": "Budget for nonessential but brand-bearing visual detail."
+    },
+    {
+      "id": "material_depth",
+      "display_name": "Material depth",
+      "low": "flat",
+      "high": "spatial",
+      "description": "Use of depth, material, elevation, texture, and layering."
+    },
+    {
+      "id": "type_contrast",
+      "display_name": "Type contrast",
+      "low": "uniform",
+      "high": "editorial",
+      "description": "Contrast in scale, weight, rhythm, and typographic voice."
+    },
+    {
+      "id": "motion_energy",
+      "display_name": "Motion energy",
+      "low": "still",
+      "high": "energetic",
+      "description": "Frequency and amplitude of purposeful state and spatial motion."
+    },
+    {
+      "id": "content_focus",
+      "display_name": "Content focus",
+      "low": "chrome-led",
+      "high": "content-led",
+      "description": "Priority given to the user's content and task over application chrome."
+    },
+    {
+      "id": "platform_fidelity",
+      "display_name": "Platform fidelity",
+      "low": "custom dialect",
+      "high": "native dialect",
+      "description": "Reliance on native platform conventions and controls."
+    }
+  ],
+  "style_packs": [
+    {
+      "id": "quiet-precision",
+      "display_name": "Quiet Precision",
+      "description": "Restrained, highly legible operational UI with exact hierarchy and low decorative noise.",
+      "vector": {
+        "density": 0.55,
+        "expressiveness": 0.22,
+        "warmth": 0.3,
+        "playfulness": 0.08,
+        "formality": 0.72,
+        "novelty": 0.15,
+        "ornament": 0.08,
+        "material_depth": 0.25,
+        "type_contrast": 0.38,
+        "motion_energy": 0.18,
+        "content_focus": 0.86,
+        "platform_fidelity": 0.88
+      },
+      "suitable_contexts": [
+        "high-trust tools",
+        "repeated expert tasks",
+        "safety-sensitive utilities"
+      ],
+      "contraindications": [
+        "brand-led entertainment without a product modifier",
+        "child-directed learning"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a compact modular type scale with no more than four hierarchy levels per surface; reserve the strongest weight for page and section anchors.",
+          "Use tabular numerals and stable column alignment wherever values are compared or refreshed."
+        ],
+        "color": [
+          "Build on a low-chroma neutral canvas with one action accent; reserve semantic colors exclusively for status and risk.",
+          "Never rely on hue alone: pair every semantic color with text, shape, or icon evidence."
+        ],
+        "geometry": [
+          "Use restrained corner radii and repeat them consistently by control class.",
+          "Align edges to a strict grid; avoid decorative silhouettes that weaken scanning."
+        ],
+        "surface": [
+          "Separate regions with spacing or fine dividers before adding elevation.",
+          "Keep elevation shallow and use it only for temporary or genuinely overlapping layers."
+        ],
+        "iconography": [
+          "Use literal, optically balanced icons with consistent stroke or fill treatment.",
+          "Pair unfamiliar or consequential icons with persistent text labels."
+        ],
+        "imagery": [
+          "Use imagery only when it explains an object, result, or condition more efficiently than text.",
+          "Crop diagnostic imagery consistently and provide a clear caption or status relationship."
+        ],
+        "layout_rhythm": [
+          "Use a small base spacing unit and a limited set of multiples to create predictable vertical cadence.",
+          "Keep primary actions and status summaries in stable locations across sibling surfaces."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Acknowledge input immediately at the control, then report durable results beside the affected object.",
+          "For validation, state what failed, why it matters, and the next corrective action."
+        ],
+        "disclosure": [
+          "Keep the primary task visible and place advanced detail in an inspector, disclosure row, or secondary view.",
+          "Remember deliberate disclosure choices without hiding newly critical information."
+        ],
+        "emphasis": [
+          "Permit one dominant action per decision region; use contrast and position rather than extra decoration.",
+          "Escalate warnings only in proportion to consequence and required immediacy."
+        ],
+        "control_treatment": [
+          "Prefer familiar control forms with persistent labels, stable dimensions, and visible keyboard focus.",
+          "Keep destructive actions spatially separated and require explicit confirmation when reversal is unavailable."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use short opacity or color transitions for local state changes; movement must reveal cause and effect rather than decorate.",
+          "Preserve element position during frequent status refreshes to prevent scan disruption."
+        ],
+        "navigation": [
+          "Use spatial transition only when the destination has a durable parent-child relationship; otherwise change views without simulated travel."
+        ],
+        "asynchronous": [
+          "Show progress in place, distinguish queued, running, and complete states, and never replace content with an unrelated global spinner."
+        ],
+        "reduced_motion": [
+          "Replace translation and scale with immediate state replacement or a brief opacity change while preserving status and focus movement."
+        ],
+        "avoid": [
+          "Avoid ambient loops, elastic overshoot, cascading entrance delays, and motion on routine pointer hover."
+        ]
+      }
+    },
+    {
+      "id": "editorial-signal",
+      "display_name": "Editorial Signal",
+      "description": "Content-led layouts using strong type rhythm, narrative grouping, and purposeful imagery.",
+      "vector": {
+        "density": 0.42,
+        "expressiveness": 0.68,
+        "warmth": 0.5,
+        "playfulness": 0.28,
+        "formality": 0.52,
+        "novelty": 0.48,
+        "ornament": 0.3,
+        "material_depth": 0.2,
+        "type_contrast": 0.9,
+        "motion_energy": 0.3,
+        "content_focus": 0.92,
+        "platform_fidelity": 0.55
+      },
+      "suitable_contexts": [
+        "story-rich products",
+        "reports",
+        "curated media"
+      ],
+      "contraindications": [
+        "dense live operations",
+        "tiny repetitive controls"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a wide but controlled type scale to make narrative hierarchy visible before reading.",
+          "Keep long-form body measure comfortable and use weight, size, and spacing together rather than arbitrary font changes."
+        ],
+        "color": [
+          "Use a quiet reading canvas plus a small palette of section or content accents with documented roles.",
+          "Place text over imagery only when a tested veil or dedicated text field keeps contrast stable across assets."
+        ],
+        "geometry": [
+          "Let column width, rules, and image crop define structure; keep ornamental shapes subordinate to content.",
+          "Use intentional asymmetry while retaining a repeatable alignment spine."
+        ],
+        "surface": [
+          "Favor flat, page-like fields and whitespace over nested cards.",
+          "Use rules, captions, and section breaks to mark editorial grouping."
+        ],
+        "iconography": [
+          "Keep icons secondary to language and use them chiefly for repeated utilities or metadata.",
+          "Match icon weight to nearby text and avoid mixing illustrative and utilitarian icon dialects."
+        ],
+        "imagery": [
+          "Assign each image a narrative role, crop policy, focal point, and caption behavior.",
+          "Provide a text-first fallback when media is unavailable or nonessential."
+        ],
+        "layout_rhythm": [
+          "Alternate broad narrative beats with tighter evidence or metadata bands.",
+          "Maintain a readable content measure while allowing selected media to break the text grid deliberately."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Return feedback beside the passage, object, or action that caused it without interrupting reading flow.",
+          "Use concise completion messages and preserve the reader’s position."
+        ],
+        "disclosure": [
+          "Lead with a meaningful summary, then reveal evidence, footnotes, or related material in descending relevance.",
+          "Deep links must open the relevant disclosure state directly."
+        ],
+        "emphasis": [
+          "Create emphasis through type scale, whitespace, and image priority before introducing badges or saturated color.",
+          "Limit simultaneous focal points so each viewport has an evident reading entry."
+        ],
+        "control_treatment": [
+          "Keep reading utilities visually quiet but continuously discoverable through placement and clear labels.",
+          "Provide generous targets without making controls compete with the content."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Reveal inserted or expanded content with a restrained transition that keeps the surrounding reading anchor stable."
+        ],
+        "navigation": [
+          "Preserve reading position across back navigation and use continuity only for clearly shared content objects."
+        ],
+        "asynchronous": [
+          "Reserve the final content footprint with structural placeholders and replace them without layout jumps."
+        ],
+        "reduced_motion": [
+          "Switch content states directly, retain scroll anchoring, and keep all narrative order cues independent of animation."
+        ],
+        "avoid": [
+          "Avoid auto-advancing media, scroll-jacking, decorative parallax, and long staggered text entrances."
+        ]
+      }
+    },
+    {
+      "id": "expressive-utility",
+      "display_name": "Expressive Utility",
+      "description": "Clear work surfaces with distinctive shape, color, icon, and motion signals tied to function.",
+      "vector": {
+        "density": 0.58,
+        "expressiveness": 0.78,
+        "warmth": 0.52,
+        "playfulness": 0.5,
+        "formality": 0.35,
+        "novelty": 0.55,
+        "ornament": 0.38,
+        "material_depth": 0.48,
+        "type_contrast": 0.64,
+        "motion_energy": 0.62,
+        "content_focus": 0.78,
+        "platform_fidelity": 0.58
+      },
+      "suitable_contexts": [
+        "consumer utilities",
+        "creative tools",
+        "progressive onboarding"
+      ],
+      "contraindications": [
+        "uninterrupted high-frequency command entry",
+        "unbranded compliance surfaces"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a clear utility scale with one distinctive display treatment for product voice, never for dense operational copy.",
+          "Keep labels direct and align values consistently within repeated tools."
+        ],
+        "color": [
+          "Assign expressive accents to stable feature families while retaining separate semantic colors for status.",
+          "Use neutral work areas so colorful controls and results remain legible rather than becoming visual noise."
+        ],
+        "geometry": [
+          "Choose one signature geometric motif and repeat it at a few brand-bearing moments.",
+          "Keep high-frequency controls geometrically conventional even when surrounding containers are distinctive."
+        ],
+        "surface": [
+          "Use layering to separate tools, canvas, and results, with each elevation level tied to behavior.",
+          "Give active work objects a stronger boundary than passive decoration."
+        ],
+        "iconography": [
+          "Build a consistent icon family with recognizable silhouettes and explicit active, inactive, and unavailable states.",
+          "Use icons to reinforce feature identity, not to replace critical labels."
+        ],
+        "imagery": [
+          "Favor functional illustrations, previews, or before-and-after evidence over generic decoration.",
+          "Keep artwork outside dense control clusters and define how it crops at narrow sizes."
+        ],
+        "layout_rhythm": [
+          "Anchor the task in a regular grid, then spend asymmetry only on the current goal or result.",
+          "Repeat tool-group spacing and action placement across related workflows."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Combine immediate tactile or visual acknowledgement with a clear result state on the affected object.",
+          "Make reversible experimentation obvious and expose undo near the consequence."
+        ],
+        "disclosure": [
+          "Start with a capable default surface and reveal specialist parameters contextually.",
+          "Preview the effect of optional complexity before asking the user to commit to it."
+        ],
+        "emphasis": [
+          "Use the signature accent for the current task and reserve stronger contrast for results or exceptions.",
+          "Do not give equal visual weight to every feature."
+        ],
+        "control_treatment": [
+          "Give primary tools distinctive but consistent treatments while retaining familiar states, labels, and focus indicators.",
+          "Keep drag handles, toggles, and editable regions visibly operable before hover."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use brisk, purposeful morphs or position changes to connect an action with its result; keep them interruptible."
+        ],
+        "navigation": [
+          "Carry a shared task object between adjacent steps when that continuity reduces reorientation."
+        ],
+        "asynchronous": [
+          "Animate progress at the affected object and expose useful intermediate states when the user can continue working."
+        ],
+        "reduced_motion": [
+          "Replace transforms with state outlines, labels, and instantaneous layout changes while keeping cause-and-effect explicit."
+        ],
+        "avoid": [
+          "Avoid gratuitous bounce, full-screen transition choreography, and decorative motion that repeats during expert work."
+        ]
+      }
+    },
+    {
+      "id": "dense-command-center",
+      "display_name": "Dense Command Center",
+      "description": "Scan-optimized, multi-pane operational layout with explicit status, filtering, and keyboard paths.",
+      "vector": {
+        "density": 0.92,
+        "expressiveness": 0.3,
+        "warmth": 0.22,
+        "playfulness": 0.05,
+        "formality": 0.68,
+        "novelty": 0.24,
+        "ornament": 0.05,
+        "material_depth": 0.32,
+        "type_contrast": 0.42,
+        "motion_energy": 0.2,
+        "content_focus": 0.9,
+        "platform_fidelity": 0.72
+      },
+      "suitable_contexts": [
+        "monitoring",
+        "expert administration",
+        "large variable datasets"
+      ],
+      "contraindications": [
+        "first-run consumer onboarding",
+        "single-decision mobile flow"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a tight type scale, tabular numerals, and stable baselines to support rapid comparison.",
+          "Differentiate hierarchy with weight and spacing before increasing size."
+        ],
+        "color": [
+          "Use a neutral data field with a deliberately limited semantic palette for severity, selection, and freshness.",
+          "Provide redundant severity encoding through shape, label, or pattern."
+        ],
+        "geometry": [
+          "Use compact rectangular regions and predictable pane boundaries.",
+          "Keep data rows, filters, and toolbars aligned to shared columns."
+        ],
+        "surface": [
+          "Use dividers, tonal bands, and fixed headers rather than a card around every group.",
+          "Reserve overlay elevation for transient menus, inspectors, and confirmations."
+        ],
+        "iconography": [
+          "Use compact literal icons with tooltips and persistent labels for ambiguous commands.",
+          "Keep status glyphs optically distinct at small sizes and pair them with text where risk is high."
+        ],
+        "imagery": [
+          "Prefer charts, sparklines, topology, and evidence thumbnails with labeled scales over decorative media.",
+          "Ensure every visualization has a textual value or table path."
+        ],
+        "layout_rhythm": [
+          "Use a compact base unit, consistent row heights, and resizable panes with remembered proportions.",
+          "Keep filters, bulk actions, and current scope visible while data scrolls."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Update the affected row, cell, or pane in place and expose freshness, pending, success, and failure distinctly.",
+          "Keep an auditable action result accessible without blocking continued monitoring."
+        ],
+        "disclosure": [
+          "Use master-detail, expandable rows, or inspectors to reveal depth without abandoning the overview.",
+          "Persist expert pane and filter choices per workspace."
+        ],
+        "emphasis": [
+          "Prioritize anomalies, selection, and current scope; de-emphasize healthy repetitive values.",
+          "Limit saturated color to information that requires a decision."
+        ],
+        "control_treatment": [
+          "Support keyboard traversal, command search, bulk selection, and visible shortcuts.",
+          "Preserve adequate hit targets even when visual density is high."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use minimal highlight or color interpolation for changed values and avoid moving stable rows during refresh."
+        ],
+        "navigation": [
+          "Switch panes quickly while preserving selection, scroll, and filter context; avoid theatrical page movement."
+        ],
+        "asynchronous": [
+          "Represent freshness and progress per data region, keep stale data labeled, and avoid blanking a usable view."
+        ],
+        "reduced_motion": [
+          "Use direct state replacement with persistent change markers and focus transfer."
+        ],
+        "avoid": [
+          "Avoid staggered table entrances, continuous pulsing across many rows, animated sorting without user initiation, and layout shifts during live updates."
+        ]
+      }
+    },
+    {
+      "id": "warm-guidance",
+      "display_name": "Warm Guidance",
+      "description": "Reassuring stepwise guidance with plain language, supportive illustration, and visible recovery.",
+      "vector": {
+        "density": 0.3,
+        "expressiveness": 0.58,
+        "warmth": 0.88,
+        "playfulness": 0.48,
+        "formality": 0.22,
+        "novelty": 0.3,
+        "ornament": 0.42,
+        "material_depth": 0.36,
+        "type_contrast": 0.55,
+        "motion_energy": 0.38,
+        "content_focus": 0.82,
+        "platform_fidelity": 0.68
+      },
+      "suitable_contexts": [
+        "first-run setup",
+        "recovery",
+        "anxious or infrequent tasks"
+      ],
+      "contraindications": [
+        "dense expert consoles",
+        "rapid repeated commands"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use an open, comfortable scale with plain-language headings that state the user goal.",
+          "Keep line lengths moderate and instructions broken into short actionable groups."
+        ],
+        "color": [
+          "Use warm neutrals and a reassuring action accent while keeping warnings and errors semantically distinct.",
+          "Maintain strong contrast and never soften critical information into low-contrast pastels."
+        ],
+        "geometry": [
+          "Use gently rounded groups and clear directional sequencing without turning every region into a pill.",
+          "Give inputs and actions stable, familiar silhouettes."
+        ],
+        "surface": [
+          "Use soft tonal grouping and shallow depth to make the current step feel contained.",
+          "Keep help and recovery surfaces adjacent rather than hidden in detached dialogs."
+        ],
+        "iconography": [
+          "Use friendly literal symbols paired with words, especially for unfamiliar concepts.",
+          "Keep error and warning icons calm but unmistakable."
+        ],
+        "imagery": [
+          "Use original explanatory illustrations only when they clarify setup, progress, or reassurance.",
+          "Treat imagery as optional support and ensure the task remains complete without it."
+        ],
+        "layout_rhythm": [
+          "Use generous vertical spacing and a clear top-to-bottom path with one decision cluster at a time.",
+          "Keep progress, current step, and next action in predictable positions."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Acknowledge effort, explain outcomes in plain language, and offer a concrete next step.",
+          "Preserve entered work and state explicitly what remains unresolved."
+        ],
+        "disclosure": [
+          "Reveal complexity in small task-shaped steps and make optional choices visibly optional.",
+          "Offer contextual help before sending users to separate documentation."
+        ],
+        "emphasis": [
+          "Emphasize the next safe action and current progress, not every piece of guidance.",
+          "Use warning emphasis only for decisions with real consequence."
+        ],
+        "control_treatment": [
+          "Use explicit verb labels, generous targets, visible defaults, and nearby examples.",
+          "Avoid icon-only primary actions and ambiguous toggle wording."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use gentle short transitions to confirm completion, reveal the next step, and keep spatial context intact."
+        ],
+        "navigation": [
+          "Move forward and backward consistently through a visible sequence while preserving completed answers."
+        ],
+        "asynchronous": [
+          "Explain what is happening, show meaningful milestones, and state whether the user may leave or continue."
+        ],
+        "reduced_motion": [
+          "Replace movement with immediate step changes, clear progress text, and focus placed at the new heading."
+        ],
+        "avoid": [
+          "Avoid celebratory effects on routine steps, playful motion around errors, forced waiting animation, and motion that implies progress when none is known."
+        ]
+      }
+    },
+    {
+      "id": "tactile-spatial",
+      "display_name": "Tactile Spatial",
+      "description": "Layered, direct-manipulation surfaces with restrained physical feedback and spatial continuity.",
+      "vector": {
+        "density": 0.38,
+        "expressiveness": 0.82,
+        "warmth": 0.52,
+        "playfulness": 0.62,
+        "formality": 0.2,
+        "novelty": 0.74,
+        "ornament": 0.48,
+        "material_depth": 0.92,
+        "type_contrast": 0.52,
+        "motion_energy": 0.78,
+        "content_focus": 0.78,
+        "platform_fidelity": 0.48
+      },
+      "suitable_contexts": [
+        "media manipulation",
+        "creative canvases",
+        "spatial browsing"
+      ],
+      "contraindications": [
+        "reduced-capability hardware",
+        "text-heavy regulated workflows"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Keep typography anchored to surfaces and tools with a compact hierarchy that does not compete with manipulated content.",
+          "Use persistent value labels for precise adjustments even when direct manipulation is primary."
+        ],
+        "color": [
+          "Use material and depth tones to separate planes, with a focused accent for selected or manipulable objects.",
+          "Keep semantic status colors independent from lighting, texture, and decoration."
+        ],
+        "geometry": [
+          "Give draggable, scalable, and stackable objects distinct silhouettes and stable handles.",
+          "Use consistent constraints and snap geometry so spatial behavior is predictable."
+        ],
+        "surface": [
+          "Tie elevation, occlusion, shadow, and translucency to actual layer relationships.",
+          "Provide clear resting, lifted, targeted, and disabled surface states."
+        ],
+        "iconography": [
+          "Use robust silhouettes that remain recognizable during movement and at varied scale.",
+          "Distinguish tools from content objects through consistent container treatment."
+        ],
+        "imagery": [
+          "Let previews and content objects carry visual richness while keeping controls comparatively quiet.",
+          "Maintain focal points and legible crops across zoom and container changes."
+        ],
+        "layout_rhythm": [
+          "Organize around a stable workspace, reachable tool zones, and clear drop or snap regions.",
+          "Balance open manipulation space with fixed anchors for orientation and recovery."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Show grab, move, target, constraint, and commit states continuously during direct manipulation.",
+          "Provide immediate undo and a precise non-gesture alternative for every consequential manipulation."
+        ],
+        "disclosure": [
+          "Reveal tools near the selected object, then move advanced parameters into a stable inspector.",
+          "Keep contextual controls reachable without covering the object’s critical content."
+        ],
+        "emphasis": [
+          "Use depth, outline, and local contrast to identify the active object and valid targets.",
+          "Reduce surrounding salience during complex manipulation without removing context."
+        ],
+        "control_treatment": [
+          "Make handles and hit regions visible before interaction and adapt them for touch, pointer, keyboard, and assistive input.",
+          "Separate viewport gestures from object gestures and expose conflict resolution."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use damped, interruptible motion for pickup, snap, settle, and undo so the object’s path remains understandable."
+        ],
+        "navigation": [
+          "Preserve spatial position and scale across nearby views; reset only with an explicit orientation cue."
+        ],
+        "asynchronous": [
+          "Keep a manipulable local representation while processing and reconcile it visibly when the authoritative result arrives."
+        ],
+        "reduced_motion": [
+          "Disable simulated physics and long travel; use outlines, target highlights, and immediate placement with the same end state."
+        ],
+        "avoid": [
+          "Avoid inertia that blocks control, exaggerated perspective, hidden snap behavior, and depth effects that obscure focus or text."
+        ]
+      }
+    },
+    {
+      "id": "cinematic-focus",
+      "display_name": "Cinematic Focus",
+      "description": "Media-first stages, controlled chrome, dramatic hierarchy, and deliberate transitions.",
+      "vector": {
+        "density": 0.26,
+        "expressiveness": 0.88,
+        "warmth": 0.46,
+        "playfulness": 0.48,
+        "formality": 0.28,
+        "novelty": 0.66,
+        "ornament": 0.62,
+        "material_depth": 0.78,
+        "type_contrast": 0.8,
+        "motion_energy": 0.68,
+        "content_focus": 0.96,
+        "platform_fidelity": 0.4
+      },
+      "suitable_contexts": [
+        "games",
+        "media libraries",
+        "immersive entertainment"
+      ],
+      "contraindications": [
+        "dense business records",
+        "always-visible diagnostic detail"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use strong display hierarchy for titles and moments of choice, paired with highly legible compact metadata.",
+          "Keep control labels readable against every media condition through dedicated backing or contrast treatment."
+        ],
+        "color": [
+          "Derive atmosphere from a controlled product palette or the current media while preserving fixed semantic and action colors.",
+          "Use contrast veils or bounded text fields rather than assuming an image will remain dark or quiet."
+        ],
+        "geometry": [
+          "Use broad stages, strong focal frames, and restrained chrome geometry.",
+          "Keep navigation and playback controls spatially consistent across different media ratios."
+        ],
+        "surface": [
+          "Layer content, metadata, and controls by depth and visibility priority, not by stacking generic cards.",
+          "Use translucency only when underlying content remains legible and performance allows."
+        ],
+        "iconography": [
+          "Use simple high-recognition transport and navigation symbols with text alternatives.",
+          "Keep icon scale and optical weight consistent across overlay and persistent control regions."
+        ],
+        "imagery": [
+          "Require intentional focal crops, safe text zones, loading fallback, and low-quality placeholder behavior for every hero asset.",
+          "Use motion or large imagery to serve selection and immersion, never to mask missing information."
+        ],
+        "layout_rhythm": [
+          "Alternate immersive media stages with compact decision bands and predictable control docks.",
+          "Keep the primary content dominant while preserving a stable escape and navigation path."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Overlay feedback near the media without obscuring the focal subject and make playback or launch state persistent.",
+          "Use clear focus, selected, unavailable, and resumed states across remote, keyboard, touch, and pointer input."
+        ],
+        "disclosure": [
+          "Hide secondary chrome only when it can be restored predictably and remains available to non-pointer input.",
+          "Reveal synopsis and metadata in layers without interrupting preview or playback unnecessarily."
+        ],
+        "emphasis": [
+          "Direct attention to one focal title or action using scale, depth, and contrast; quiet the remaining chrome.",
+          "Keep safety, purchase, and permission messages outside purely atmospheric treatment."
+        ],
+        "control_treatment": [
+          "Use large reachable controls with persistent focus and a clear back or exit route.",
+          "Avoid placing essential actions only on transient hover overlays."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use controlled fades, focus shifts, and restrained scale changes to transition between preview, selected, and active states."
+        ],
+        "navigation": [
+          "Preserve the selected media object as a visual anchor between library, detail, and player when feasible."
+        ],
+        "asynchronous": [
+          "Show poster or structural fallback immediately, distinguish buffering from failure, and keep exit controls responsive."
+        ],
+        "reduced_motion": [
+          "Use direct cuts or brief fades, disable simulated camera travel, and retain all focus and selection cues."
+        ],
+        "avoid": [
+          "Avoid autoplay with surprise audio, endless background motion, excessive zoom, unreadable motion over text, and transition locks."
+        ]
+      }
+    },
+    {
+      "id": "civic-clarity",
+      "display_name": "Civic Clarity",
+      "description": "Inclusive, plain, durable service UI optimized for trust, comprehension, and recovery.",
+      "vector": {
+        "density": 0.52,
+        "expressiveness": 0.2,
+        "warmth": 0.42,
+        "playfulness": 0.05,
+        "formality": 0.82,
+        "novelty": 0.08,
+        "ornament": 0.04,
+        "material_depth": 0.1,
+        "type_contrast": 0.58,
+        "motion_energy": 0.08,
+        "content_focus": 0.94,
+        "platform_fidelity": 0.65
+      },
+      "suitable_contexts": [
+        "public services",
+        "regulated forms",
+        "broad capability ranges"
+      ],
+      "contraindications": [
+        "entertainment branding without a modifier",
+        "experimental creative canvases"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a plain, durable hierarchy with comfortable body size, short headings, and explicit labels.",
+          "Prefer sentence case and readable line lengths over compressed institutional layouts."
+        ],
+        "color": [
+          "Use high-contrast neutral surfaces and a small functional palette for links, actions, status, and errors.",
+          "Every color meaning must have a text or structural equivalent."
+        ],
+        "geometry": [
+          "Use familiar rectangular controls, obvious boundaries, and consistent field grouping.",
+          "Avoid decorative geometry that could be mistaken for an affordance."
+        ],
+        "surface": [
+          "Favor a clear page flow, headings, borders, and whitespace over elevation or translucency.",
+          "Keep critical notices in the reading order and adjacent to the decision they affect."
+        ],
+        "iconography": [
+          "Use icons only as reinforcement for explicit labels and universally understood status.",
+          "Do not use symbols as the sole carrier of eligibility, error, or legal meaning."
+        ],
+        "imagery": [
+          "Use imagery only when it explains a real task, place, document, or example.",
+          "Provide captions and equivalent text, and never place essential instructions inside an image."
+        ],
+        "layout_rhythm": [
+          "Use a consistent one-direction reading flow with clear sections and restrained line length.",
+          "Keep validation summaries, current section, and next action predictable across the service."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Provide an error summary linked to precise inline errors, preserve user input, and explain correction in plain language.",
+          "Confirm completion with a reference, what happens next, and how to get help or return."
+        ],
+        "disclosure": [
+          "Keep requirements and consequences visible before commitment; use disclosure only for genuinely optional explanation.",
+          "Ensure disclosed content is reachable, linkable, and included in keyboard and assistive reading order."
+        ],
+        "emphasis": [
+          "Use hierarchy and a single primary action to guide progress; reserve strong warning treatment for material risk.",
+          "Do not turn policy or legal content into competing banners."
+        ],
+        "control_treatment": [
+          "Use conventional labeled controls, visible focus, forgiving targets, and explicit required or optional markers.",
+          "Offer review and correction before irreversible submission."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use immediate changes or subtle emphasis solely to confirm state; information must never depend on animation."
+        ],
+        "navigation": [
+          "Move focus to the new heading or error summary and preserve browser or platform back behavior."
+        ],
+        "asynchronous": [
+          "State what is being checked, retain entered information, expose timeout or retry, and avoid indefinite spinners."
+        ],
+        "reduced_motion": [
+          "Use the same direct state changes because motion is nonessential by default."
+        ],
+        "avoid": [
+          "Avoid automatic carousels, parallax, celebratory effects, hidden timed messages, and motion that delays service completion."
+        ]
+      }
+    },
+    {
+      "id": "playful-learning",
+      "display_name": "Playful Learning",
+      "description": "Progressive discovery, friendly feedback, meaningful illustration, and low-risk exploration.",
+      "vector": {
+        "density": 0.3,
+        "expressiveness": 0.82,
+        "warmth": 0.82,
+        "playfulness": 0.94,
+        "formality": 0.08,
+        "novelty": 0.58,
+        "ornament": 0.58,
+        "material_depth": 0.52,
+        "type_contrast": 0.7,
+        "motion_energy": 0.72,
+        "content_focus": 0.8,
+        "platform_fidelity": 0.52
+      },
+      "suitable_contexts": [
+        "learning",
+        "guided practice",
+        "safe exploration"
+      ],
+      "contraindications": [
+        "irreversible financial actions",
+        "high-pressure incident response"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a friendly, highly legible hierarchy with short prompts and a distinct but readable display voice.",
+          "Scale instructional text for the audience and keep answer labels visually stable."
+        ],
+        "color": [
+          "Use a lively palette with stable roles for activity, progress, feedback, and navigation.",
+          "Protect semantic error and success meaning from decorative color variation."
+        ],
+        "geometry": [
+          "Use soft modular shapes and clear containers to make activities inviting and separable.",
+          "Keep response targets predictable even when decorative shapes vary."
+        ],
+        "surface": [
+          "Use shallow layers to distinguish instruction, activity, feedback, and progress.",
+          "Avoid excessive card nesting that fragments a single learning task."
+        ],
+        "iconography": [
+          "Use characterful but literal symbols with labels and consistent feedback states.",
+          "Keep decorative characters separate from controls so affordances remain unambiguous."
+        ],
+        "imagery": [
+          "Use original illustrations, diagrams, or examples that carry instructional meaning.",
+          "Represent diverse users without stereotyping and provide a nonvisual explanation for required content."
+        ],
+        "layout_rhythm": [
+          "Break work into approachable chunks with visible progress and a stable activity zone.",
+          "Alternate challenge and feedback beats without making the learner hunt for the next action."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Give immediate specific feedback that explains the principle, supports retry, and avoids shaming language.",
+          "Celebrate meaningful progress in proportion to effort rather than every tap."
+        ],
+        "disclosure": [
+          "Introduce tools and concepts when they become relevant, with examples before advanced terminology.",
+          "Let confident learners reveal deeper explanation without blocking continuation."
+        ],
+        "emphasis": [
+          "Focus each screen on one learning objective and one immediate action.",
+          "Use color, scale, and illustration together sparingly so the task stays primary."
+        ],
+        "control_treatment": [
+          "Use generous labeled targets, visible selected states, and low-risk undo or retry.",
+          "Keep primary actions consistent while varying content and challenge."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use short expressive motion to connect an answer with explanatory feedback and progress."
+        ],
+        "navigation": [
+          "Maintain the activity frame and move between lessons with a consistent directional cue that can be interrupted."
+        ],
+        "asynchronous": [
+          "Use meaningful progress language or a lightweight activity indicator and preserve unfinished work."
+        ],
+        "reduced_motion": [
+          "Replace rewards and movement with static illustration, sound-independent text, and immediate feedback states."
+        ],
+        "avoid": [
+          "Avoid punishment motion, endless confetti, attention-stealing idle loops, forced delays, and rapid flashing."
+        ]
+      }
+    },
+    {
+      "id": "modular-showcase",
+      "display_name": "Modular Showcase",
+      "description": "Composable visual modules that foreground varied content while preserving a strong grid and hierarchy.",
+      "vector": {
+        "density": 0.62,
+        "expressiveness": 0.72,
+        "warmth": 0.48,
+        "playfulness": 0.48,
+        "formality": 0.3,
+        "novelty": 0.62,
+        "ornament": 0.44,
+        "material_depth": 0.5,
+        "type_contrast": 0.66,
+        "motion_energy": 0.5,
+        "content_focus": 0.88,
+        "platform_fidelity": 0.46
+      },
+      "suitable_contexts": [
+        "catalogs",
+        "portfolios",
+        "mixed-content discovery"
+      ],
+      "contraindications": [
+        "linear irreversible tasks",
+        "uniform tabular operations"
+      ],
+      "status": "baseline",
+      "visual_grammar": {
+        "typography": [
+          "Use a consistent hierarchy across modules while allowing a limited display treatment for featured content.",
+          "Keep metadata, titles, and action labels aligned across modules of the same role."
+        ],
+        "color": [
+          "Assign controlled palette families to content categories while maintaining a neutral shared canvas.",
+          "Keep action and semantic colors stable across every module variation."
+        ],
+        "geometry": [
+          "Define a small set of module spans, aspect ratios, and corner treatments that compose on one grid.",
+          "Use exceptional shapes only for intentionally featured modules."
+        ],
+        "surface": [
+          "Differentiate module roles through hierarchy, media proportion, and boundary treatment rather than random elevation.",
+          "Ensure selected, focused, unavailable, and loading surfaces remain consistent across module types."
+        ],
+        "iconography": [
+          "Use one coherent icon family and size icons by control role rather than module size.",
+          "Pair unfamiliar category or action icons with visible labels."
+        ],
+        "imagery": [
+          "Specify crop, focal point, fallback, and overlay-safe zones for every media-bearing module.",
+          "Balance rich imagery with text-first modules so the grid remains scannable."
+        ],
+        "layout_rhythm": [
+          "Compose responsive rows from documented module spans and preserve a clear reading order at every width.",
+          "Use repeated gutters and section cadence to prevent a collage effect."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Return loading, selection, save, and failure feedback within the originating module while preserving page context.",
+          "Expose a durable result for actions that continue outside the visible grid."
+        ],
+        "disclosure": [
+          "Expand a module inline only when reflow stays comprehensible; otherwise open a stable detail surface.",
+          "Preserve the originating module and scroll position for return."
+        ],
+        "emphasis": [
+          "Feature a limited number of modules by span, placement, or media priority and keep routine modules quieter.",
+          "Do not use unique decoration as a substitute for content priority."
+        ],
+        "control_treatment": [
+          "Keep module-level actions in consistent zones and make them available without hover-only discovery.",
+          "Ensure entire-card activation does not conflict with nested controls or text selection."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use brief module-local transitions for load, save, selection, and expansion while keeping unaffected modules stable."
+        ],
+        "navigation": [
+          "Preserve a shared module anchor into detail and restore its prior position on return."
+        ],
+        "asynchronous": [
+          "Reserve each module footprint, show independent progress, and prevent late media from reordering the reading sequence."
+        ],
+        "reduced_motion": [
+          "Replace module movement and stagger with direct updates, persistent focus, and stable reading order."
+        ],
+        "avoid": [
+          "Avoid mass staggered entrances, autonomous tile rearrangement, hover-only transforms, and simultaneous animation across the full grid."
+        ]
+      }
+    }
+  ],
+  "experience_templates": [
+    {
+      "id": "setup-onboarding",
+      "display_name": "Setup and onboarding",
+      "jobs": [
+        "understand value",
+        "configure essentials",
+        "finish first success"
+      ],
+      "surfaces": [
+        "welcome",
+        "requirements",
+        "configuration",
+        "completion"
+      ],
+      "states": [
+        "first-run",
+        "blocked",
+        "ready",
+        "success",
+        "recovery"
+      ],
+      "navigation_model": {
+        "primary": "A visible linear sequence with named steps and a persistent exit.",
+        "secondary": "Contextual help and requirement details remain adjacent to the active step.",
+        "location_memory": "Resume at the first incomplete required step while retaining all valid prior input."
+      },
+      "flow_topology": {
+        "shape": "Linear core with optional reversible side branches.",
+        "entry_points": "First launch, an explicit setup action, or a blocked feature that links to the exact missing step.",
+        "completion_signal": "A readiness summary confirms what is configured and offers the first real task."
+      },
+      "first_run_strategy": {
+        "entry": "State the value, expected time or effort, and prerequisites before collecting data.",
+        "guidance": "Explain one decision at a time with safe defaults and examples.",
+        "success": "Complete a representative task or verify readiness rather than ending at a decorative welcome screen."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Allow known values to be supplied in one reviewable form.",
+          "Support keyboard progression and direct links to named steps."
+        ],
+        "bypasses": [
+          "Skip optional education without skipping required validation.",
+          "Let returning users reopen only the setting they intend to change."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Persist valid entries and completed checks after interruption or validation failure.",
+        "explain": "Identify the blocked requirement, consequence, and exact correction.",
+        "resume": "Return focus to the earliest unresolved field or step and keep completed work collapsed but reviewable."
+      },
+      "adaptive_rules": [
+        {
+          "when": "The user has already completed an equivalent setup.",
+          "adapt": "Open a compact readiness review instead of replaying education.",
+          "preserve": "Keep every validation and confirmation gate."
+        },
+        {
+          "when": "A target platform lacks an optional capability.",
+          "adapt": "Remove the unavailable branch and explain the platform-specific alternative.",
+          "preserve": "Keep the shared goal, terminology, and completion criteria."
+        }
+      ]
+    },
+    {
+      "id": "wizard-migration",
+      "display_name": "Wizard and migration",
+      "jobs": [
+        "select source",
+        "inspect",
+        "review",
+        "commit",
+        "recover"
+      ],
+      "surfaces": [
+        "input",
+        "options",
+        "preview",
+        "confirmation",
+        "result"
+      ],
+      "states": [
+        "initial",
+        "validation-error",
+        "ready",
+        "destructive-confirmation",
+        "success",
+        "failure"
+      ],
+      "navigation_model": {
+        "primary": "A guarded sequence from source selection through inspect, preview, commit, and result.",
+        "secondary": "A persistent summary exposes current inputs, scope, and safety state.",
+        "location_memory": "Back navigation preserves inspected data and invalidates only downstream results affected by a change."
+      },
+      "flow_topology": {
+        "shape": "Linear transaction with reversible preparation and a separately gated commit.",
+        "entry_points": "New migration, retry from a previous report, or resume from saved preparation.",
+        "completion_signal": "A result report distinguishes written, skipped, failed, backed-up, and recoverable items."
+      },
+      "first_run_strategy": {
+        "entry": "Explain source, target, reversibility, and what will not be changed.",
+        "guidance": "Use inspected evidence and a dry preview before enabling commit.",
+        "success": "Confirm the destination state with a report and an immediate next safe action."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Remember validated source mappings and safe component selections.",
+          "Offer a reviewable summary with keyboard actions for repeated migrations."
+        ],
+        "bypasses": [
+          "Allow experts to collapse explanations after acknowledgment.",
+          "Never bypass inspection, destructive confirmation, backup policy, or result verification."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep source selection, validated options, preview evidence, and backups.",
+        "explain": "Tie each failure to a phase and affected item without overstating rollback.",
+        "resume": "Resume from the earliest invalidated phase and offer retry, change inputs, or inspect evidence."
+      },
+      "adaptive_rules": [
+        {
+          "when": "The operation is read-only.",
+          "adapt": "Collapse commit and rollback surfaces into an inspect-result path.",
+          "preserve": "Keep source identity, scope, and evidence visible."
+        },
+        {
+          "when": "A target has platform-specific path or permission rules.",
+          "adapt": "Use native acquisition and permission instructions.",
+          "preserve": "Keep the shared inspect-preview-commit mental model."
+        }
+      ]
+    },
+    {
+      "id": "master-detail-inspector",
+      "display_name": "Master-detail inspector",
+      "jobs": [
+        "find item",
+        "inspect context",
+        "edit safely"
+      ],
+      "surfaces": [
+        "collection",
+        "detail",
+        "inspector"
+      ],
+      "states": [
+        "empty",
+        "loading",
+        "selected",
+        "dirty",
+        "error"
+      ],
+      "navigation_model": {
+        "primary": "A stable collection controls selection while detail and inspector expose increasing depth.",
+        "secondary": "Filters, search, and saved scopes refine the collection without replacing it.",
+        "location_memory": "Preserve selection, scroll, filters, and inspector tab across nearby navigation."
+      },
+      "flow_topology": {
+        "shape": "Hub-and-spoke with the collection as the durable hub.",
+        "entry_points": "Collection browse, search result, deep link to an item, or external selection.",
+        "completion_signal": "The item shows an explicit saved or applied state and the collection reflects the change."
+      },
+      "first_run_strategy": {
+        "entry": "Show a meaningful initial collection or an instructive empty state.",
+        "guidance": "Teach selection, detail, and edit boundaries through the first real item.",
+        "success": "Complete one safe inspection or edit and make the return path obvious."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support keyboard selection, multi-select where valid, and direct field focus.",
+          "Remember pane sizes and saved filters."
+        ],
+        "bypasses": [
+          "Allow direct deep links to detail while keeping collection context recoverable.",
+          "Let experts edit in place only when validation and undo remain visible."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Retain draft edits independently from selection and filter state.",
+        "explain": "Mark conflicts or invalid fields both in the inspector and on the affected object.",
+        "resume": "Restore the selected item and focus the first unresolved edit, with discard and retry choices."
+      },
+      "adaptive_rules": [
+        {
+          "when": "The viewport cannot show multiple panes.",
+          "adapt": "Turn collection, detail, and inspector into a drill-in stack with persistent back labels.",
+          "preserve": "Keep selection identity and unsaved-state warnings."
+        },
+        {
+          "when": "The user repeatedly edits the same fields.",
+          "adapt": "Offer a remembered inspector section or safe bulk action.",
+          "preserve": "Keep per-item validation and audit evidence."
+        }
+      ]
+    },
+    {
+      "id": "crud-backoffice",
+      "display_name": "CRUD and backoffice",
+      "jobs": [
+        "scan records",
+        "filter",
+        "edit",
+        "audit"
+      ],
+      "surfaces": [
+        "list",
+        "filters",
+        "form",
+        "audit"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "validation-error",
+        "success"
+      ],
+      "navigation_model": {
+        "primary": "A record list anchors create, inspect, edit, and audit routes.",
+        "secondary": "Saved views, filters, and batch scopes remain visible and independently resettable.",
+        "location_memory": "Return from a record to the same page, sort, filters, and selected rows."
+      },
+      "flow_topology": {
+        "shape": "Collection hub with create and edit branches plus an immutable audit branch.",
+        "entry_points": "Default queue, saved view, search, record deep link, or pending work link.",
+        "completion_signal": "A durable row or record status confirms the change and exposes its audit entry."
+      },
+      "first_run_strategy": {
+        "entry": "Explain record scope, permissions, and the safest common action.",
+        "guidance": "Use realistic data or a task-shaped empty state to teach filters and status.",
+        "success": "Complete one non-destructive record action and locate its confirmation."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support saved filters, bulk actions with preview, keyboard navigation, and duplicate-from-existing.",
+          "Expose direct links and copyable stable identifiers."
+        ],
+        "bypasses": [
+          "Allow compact forms for known workflows.",
+          "Never bypass permission, validation, conflict, or destructive-action gates."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep valid form data, selection, batch scope, and the previous record version.",
+        "explain": "Differentiate validation, conflict, permission, and transport failures.",
+        "resume": "Return to the affected fields or rows and offer retry, compare, discard, or duplicate safely."
+      },
+      "adaptive_rules": [
+        {
+          "when": "The user has a narrow role or permission set.",
+          "adapt": "Hide irrelevant creation paths and lead with their queue.",
+          "preserve": "Keep unavailable actions explainable when encountered through a deep link."
+        },
+        {
+          "when": "The dataset becomes large.",
+          "adapt": "Use server-backed search, pagination or virtualization, and saved scopes.",
+          "preserve": "Keep deterministic selection, counts, and batch boundaries."
+        }
+      ]
+    },
+    {
+      "id": "dashboard-monitoring",
+      "display_name": "Dashboard and monitoring",
+      "jobs": [
+        "assess health",
+        "investigate",
+        "act",
+        "confirm recovery"
+      ],
+      "surfaces": [
+        "overview",
+        "detail",
+        "timeline",
+        "actions"
+      ],
+      "states": [
+        "live",
+        "stale",
+        "warning",
+        "failure",
+        "recovered"
+      ],
+      "navigation_model": {
+        "primary": "Overview to subsystem to incident or event detail, with current scope always named.",
+        "secondary": "Time range, environment, and filters act as persistent global context.",
+        "location_memory": "Preserve scope and time window across investigation and return to the originating anomaly."
+      },
+      "flow_topology": {
+        "shape": "Overview funnel into evidence, action, and recovery confirmation.",
+        "entry_points": "Default health overview, alert deep link, saved investigation, or recent incident.",
+        "completion_signal": "The system records recovery or escalation with freshness and evidence, not merely a dismissed alert."
+      },
+      "first_run_strategy": {
+        "entry": "Define healthy, stale, warning, and failed states and show data freshness.",
+        "guidance": "Walk through one representative signal-to-evidence path.",
+        "success": "Locate an anomaly or confirm health using attributable evidence."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support saved dashboards, keyboard focus across panels, and direct links to filtered evidence.",
+          "Allow rapid time-range comparison without losing the incident anchor."
+        ],
+        "bypasses": [
+          "Let experts suppress introductory explanations.",
+          "Never bypass freshness, environment, severity, or action confirmation."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep investigation scope, time range, notes, and selected evidence.",
+        "explain": "Distinguish missing, delayed, stale, partial, and failed telemetry.",
+        "resume": "Reconnect to the same scope, show the gap, and offer alternate evidence or retry."
+      },
+      "adaptive_rules": [
+        {
+          "when": "The user is on a small or glanceable surface.",
+          "adapt": "Prioritize current health, top anomaly, and acknowledgment actions.",
+          "preserve": "Keep freshness, scope, and drill-down identity."
+        },
+        {
+          "when": "No anomaly requires action.",
+          "adapt": "Compress healthy repetition and foreground trend or change.",
+          "preserve": "Keep raw evidence accessible."
+        }
+      ]
+    },
+    {
+      "id": "media-library",
+      "display_name": "Media library",
+      "jobs": [
+        "browse",
+        "search",
+        "preview",
+        "play or launch"
+      ],
+      "surfaces": [
+        "library",
+        "collection",
+        "detail",
+        "player"
+      ],
+      "states": [
+        "loading",
+        "empty",
+        "ready",
+        "unavailable",
+        "active"
+      ],
+      "navigation_model": {
+        "primary": "Library and collections lead to a stable media detail and then player or launcher.",
+        "secondary": "Search, filters, queues, and favorites refine discovery without replacing library identity.",
+        "location_memory": "Return from detail or playback to the same collection position and selected item."
+      },
+      "flow_topology": {
+        "shape": "Browse hub with preview and active-consumption branches.",
+        "entry_points": "Home library, collection, search result, resume queue, or media deep link.",
+        "completion_signal": "Playback or launch state is explicit and the item’s resume or completion status updates in context."
+      },
+      "first_run_strategy": {
+        "entry": "Show available content and source status before asking for organization preferences.",
+        "guidance": "Teach browse, preview, and launch on a real item with recoverable choices.",
+        "success": "Start or meaningfully preview one item, then preserve its return and resume state."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support command search, keyboard or remote navigation, quick launch, and saved filters.",
+          "Remember preferred view density and playback defaults per device class."
+        ],
+        "bypasses": [
+          "Allow direct launch from a known item.",
+          "Do not bypass availability, permission, output-device, or purchase confirmation."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep library position, queue, playback position, and selected output where valid.",
+        "explain": "Differentiate unavailable media, source failure, buffering, permission, and incompatible format.",
+        "resume": "Offer retry, alternate source or output, and return to the originating item."
+      },
+      "adaptive_rules": [
+        {
+          "when": "Input is remote or directional rather than pointer-based.",
+          "adapt": "Use strong spatial focus, predictable row movement, and large action zones.",
+          "preserve": "Keep library hierarchy and item identity consistent."
+        },
+        {
+          "when": "Bandwidth or local capability is constrained.",
+          "adapt": "Prefer lower-cost previews and explicit quality choices.",
+          "preserve": "Keep availability and quality state honest."
+        }
+      ]
+    },
+    {
+      "id": "browse-checkout",
+      "display_name": "Browse and checkout",
+      "jobs": [
+        "discover",
+        "compare",
+        "select",
+        "purchase"
+      ],
+      "surfaces": [
+        "browse",
+        "detail",
+        "basket",
+        "checkout",
+        "receipt"
+      ],
+      "states": [
+        "loading",
+        "available",
+        "unavailable",
+        "validation-error",
+        "success"
+      ],
+      "navigation_model": {
+        "primary": "Browse and compare lead to detail, basket, checkout, and receipt with a persistent cart state.",
+        "secondary": "Search, category, filters, and saved items refine discovery.",
+        "location_memory": "Return from detail or basket to the prior browse position and comparison context."
+      },
+      "flow_topology": {
+        "shape": "Discovery mesh converging into a guarded linear transaction.",
+        "entry_points": "Browse, campaign or category, search, saved item, basket, or checkout resume.",
+        "completion_signal": "A receipt states order identity, paid or pending state, fulfillment next steps, and support path."
+      },
+      "first_run_strategy": {
+        "entry": "Make price, availability, eligibility, and major terms visible before commitment.",
+        "guidance": "Explain selection options in context and defer account creation unless required.",
+        "success": "Complete a safe selection or purchase with an auditable summary."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support remembered non-sensitive preferences, quick compare, and efficient quantity or option editing.",
+          "Allow checkout resume with a fresh price and availability review."
+        ],
+        "bypasses": [
+          "Permit direct purchase only when item, total, destination, and payment are still reviewable.",
+          "Never bypass changed-price, legal consent, authentication, or payment confirmation."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep basket items and valid address or option input within consent and security limits.",
+        "explain": "Attribute failures to item availability, validation, payment, network, or fulfillment state.",
+        "resume": "Return to the exact unresolved step and prevent accidental duplicate purchase."
+      },
+      "adaptive_rules": [
+        {
+          "when": "Stock, price, or eligibility changes.",
+          "adapt": "Interrupt at review with a precise delta and required decision.",
+          "preserve": "Keep unaffected basket choices and the original comparison context."
+        },
+        {
+          "when": "The viewport is narrow.",
+          "adapt": "Use a linear checkout with a persistent order summary.",
+          "preserve": "Keep total cost and edit routes visible before final commitment."
+        }
+      ]
+    },
+    {
+      "id": "chat-assistant",
+      "display_name": "Chat and assistant",
+      "jobs": [
+        "ask",
+        "review response",
+        "act on result",
+        "recover"
+      ],
+      "surfaces": [
+        "thread",
+        "composer",
+        "artifact",
+        "history"
+      ],
+      "states": [
+        "empty",
+        "composing",
+        "streaming",
+        "tool-running",
+        "failure",
+        "complete"
+      ],
+      "navigation_model": {
+        "primary": "A thread timeline anchors composer, tool activity, artifacts, and result actions.",
+        "secondary": "History, search, and artifact views link back to the exact originating turn.",
+        "location_memory": "Resume at the latest unread or running turn while preserving draft input and selected context."
+      },
+      "flow_topology": {
+        "shape": "Iterative conversation loop with asynchronous tool and artifact branches.",
+        "entry_points": "New prompt, resumed thread, shared artifact, notification, or failed action retry.",
+        "completion_signal": "The response marks what is complete, what remains pending, and which artifacts or actions are authoritative."
+      },
+      "first_run_strategy": {
+        "entry": "Set capability, scope, and data expectations in one concise starting state.",
+        "guidance": "Offer a realistic starter action and expose how context or attachments are used.",
+        "success": "Complete one useful request and make its result or artifact easy to verify."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support command or prompt shortcuts, reusable context, keyboard send, and direct artifact actions.",
+          "Allow parallel tasks while keeping ownership and status distinct."
+        ],
+        "bypasses": [
+          "Let experts collapse explanations and tool traces.",
+          "Never hide approval, destructive action, uncertainty, or provenance gates."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep draft text, attachments, completed outputs, and recoverable tool state.",
+        "explain": "Differentiate model, tool, permission, connectivity, and user-input blockers.",
+        "resume": "Retry only the failed unit when safe and retain a visible link to prior attempts."
+      },
+      "adaptive_rules": [
+        {
+          "when": "A response is long or artifact-heavy.",
+          "adapt": "Separate concise outcome, expandable reasoning or trace, and dedicated artifact surfaces.",
+          "preserve": "Keep chronology and provenance clear."
+        },
+        {
+          "when": "A task continues asynchronously.",
+          "adapt": "Show durable progress, ownership, cancellation, and completion notification.",
+          "preserve": "Keep the thread usable for unrelated input without conflating states."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "display_name": "Settings",
+      "jobs": [
+        "understand option",
+        "change preference",
+        "restore default"
+      ],
+      "surfaces": [
+        "categories",
+        "settings",
+        "advanced"
+      ],
+      "states": [
+        "default",
+        "changed",
+        "invalid",
+        "saved"
+      ],
+      "navigation_model": {
+        "primary": "Stable categories lead to grouped settings with search as an alternate route.",
+        "secondary": "Advanced and diagnostic settings remain distinct from everyday preferences.",
+        "location_memory": "Return to the last category and scroll position without trapping deep links."
+      },
+      "flow_topology": {
+        "shape": "Category hub with mostly independent edits and a small number of dependent branches.",
+        "entry_points": "Settings home, search result, feature deep link, permission prompt, or recovery link.",
+        "completion_signal": "Each changed setting reports saved, applied, restart-required, or failed state."
+      },
+      "first_run_strategy": {
+        "entry": "Show recommended defaults and defer optional customization until relevant.",
+        "guidance": "Explain consequences and examples beside non-obvious settings.",
+        "success": "Change and verify one reversible preference, including how to restore it."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support settings search, deep links, keyboard navigation, and reset at group scope.",
+          "Expose a compact advanced view for qualified workflows."
+        ],
+        "bypasses": [
+          "Allow direct access to a known setting.",
+          "Never bypass permission, dependency, restart, or destructive reset explanation."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep the last applied valid value and any safe unsaved edits.",
+        "explain": "State dependency, invalid range, permission, or application failure precisely.",
+        "resume": "Focus the setting, offer correction or restore, and show whether related values changed."
+      },
+      "adaptive_rules": [
+        {
+          "when": "A setting is unavailable on the current target.",
+          "adapt": "Omit it from normal browse and explain unavailability on deep link.",
+          "preserve": "Keep shared terminology for equivalent capabilities."
+        },
+        {
+          "when": "Changes take effect immediately.",
+          "adapt": "Provide local feedback and nearby undo rather than a global save bar.",
+          "preserve": "Keep persistent confirmation and conflict handling."
+        }
+      ]
+    },
+    {
+      "id": "report-history",
+      "display_name": "Report and history",
+      "jobs": [
+        "find run",
+        "understand outcome",
+        "export or retry"
+      ],
+      "surfaces": [
+        "history",
+        "report",
+        "evidence",
+        "actions"
+      ],
+      "states": [
+        "empty",
+        "loading",
+        "success",
+        "partial",
+        "failure"
+      ],
+      "navigation_model": {
+        "primary": "History or search leads to a stable report with evidence and follow-up actions.",
+        "secondary": "Filters, date ranges, status scopes, and exports refine retrieval.",
+        "location_memory": "Return from a report to the same history scope and selected run."
+      },
+      "flow_topology": {
+        "shape": "Retrieval hub with read-only report, evidence, comparison, export, and retry branches.",
+        "entry_points": "Recent history, notification, stable report link, related object, or failed-run retry.",
+        "completion_signal": "The user can identify outcome, scope, time, evidence quality, and the next valid action."
+      },
+      "first_run_strategy": {
+        "entry": "Explain what is recorded, retention limits, and how status should be interpreted.",
+        "guidance": "Use one representative report to teach summary, evidence, and retry boundaries.",
+        "success": "Find and correctly interpret a run, then export or take a safe follow-up action."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support queryable filters, keyboard traversal, stable identifiers, comparison, and structured export.",
+          "Allow retry from a report with prior inputs copied into a new reviewable run."
+        ],
+        "bypasses": [
+          "Let experts deep-link directly to evidence or a named section.",
+          "Never conflate historical evidence with current live state or bypass retry validation."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep filter scope, selected report, export options, and copied retry inputs.",
+        "explain": "Distinguish missing history, partial evidence, retention expiry, export failure, and retry failure.",
+        "resume": "Return to the same report or history position and offer alternate format, narrowed scope, or a new run."
+      },
+      "adaptive_rules": [
+        {
+          "when": "History volume is large.",
+          "adapt": "Use indexed search, pagination, summaries, and saved scopes.",
+          "preserve": "Keep deterministic ordering, stable identifiers, and complete status labels."
+        },
+        {
+          "when": "Evidence is partial or stale.",
+          "adapt": "Mark the affected sections and limit unsupported actions.",
+          "preserve": "Keep verified evidence and uncertainty visibly separate."
+        }
+      ]
+    }
+  ]
+}

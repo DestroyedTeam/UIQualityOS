@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/fidelity-evidence.schema.json",
+  "title": "UI Quality OS independently recomputed fidelity evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "run_id",
+    "contract_sha256",
+    "candidate_sha256",
+    "source",
+    "expected_cell_ids",
+    "observed_cell_ids",
+    "missing_cell_ids",
+    "unexpected_cell_ids",
+    "cells",
+    "comparison_passed",
+    "release_authoritative",
+    "machine_parity_passed",
+    "unapproved_deviations",
+    "errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "uios.fidelity-evidence/v0.5"
+    },
+    "run_id": {
+      "$ref": "#/$defs/id"
+    },
+    "contract_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "candidate_sha256": {
+      "$ref": "#/$defs/hash"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tree_sha256",
+        "revision",
+        "dirty"
+      ],
+      "properties": {
+        "tree_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "revision": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "dirty": {
+          "type": "boolean"
+        }
+      }
+    },
+    "expected_cell_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "observed_cell_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "missing_cell_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "unexpected_cell_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cell_result"
+      }
+    },
+    "machine_parity_passed": {
+      "type": "boolean"
+    },
+    "unapproved_deviations": {
+      "type": "array",
+      "maxItems": 0
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "comparison_passed": {
+      "type": "boolean"
+    },
+    "release_authoritative": {
+      "type": "boolean"
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "lane_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pass",
+        "status",
+        "details"
+      ],
+      "properties": {
+        "pass": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "missing",
+            "unsupported",
+            "unknown",
+            "stale"
+          ]
+        },
+        "details": {}
+      }
+    },
+    "cell_result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "target",
+        "surface",
+        "state",
+        "environment_id",
+        "capture_sha256",
+        "lanes",
+        "pass"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "target": {
+          "type": "string"
+        },
+        "surface": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "environment_id": {
+          "$ref": "#/$defs/id"
+        },
+        "capture_sha256": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "lanes": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/lane_result"
+          }
+        },
+        "pass": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

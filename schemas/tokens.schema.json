@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/tokens.schema.json",
+  "title": "UI Quality OS semantic tokens",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "semantic", "platform_aliases"],
+  "properties": {
+    "schema_version": {"const": "uios.tokens/v0.1"},
+    "semantic": {"type": "object", "minProperties": 1},
+    "platform_aliases": {"type": "object"}
+  }
+}

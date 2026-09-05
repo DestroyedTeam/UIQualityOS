@@ -9,6 +9,7 @@ import runpy
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
 
@@ -20,6 +21,12 @@ VALIDATE_PACKAGE = DELIVERY["validate_package"]
 VALIDATE_FIDELITY = DELIVERY["validate_fidelity_contract"]
 DESIGN_ARTIFACT_SET_SHA256 = DELIVERY["design_artifact_set_sha256"]
 SHA_JSON = DELIVERY["sha_json"]
+VALIDATE_CONTEXT = DELIVERY["validate_context"]
+VALIDATE_EXTENSION = DELIVERY["validate_direction_extension"]
+EFFECTIVE_BUDGET = DELIVERY["effective_exploration_budget"]
+DIRECTION_SIGNATURE = DELIVERY["direction_signature"]
+CMD_MIGRATE_EXTENSION = DELIVERY["cmd_migrate_extension"]
+TREE_SHA256 = DELIVERY["tree_sha256"]
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -352,6 +359,146 @@ class DesignDeliveryTests(unittest.TestCase):
             mode=mode,
         )
 
+    def extension_fixture(self) -> tuple[Path, dict, dict, tuple, dict]:
+        source_run = self.init("standard", "draft-run")
+        context = json.loads((source_run / "context.json").read_text())
+        style_fit = json.loads((source_run / "style-fit.json").read_text())
+        taxonomy = json.loads((source_run / "taxonomy.json").read_text())
+        parent_run = source_run.parent / "parent-run"
+        parent_run.mkdir()
+        candidate = {
+            "id": "direction-b",
+            "base_style_pack_id": taxonomy["style_packs"][0]["id"],
+            "modifier_ids": [],
+            "experience_template_id": taxonomy["experience_templates"][0]["id"],
+            "target_mappings": {
+                target: {
+                    "platform_profile": f"native-{target}",
+                    "adaptations": [],
+                    "protected_intent": ["preserve the selected product direction"],
+                }
+                for target in context["targets"]
+            },
+        }
+        parent_context = copy.deepcopy(context)
+        parent_context["run_id"] = "parent-run"
+        parent_catalog = {"parent": "catalog"}
+        parent_style_fit = {
+            "selection": {
+                "status": "selected",
+                "selected_candidate_id": "direction-b",
+                "selected_by": "human-user:owner",
+                "selected_at": "2026-01-01T00:00:00Z",
+                "approval_note": "The owner explicitly selected direction B for the product.",
+            },
+            "candidates": [candidate],
+        }
+        parent_package = {
+            "artifacts": [
+                {
+                    "id": "parent-settings-ready",
+                    "sha256": "a" * 64,
+                    "targets": ["macos"],
+                    "surfaces": ["settings"],
+                    "states": ["ready"],
+                    "flows": [],
+                }
+            ]
+        }
+        lock = {
+            "frozen_at": "2026-01-01T00:00:00Z",
+            "bindings": {"design_review_sha256": "b" * 64},
+        }
+        (parent_run / "direction-lock.json").write_text(
+            json.dumps(lock, indent=2) + "\n"
+        )
+        parent_docs = (
+            parent_run,
+            json.loads((self.repo / ".ui-os" / "project.json").read_text()),
+            taxonomy,
+            parent_context,
+            parent_catalog,
+            parent_style_fit,
+            parent_package,
+        )
+        approval_note = "The owner approves extending direction B for the new Devices states."
+        approval_payload = (approval_note + "\n").encode()
+        approval_sha = hashlib.sha256(approval_payload).hexdigest()
+        approval_rel = f"objects/{approval_sha[:2]}/{approval_sha}"
+        approval_path = source_run / approval_rel
+        approval_path.parent.mkdir(parents=True, exist_ok=True)
+        approval_path.write_bytes(approval_payload)
+        scope = {
+            "kind": "incremental",
+            "delivery_targets": ["macos"],
+            "deferred_targets": [
+                {
+                    "target": "android",
+                    "reason": "Android delivery is intentionally deferred and is not verified by this run.",
+                }
+            ],
+            "affected_flows": ["manage-devices"],
+            "affected_matrix": [
+                {"target": "macos", "surface": "devices", "states": ["ready"]}
+            ],
+            "cross_target_impact": "target_isolated",
+            "release_claim": "scoped_only",
+        }
+        context["schema_version"] = "uios.design-context/v0.5"
+        context["delivery_scope"] = scope
+        context["direction_extension"] = {
+            "schema_version": "uios.approved-direction-extension/v0.1",
+            "strategy": "approved_direction_extension",
+            "parent": {
+                "run_id": "parent-run",
+                "direction_lock_sha256": sha(parent_run / "direction-lock.json"),
+                "context_sha256": SHA_JSON(parent_context),
+                "catalog_sha256": SHA_JSON(parent_catalog),
+                "style_fit_sha256": SHA_JSON(parent_style_fit),
+                "design_package_sha256": SHA_JSON(parent_package),
+                "taxonomy_sha256": SHA_JSON(taxonomy),
+                "design_review_sha256": "b" * 64,
+                "selected_candidate_id": "direction-b",
+                "selection_sha256": SHA_JSON(parent_style_fit["selection"]),
+                "direction_signature_sha256": SHA_JSON(
+                    DIRECTION_SIGNATURE(candidate)
+                ),
+            },
+            "delta": {
+                "id": "devices-extension",
+                "summary": "Extend the approved direction to the Devices management workflow.",
+                "rationale": "The product direction is unchanged while new management states need design.",
+                "classifications": ["flow_extension", "state_extension"],
+                "visual_language_change": False,
+                "layout_archetype_change": False,
+                "affected_flows": scope["affected_flows"],
+                "affected_matrix": scope["affected_matrix"],
+            },
+            "approval": {
+                "selected_by": "human-user:owner",
+                "approved_at": "2026-01-02T00:00:00Z",
+                "approval_note": approval_note,
+                "evidence_ref": {
+                    "path": approval_rel,
+                    "sha256": approval_sha,
+                    "size_bytes": len(approval_payload),
+                    "media_type": "text/plain",
+                    "source_tool": "human-conversation-evidence",
+                },
+            },
+            "reuse": [
+                {
+                    "artifact_id": "parent-settings-ready",
+                    "sha256": "a" * 64,
+                    "targets": ["macos"],
+                    "surfaces": ["settings"],
+                    "states": ["ready"],
+                    "flows": [],
+                }
+            ],
+        }
+        return source_run, context, style_fit, parent_docs, candidate
+
     def test_all_new_schemas_are_valid_json(self) -> None:
         for name in (
             "style-taxonomy",
@@ -359,9 +506,291 @@ class DesignDeliveryTests(unittest.TestCase):
             "style-catalog",
             "style-fit",
             "design-package",
+            "extension-scope",
         ):
             with (ROOT / "schemas" / f"{name}.schema.json").open() as handle:
                 self.assertIsInstance(json.load(handle), dict)
+
+    def test_legacy_deep_design_keeps_full_exploration_budget(self) -> None:
+        self.init("deep")
+        result = run("validate", str(self.repo), "--run", "run-1", "--json")
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["design_strategy"], "mode_default")
+        self.assertEqual(
+            report["effective_exploration_budget"],
+            {
+                "catalog_entries": 10,
+                "style_clusters": 5,
+                "layout_archetypes": 3,
+                "direction_candidates": 3,
+            },
+        )
+        self.assertIn(
+            "deep mode requires at least 3 rendered direction candidates",
+            report["errors"],
+        )
+
+    def test_verified_extension_uses_fixed_budget_and_new_direction_does_not(self) -> None:
+        _run, context, _style_fit, _parent_docs, _candidate = self.extension_fixture()
+        self.assertEqual(VALIDATE_CONTEXT(context, None), [])
+        self.assertEqual(
+            EFFECTIVE_BUDGET(context, extension_valid=True),
+            ((1, 1, 1, 1), "approved_direction_extension"),
+        )
+        self.assertEqual(
+            EFFECTIVE_BUDGET(context, extension_valid=False)[0], (6, 3, 2, 2)
+        )
+        context["direction_extension"]["delta"]["layout_archetype_change"] = True
+        self.assertEqual(
+            EFFECTIVE_BUDGET(context, extension_valid=True),
+            ((6, 3, 2, 2), "full_reexploration"),
+        )
+
+    def test_shared_change_cannot_defer_project_targets(self) -> None:
+        _run, context, _style_fit, _parent_docs, _candidate = self.extension_fixture()
+        context["delivery_scope"]["cross_target_impact"] = "shared"
+        errors = VALIDATE_CONTEXT(context, None)
+        self.assertTrue(
+            any("shared cross-target impact requires every project target" in item for item in errors),
+            errors,
+        )
+
+    def test_extension_approval_timestamp_requires_explicit_timezone(self) -> None:
+        _run, context, _style_fit, _parent_docs, _candidate = self.extension_fixture()
+        context["direction_extension"]["approval"]["approved_at"] = (
+            "2026-01-02T00:00:00"
+        )
+        errors = VALIDATE_CONTEXT(context, None)
+        self.assertTrue(
+            any("explicit timezone" in item for item in errors),
+            errors,
+        )
+
+    def test_extension_parent_hash_and_direction_signature_fail_closed(self) -> None:
+        source_run, context, style_fit, parent_docs, candidate = self.extension_fixture()
+        original = VALIDATE_EXTENSION.__globals__["validate_run"]
+
+        def fake_validate(_repo, run_id, **_kwargs):
+            if run_id == "parent-run":
+                resolved_docs = list(parent_docs)
+                resolved_docs[0] = (
+                    Path(_repo) / ".ui-os" / "design" / "runs" / "parent-run"
+                )
+                return [], {"frozen": True}, tuple(resolved_docs)
+            return original(_repo, run_id, **_kwargs)
+
+        VALIDATE_EXTENSION.__globals__["validate_run"] = fake_validate
+        try:
+            errors, summary = VALIDATE_EXTENSION(
+                self.repo, source_run, context, style_fit
+            )
+            self.assertEqual(errors, [])
+            self.assertTrue(summary["extension_valid"])
+
+            stale = copy.deepcopy(context)
+            stale["direction_extension"]["parent"]["direction_lock_sha256"] = (
+                "f" * 64
+            )
+            errors, summary = VALIDATE_EXTENSION(
+                self.repo, source_run, stale, style_fit
+            )
+            self.assertTrue(any("direction_lock_sha256" in item for item in errors))
+            self.assertFalse(summary["extension_valid"])
+
+            drifted_fit = copy.deepcopy(style_fit)
+            drifted = copy.deepcopy(candidate)
+            drifted["base_style_pack_id"] = "not-the-frozen-direction"
+            drifted_fit["candidates"] = [drifted]
+            errors, summary = VALIDATE_EXTENSION(
+                self.repo, source_run, context, drifted_fit
+            )
+            self.assertTrue(any("full mode exploration" in item for item in errors))
+            self.assertFalse(summary["extension_valid"])
+        finally:
+            VALIDATE_EXTENSION.__globals__["validate_run"] = original
+
+    def test_one_direction_extension_satisfies_only_the_repeated_exploration_budget(
+        self,
+    ) -> None:
+        source_run, context, style_fit, _parent_docs, candidate = (
+            self.extension_fixture()
+        )
+        catalog = {
+            "entries": [
+                {
+                    "id": "current-layout",
+                    "cluster_id": "approved-b",
+                    "kind": "layout_archetype",
+                }
+            ],
+            "freshness": {"status": "current", "source_receipts": []},
+        }
+        style_fit["candidates"] = [candidate]
+        package = {
+            "schema_version": "uios.design-package/v0.4",
+            "run_id": context["run_id"],
+            "mode": context["mode"],
+            "bindings": {
+                "context_sha256": SHA_JSON(context),
+                "catalog_sha256": SHA_JSON(catalog),
+                "style_fit_sha256": SHA_JSON(style_fit),
+                "taxonomy_sha256": SHA_JSON(
+                    json.loads((source_run / "taxonomy.json").read_text())
+                ),
+            },
+            "status": "draft",
+            "coverage": {
+                "key_flows": ["manage-devices"],
+                "prototype_flows": [],
+                "target_state_matrix": [
+                    {"target": "macos", "surface": "devices", "states": ["ready"]}
+                ],
+            },
+            "artifacts": [],
+        }
+        taxonomy = json.loads((source_run / "taxonomy.json").read_text())
+        errors = VALIDATE_PACKAGE(
+            package,
+            context,
+            catalog,
+            style_fit,
+            taxonomy,
+            self.repo,
+            source_run,
+            quality_gates=True,
+            extension_valid=True,
+        )
+        self.assertFalse(any("requires at least" in item for item in errors), errors)
+        self.assertTrue(any("missing visual artifacts" in item for item in errors))
+        self.assertTrue(any("fidelity_contract" in item for item in errors))
+
+    def test_scoped_fidelity_requires_only_audited_delivery_targets(self) -> None:
+        fixture = self.standard_fidelity_fixture()
+        design_run, context, _catalog, _fit, _taxonomy, package, contract = fixture
+        package = copy.deepcopy(package)
+        contract = copy.deepcopy(contract)
+        package["coverage"]["target_state_matrix"] = [
+            item
+            for item in package["coverage"]["target_state_matrix"]
+            if item["target"] == "macos"
+        ]
+        package["artifacts"] = [
+            item
+            for item in package["artifacts"]
+            if item["kind"] == "fidelity_contract" or item["targets"] == ["macos"]
+        ]
+        contract["environments"] = [
+            item for item in contract["environments"] if item["target"] == "macos"
+        ]
+        contract["components"] = [
+            item for item in contract["components"] if item["target"] == "macos"
+        ]
+        contract["cells"] = [
+            item for item in contract["cells"] if item["target"] == "macos"
+        ]
+        contract["release_policy"]["scope"] = "focused"
+        contract["release_policy"]["design_artifacts_sha256"] = (
+            DESIGN_ARTIFACT_SET_SHA256(package["artifacts"])
+        )
+        contract_artifact = next(
+            item for item in package["artifacts"] if item["kind"] == "fidelity_contract"
+        )
+        errors = VALIDATE_FIDELITY(
+            contract,
+            context,
+            package,
+            contract_artifact,
+            self.repo,
+            design_run,
+            mode="standard",
+            delivery_target_scope=["macos"],
+            scoped_delivery=True,
+        )
+        self.assertEqual(errors, [])
+
+    def test_migration_clones_draft_and_preserves_source(self) -> None:
+        source_run, _context, _style_fit, parent_docs, _candidate = (
+            self.extension_fixture()
+        )
+        # extension_fixture authored an extension in memory only; disk remains
+        # the ordinary source draft required by migration.
+        approval_note = "The owner approves extending direction B for the new Devices states."
+        approval = Path(self.temp.name) / "approval.txt"
+        approval.write_text(approval_note + "\n")
+        scope_file = Path(self.temp.name) / "scope.json"
+        scope_file.write_text(
+            json.dumps(
+                {
+                    "schema_version": "uios.extension-scope/v0.1",
+                    "delta_id": "devices-extension",
+                    "summary": "Extend the approved direction to the Devices management workflow.",
+                    "rationale": "The product direction is unchanged while new management states need design.",
+                    "classifications": ["flow_extension", "state_extension"],
+                    "visual_language_change": False,
+                    "layout_archetype_change": False,
+                    "delivery_targets": ["macos"],
+                    "deferred_targets": [
+                        {
+                            "target": "android",
+                            "reason": "Android delivery is intentionally deferred and is not verified by this run.",
+                        }
+                    ],
+                    "affected_flows": ["manage-devices"],
+                    "affected_matrix": [
+                        {
+                            "target": "macos",
+                            "surface": "devices",
+                            "states": ["ready"],
+                        }
+                    ],
+                    "cross_target_impact": "target_isolated",
+                    "release_claim": "scoped_only",
+                },
+                indent=2,
+            )
+            + "\n"
+        )
+        before = TREE_SHA256(source_run)
+        original = VALIDATE_EXTENSION.__globals__["validate_run"]
+
+        def fake_validate(_repo, run_id, **_kwargs):
+            if run_id == "parent-run":
+                resolved_docs = list(parent_docs)
+                resolved_docs[0] = (
+                    Path(_repo) / ".ui-os" / "design" / "runs" / "parent-run"
+                )
+                return [], {"frozen": True}, tuple(resolved_docs)
+            return original(_repo, run_id, **_kwargs)
+
+        VALIDATE_EXTENSION.__globals__["validate_run"] = fake_validate
+        try:
+            result = CMD_MIGRATE_EXTENSION(
+                SimpleNamespace(
+                    repo=str(self.repo),
+                    from_run="draft-run",
+                    new_run="extension-run",
+                    parent_run="parent-run",
+                    scope_file=str(scope_file),
+                    approval_evidence=str(approval),
+                    selected_by="human-user:owner",
+                    approved_at="2026-01-02T00:00:00Z",
+                    approval_note=approval_note,
+                )
+            )
+        finally:
+            VALIDATE_EXTENSION.__globals__["validate_run"] = original
+        self.assertEqual(result, 0)
+        self.assertEqual(TREE_SHA256(source_run), before)
+        migrated = source_run.parent / "extension-run"
+        context = json.loads((migrated / "context.json").read_text())
+        package = json.loads((migrated / "package.json").read_text())
+        self.assertEqual(context["delivery_scope"]["delivery_targets"], ["macos"])
+        self.assertEqual(
+            package["coverage"]["target_state_matrix"],
+            context["delivery_scope"]["affected_matrix"],
+        )
+        self.assertFalse((migrated / "direction-lock.json").exists())
 
     def test_builtin_taxonomy_has_executable_grammars_and_templates(self) -> None:
         taxonomy = json.loads((ROOT / "assets" / "style-taxonomy.json").read_text())

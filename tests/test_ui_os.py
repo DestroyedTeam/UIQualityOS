@@ -108,6 +108,58 @@ class UIOSCLITests(unittest.TestCase):
             "uios.evidence/v0.2",
         )
 
+    def test_incremental_scope_never_becomes_product_wide_release(self) -> None:
+        self.init()
+        module = self.load_cli_module()
+        run = self.repo / ".ui-os" / "design" / "runs" / "extension-run"
+        run.mkdir(parents=True)
+        context = {
+            "schema_version": "uios.design-context/v0.5",
+            "delivery_scope": {
+                "delivery_targets": ["macos"],
+                "deferred_targets": [
+                    {"target": "web", "reason": "not delivered"},
+                    {"target": "android", "reason": "not delivered"},
+                    {"target": "windows", "reason": "not delivered"},
+                    {"target": "linux-generic", "reason": "not delivered"},
+                ],
+                "release_claim": "scoped_only",
+            },
+            "direction_extension": {
+                "strategy": "approved_direction_extension",
+                "parent": {"run_id": "parent-run"},
+            },
+        }
+        (run / "context.json").write_text(json.dumps(context) + "\n")
+        issues: list[str] = []
+        scope = module.inspect_active_design_scope(
+            self.repo.resolve(),
+            {"run_id": "extension-run"},
+            ["web", "macos", "android", "windows", "linux-generic"],
+            issues,
+        )
+        self.assertEqual(issues, [])
+        self.assertEqual(scope["delivery_targets"], ["macos"])
+        self.assertEqual(
+            scope["deferred_targets"],
+            ["web", "android", "windows", "linux-generic"],
+        )
+        self.assertFalse(
+            module.product_scope_complete(
+                scope, ["web", "macos", "android", "windows", "linux-generic"]
+            )
+        )
+        self.assertTrue(
+            module.product_scope_complete(
+                {
+                    "delivery_targets": ["macos", "windows"],
+                    "deferred_targets": [],
+                    "release_claim": "product_wide",
+                },
+                ["macos", "windows"],
+            )
+        )
+
     def test_unknown_target_is_rejected(self) -> None:
         result = run("init", str(self.repo), "--targets", "macos,beos")
         self.assertEqual(result.returncode, 2)

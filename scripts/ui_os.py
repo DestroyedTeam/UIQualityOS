@@ -463,6 +463,86 @@ def validate_active_design_files(root: Path, active: dict[str, Any], errors: lis
             errors.append(f"active design run failed release validation: {details or 'unknown design-delivery error'}")
 
 
+def inspect_active_design_scope(
+    root: Path,
+    active: dict[str, Any] | None,
+    project_targets: list[str],
+    errors: list[str],
+) -> dict[str, Any]:
+    """Read the scope transitively protected by the active DirectionLock.
+
+    Full design runs retain legacy behavior.  A v0.5 extension may narrow the
+    current implementation/fidelity cells, but never the project's supported
+    targets or product-wide release claim.
+    """
+    result = {
+        "kind": "full",
+        "delivery_targets": list(project_targets),
+        "deferred_targets": [],
+        "release_claim": "product_wide",
+        "parent_run_id": None,
+    }
+    if not isinstance(active, dict):
+        return result
+    run_id = active.get("run_id")
+    if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
+        return result
+    context_path = root / ".ui-os" / "design" / "runs" / run_id / "context.json"
+    try:
+        ensure_repo_regular_path(root, context_path)
+        context = read_json(context_path)
+    except ContractError as exc:
+        errors.append(f"active design context unavailable: {exc}")
+        return result
+    if not isinstance(context, dict) or context.get("schema_version") != "uios.design-context/v0.5":
+        return result
+    scope = context.get("delivery_scope")
+    extension = context.get("direction_extension")
+    if not isinstance(scope, dict) or not isinstance(extension, dict):
+        errors.append("active v0.5 design context has no audited delivery scope/extension")
+        return result
+    delivery = scope.get("delivery_targets")
+    deferred = scope.get("deferred_targets")
+    if (
+        not isinstance(delivery, list)
+        or not delivery
+        or any(not isinstance(item, str) for item in delivery)
+        or not set(delivery).issubset(set(project_targets))
+        or not isinstance(deferred, list)
+    ):
+        errors.append("active incremental design has an invalid target scope")
+        return result
+    deferred_targets = [
+        item.get("target") for item in deferred if isinstance(item, dict)
+    ]
+    if (
+        deferred_targets != [item for item in project_targets if item not in set(delivery)]
+        or extension.get("strategy") != "approved_direction_extension"
+    ):
+        errors.append("active incremental design target/deferred bindings are stale")
+        return result
+    result.update(
+        {
+            "kind": "incremental",
+            "delivery_targets": delivery,
+            "deferred_targets": deferred_targets,
+            "release_claim": scope.get("release_claim"),
+            "parent_run_id": extension.get("parent", {}).get("run_id")
+            if isinstance(extension.get("parent"), dict)
+            else None,
+        }
+    )
+    return result
+
+
+def product_scope_complete(scope: dict[str, Any], project_targets: list[str]) -> bool:
+    return bool(
+        scope.get("delivery_targets") == project_targets
+        and not scope.get("deferred_targets")
+        and scope.get("release_claim") == "product_wide"
+    )
+
+
 def artifact_has_image_signature(path: Path) -> bool:
     try:
         prefix = path.read_bytes()[:16]
@@ -1001,12 +1081,16 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     if dirty is not None and evidence_project.get("dirty") is not dirty:
         errors.append(f"stale evidence dirty state: current {dirty}, manifest {evidence_project.get('dirty')!r}")
 
+    project_target_list = targets if isinstance(targets, list) else []
+    design_scope = inspect_active_design_scope(
+        root, active_design, project_target_list, errors
+    )
     design_fidelity = inspect_active_design_fidelity_contract(root)
-    if design_fidelity.get("valid") and set(targets if isinstance(targets, list) else []) != set(
-        design_fidelity.get("targets", set())
-    ):
+    if design_fidelity.get("valid") and set(
+        design_scope.get("delivery_targets", [])
+    ) != set(design_fidelity.get("targets", set())):
         errors.append(
-            "active design fidelity contract targets do not exactly match project.targets"
+            "active design fidelity contract targets do not exactly match the audited current delivery scope"
         )
     fidelity = validate_fidelity_active(root, evidence_version, evidence_inputs, revision, dirty, errors)
     fidelity_fields = set(FIDELITY_INPUT_BINDINGS.values())
@@ -1137,9 +1221,18 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     human_required = bool(
         fidelity.get("human_required") if fidelity.get("present") else design_fidelity.get("human_required")
     )
-    release_eligible = bool(
+    delivery_release_eligible = bool(
         fidelity_verified and (human_accepted or not human_required) and not errors
     )
+    complete_product_scope = product_scope_complete(
+        design_scope, project_target_list
+    )
+    product_release_eligible = bool(
+        delivery_release_eligible and complete_product_scope
+    )
+    # Compatibility field remains product-wide.  A macOS-only extension can be
+    # fully verified for macOS without silently becoming a Windows/Linux claim.
+    release_eligible = product_release_eligible
 
     if isinstance(verdicts, dict) and verdicts.get("release") == "eligible" and not release_eligible:
         errors.append("manifest claims release=eligible but computed fidelity release eligibility failed")
@@ -1155,6 +1248,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         machine_parity_passed = False
         fidelity_verified = False
         human_accepted = False
+        delivery_release_eligible = False
+        product_release_eligible = False
         release_eligible = False
 
     readiness = {
@@ -1170,6 +1265,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "machine_parity_passed": machine_parity_passed,
         "fidelity_verified": fidelity_verified,
         "human_accepted": human_accepted,
+        "delivery_release_eligible": delivery_release_eligible,
+        "product_release_eligible": product_release_eligible,
         "release_eligible": release_eligible,
         # Compatibility aliases are deliberately derived from the immutable
         # fidelity candidate/review, never from design handoff or verdict text.
@@ -1199,10 +1296,20 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         readiness_issues.append("independent fidelity review is pending")
     if fidelity_verified and human_required and not human_accepted:
         readiness_issues.append("bound human acceptance receipt is required")
+    if delivery_release_eligible and not complete_product_scope:
+        readiness_issues.append(
+            "current delivery scope is eligible, but deferred product targets keep product-wide release blocked"
+        )
     summary = {
         "root": str(root),
         "product": project.get("product", {}).get("id") if isinstance(project, dict) else None,
         "targets": targets,
+        "project_targets": project_target_list,
+        "delivery_scope": design_scope.get("kind"),
+        "delivery_targets": design_scope.get("delivery_targets"),
+        "deferred_targets": design_scope.get("deferred_targets"),
+        "release_claim": design_scope.get("release_claim"),
+        "parent_design_run": design_scope.get("parent_run_id"),
         "revision": revision,
         "dirty": dirty,
         "agent_proposed_status": status.get("agent_proposed_status"),
@@ -1314,7 +1421,10 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
         print(f"UI Quality OS report: {summary['product']}")
-        print(f"Targets: {', '.join(summary['targets'])}")
+        print(f"Product targets: {', '.join(summary['project_targets'])}")
+        print(f"Current delivery targets: {', '.join(summary['delivery_targets'])}")
+        if summary["deferred_targets"]:
+            print(f"Deferred targets (NOT claimed): {', '.join(summary['deferred_targets'])}")
         for label, key in (
             ("Contract ready", "contract_ready"),
             ("Direction selected", "direction_selected"),
@@ -1328,7 +1438,8 @@ def cmd_report(args: argparse.Namespace) -> int:
             ("Machine parity passed", "machine_parity_passed"),
             ("Fidelity verified", "fidelity_verified"),
             ("Human accepted", "human_accepted"),
-            ("Release eligible", "release_eligible"),
+            ("Current delivery scope eligible", "delivery_release_eligible"),
+            ("Product-wide release eligible", "product_release_eligible"),
         ):
             print(f"{label}: {'yes' if report[key] else 'no'}")
         print(f"Verified: {'yes' if report['verified'] else 'no'}")
@@ -1347,6 +1458,11 @@ def cmd_release_check(args: argparse.Namespace) -> int:
         errors.append("a recomputed release-authoritative fidelity capture is required")
     if not readiness.get("release_eligible"):
         errors.append("computed fidelity readiness is not release eligible")
+    if summary.get("deferred_targets"):
+        errors.append(
+            "active design is scoped; deferred targets prohibit a product-wide release claim: "
+            + ", ".join(summary["deferred_targets"])
+        )
     if args.require_human and not readiness.get("human_accepted"):
         errors.append("a bound, verified human acceptance receipt is required")
     # Stable order with duplicate diagnostic suppression keeps CI output useful.
@@ -1355,6 +1471,11 @@ def cmd_release_check(args: argparse.Namespace) -> int:
         "schema_version": "uios.release-check/v0.5",
         "root": str(root),
         "release_eligible": not unique_errors and readiness.get("release_eligible") is True,
+        "delivery_release_eligible": readiness.get("delivery_release_eligible") is True,
+        "product_release_eligible": readiness.get("product_release_eligible") is True,
+        "project_targets": summary.get("project_targets"),
+        "delivery_targets": summary.get("delivery_targets"),
+        "deferred_targets": summary.get("deferred_targets"),
         "require_human": bool(args.require_human),
         "active_fidelity_run": summary.get("active_fidelity_run"),
         "failed_cells": summary.get("fidelity_failed_cells", []),

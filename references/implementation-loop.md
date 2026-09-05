@@ -78,4 +78,4 @@ UIOS currently ships no release-authoritative OS capture broker. Therefore its p
 
 The design/fidelity contract stays `v0.5`. New plans and candidate records use `v0.5.1`; old records remain on disk. Old candidates without a plan/design-root binding must use a **new run ID** and be recaptured/reviewed, not relabeled or retroactively approved. A planless run containing a candidate or captures cannot be backfilled. For an untouched run, `init` also prepares the plan for CLI compatibility; the skill requires the explicit pre-coding plan step.
 
-This loop does not reduce exploration budgets, change existing-direction design approvals, narrow project targets, invent phased-release eligibility, or automatically modify any product.
+This loop does not decide exploration budgets, invent approvals, narrow project targets, or automatically modify any product. When design delivery supplies a verified approved-direction extension, the plan covers only its audited changed/new cell matrix and resolves unchanged direction evidence through the frozen parent. Deferred targets remain outside the current candidate and can never be inferred as product-wide release eligibility.

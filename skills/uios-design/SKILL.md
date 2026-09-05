@@ -14,7 +14,7 @@ Before using current research, verify its exact independent review receipt with 
 1. Build an evidence-backed ContextProfile from the current request, real product, audience task traits, brand/content, constraints, targets/inputs/accessibility, and explicit unknowns. Keep historical experience IDs separate from current source IDs.
 2. Build the run-scoped Style Catalog; never treat baseline packs or trends as current evidence.
 3. Combine one ExperienceTemplate, one dominant StylePack, at most two compatible influences, the shared product kernel, and one native profile per target.
-4. Produce structurally distinct high-fidelity directions: one for Micro, two for Standard, three for Deep. Include adjacent critical states, `why_fit`, `why_not`, hard gates, trade-offs, unknowns, target mappings, assets/license, and rejected influences. Do not create palette-only variants.
+4. Produce structurally distinct high-fidelity directions: one for Micro, two for Standard, three for Deep. Include adjacent critical states, `why_fit`, `why_not`, hard gates, trade-offs, unknowns, target mappings, assets/license, and rejected influences. Do not create palette-only variants. The only exception is a machine-verified `approved_direction_extension`: after `migrate-extension`, preserve the frozen parent signature and render one updated direction under the fixed 1/1/1/1 repeat-exploration budget. A prose claim, style/layout drift, stale parent, or missing approval does not qualify.
 5. Ask the user to select or request changes. Do not self-select on the user's behalf.
 
 ## Deliver the selected direction
@@ -26,6 +26,8 @@ Use `../../scripts/design_delivery.py` to create and validate a content-addresse
 3. Render the required directions. Record the user's choice with `select --selected-by human-user:<id>`; never infer this receipt.
 4. `attach` visual, interaction, and handoff artifacts. Executable prototypes must provide an action/state manifest and matching `data-uios-state` / `data-uios-action` markup.
 5. `validate`, then `submit`; hand the now-immutable run to `$uios-design-review`.
+
+For a direction extension, create a new run with `migrate-extension` rather than `init` or in-place edits. Keep `context.targets` equal to all product targets; author `delivery_targets`, substantive deferred-target reasons, cross-target impact, affected flows, and the exact target/surface/state matrix. Add only changed/new child artifacts; unchanged state evidence remains hash-bound to the parent. Current research, the new states, all hard gates, complete handoff/fidelity, selection, and review remain mandatory.
 
 - editable high-fidelity frames and rendered preview truth;
 - component/state board and target/state coverage;

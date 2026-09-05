@@ -14,6 +14,8 @@ UIOS uses **100% contract conformance**, not an averaged resemblance score:
 
 The lanes are non-compensating: visual similarity cannot hide a missing action; accessibility cannot be traded for token parity; an average score cannot waive one broken state.
 
+For a verified approved-direction extension, “100%” applies to 100% of the audited `delivery_targets × affected surfaces × changed/new states` matrix, not to omitted product targets. `context.targets` still records the whole supported product. Deferred targets are explicitly unverified, `release_eligible` remains product-wide and false, and only `delivery_release_eligible` may describe the narrower completed scope. A shared-impact delta cannot use a target subset.
+
 “1:1” does not mean comparing an Android render byte-for-byte with a macOS frame. Each structurally distinct target has its own approved reference frame and native profile. Under one pinned target environment, exact mode may require zero changed pixels. Where renderer/font anti-aliasing is known to vary, the design owner must freeze a narrow per-property tolerance before implementation. Global fuzzy thresholds, post-failure masks, and automatic baseline updates are forbidden.
 
 ## Fidelity contract
@@ -27,7 +29,7 @@ The DesignPackage contains exactly one `fidelity_contract` handoff artifact usin
 - assertions for visual pixels, geometry, semantic hierarchy, tokens, content, assets, interaction, motion, accessibility, and focus;
 - pre-approved per-cell comparison policy and release policy.
 
-Every Standard/Deep cell is release-blocking and requires all ten lanes unless a narrower mode is explicitly justified before user selection. The flattened DesignPackage target/state matrix must equal the fidelity-contract matrix. A generic frame cannot stand in for multiple targets or states.
+Every Standard/Deep cell is release-blocking and requires all ten lanes. The flattened DesignPackage target/state matrix must equal the fidelity-contract matrix and, for an approved-direction extension, the independently reviewed affected matrix. A generic frame cannot stand in for multiple targets or states.
 
 ## Implementation candidate
 

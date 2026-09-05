@@ -1,15 +1,15 @@
 {
   "name": "ui-quality-os",
-  "version": "0.5.1+codex.20260905044543",
-  "description": "Resolve cross-platform art direction, deliver editable designs, derive immutable per-cell implementation work orders, and expose exact design/runtime drift without accepting resemblance as delivery.",
+  "version": "0.6.0+codex.20260905052901",
+  "description": "Resolve cross-platform art direction, audit approved-direction extensions, deliver editable designs, derive immutable per-cell implementation work orders, and expose exact design/runtime drift without accepting resemblance as delivery.",
   "author": {
     "name": "Local developer"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "UI Quality OS",
-    "shortDescription": "Approved design to exact implementation work orders",
-    "longDescription": "A shared cross-platform UI kernel plus task-time style intelligence, context-fit art direction, editable high-fidelity designs, executable prototypes, and a machine-readable fidelity contract. Every target-specific screen and state is bound to an approved reference; exact candidate builds must pass non-compensating visual, semantic, geometry, token, content, asset, interaction, motion, accessibility, and focus gates before independent review, human acceptance, and release.",
+    "shortDescription": "Audited direction extensions and exact UI delivery",
+    "longDescription": "A shared cross-platform UI kernel plus task-time style intelligence, context-fit art direction, audited extensions of human-approved frozen directions, editable high-fidelity designs, executable prototypes, and a machine-readable fidelity contract. Product targets remain distinct from the current delivery scope; every delivered target-specific screen and state is bound to an approved reference, while deferred targets can never become an implicit release claim. Exact candidate builds must pass non-compensating visual, semantic, geometry, token, content, asset, interaction, motion, accessibility, and focus gates before independent review, human acceptance, and release.",
     "developerName": "Local developer",
     "category": "Developer Tools",
     "capabilities": [
@@ -19,6 +19,7 @@
     ],
     "defaultPrompt": [
       "Research current task-fit patterns and resolve one shared cross-platform UI direction.",
+      "When extending an approved frozen direction, bind the parent, current human delta approval, changed cells, reused evidence, and explicit delivery/deferred targets before reducing repeated exploration.",
       "Deliver editable high-fidelity UI designs, an executable interaction prototype, and a traced implementation handoff.",
       "Derive implementation work orders from the frozen design, open the real references, and implement without unapproved visual or interaction drift.",
       "Inspect exact design/capture/difference pairs and block release until every required cell and authority/review/human gate passes."

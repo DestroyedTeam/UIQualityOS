@@ -1,4 +1,4 @@
-# UI Quality OS workflow v0.5
+# UI Quality OS workflow v0.6
 
 Run UIOS as a bounded evidence loop, not a calendar project and not a style-prompt stack.
 
@@ -19,7 +19,7 @@ Mechanical uses `Discover → Implement → focused Capture/Verify → Report` a
 4. **Research now** — the orchestrator initializes a protected run; `$uios-research` retrieves current authority, shipped-flow, craft, accessibility, and material style evidence; `$uios-research-review` independently validates the unchanged run and issues a bound receipt.
 5. **Catalog** — for style/layout/iconography/motion/material work, build a task-time Style Catalog from current evidence. Separate observed patterns from product recommendations; attach rendered visual evidence and license status.
 6. **Contract and reduce** — initialize `.ui-os/`; freeze shared jobs, flow/action/state semantics and targets. Produce a delete/merge list before adding treatment.
-7. **Fit and explore** — resolve ContextProfile + ExperienceTemplate + one base StylePack + at most two compatible influences + target profiles. Produce structurally distinct high-fidelity directions at the mode budget, with fit/anti-fit, hard gates, target mappings, unknowns, and rejections.
+7. **Fit and explore** — resolve ContextProfile + ExperienceTemplate + one base StylePack + at most two compatible influences + target profiles. Produce structurally distinct high-fidelity directions at the mode budget, with fit/anti-fit, hard gates, target mappings, unknowns, and rejections. If this is a user-approved extension of a real frozen direction, first use `migrate-extension`; only a verified direction-preserving v0.5 extension may use the fixed 1/1/1/1 repeat-exploration budget.
 8. **Human select** — the user explicitly selects or requests changes. The designer cannot self-approve.
 9. **Design delivery** — build visual, interaction, and handoff groups described in `design-delivery.md`, including the executable fidelity contract with exact target-specific references, cell matrix, environments and assertions. Low-fidelity-only fallback is not implementation-ready.
 10. **Design review and freeze** — isolated `$uios-design-review` validates the exact content-addressed package. A passing bound receipt plus human selection freezes and activates the DirectionLock.
@@ -29,7 +29,7 @@ Mechanical uses `Discover → Implement → focused Capture/Verify → Report` a
 14. **Verify** — isolated `$uios-verify` revalidates machine parity and representative raw pairs, then issues a candidate/evidence-bound review receipt. Machine, independent review, and human acceptance stay separate.
 15. **Human accept** — when required, the user accepts the exact candidate/evidence roots; no editable status field can substitute for the bound receipt.
 16. **Round trip** — accepted coded changes get a new editable package, fidelity contract, review, and freeze; accidental drift remains release-blocking.
-17. **Release check** — compute release eligibility from the full hash/evidence chain. Do not trust self-reported verdict strings.
+17. **Release check** — compute release eligibility from the full hash/evidence chain. Keep `delivery_release_eligible` separate from `product_release_eligible`; deferred targets always block the latter. Do not trust self-reported verdict strings.
 18. **Report** — run `ui_os.py fidelity-check --run` for the exact run, even if not yet active. Open its reference/capture/difference gallery; show readiness stage, failed lane/rule, cell, JSON Pointer delta, artifact, metric, hash and reproduction. Never replace evidence with one aesthetic score or call diagnostic generation a delivery pass.
 19. **Learn / resolve** — `$uios-feedback` appends explicit feedback, reusable evidence-bound findings, and independently verified outcomes. It never silently changes policy or the catalog.
 
@@ -51,6 +51,8 @@ Standard/Deep implementation requires all of the following:
 - component-to-code and asset/license maps;
 - content-addressed package, DirectionLock, independent design-review receipt, and active project binding.
 - one executable fidelity contract whose cells exactly cover the package matrix and bind target-specific rendered references, all required comparison lanes, pinned environments, and strict release policy.
+
+For an approved-direction extension, this list still applies to every changed/new cell. The child matrix must exactly equal the audited affected matrix; unchanged evidence is referenced from the immutable parent instead of recopied. Project targets never shrink, shared-impact deltas cannot defer targets, and a scoped delivery cannot become a product-wide release claim.
 
 Micro requires an annotated editable high-fidelity before/after state and interaction delta. Mechanical reuses the current contract.
 

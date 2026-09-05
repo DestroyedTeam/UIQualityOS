@@ -1,4 +1,4 @@
-# Design Delivery Contract v0.5
+# Design Delivery Contract v0.6
 
 Material UI work is not ready for implementation when only prose, low-fidelity wireframes, or isolated screenshots exist. Use `scripts/design_delivery.py` and the schemas under `schemas/` to create a content-addressed, reviewable design run.
 
@@ -20,12 +20,36 @@ contract_ready
 
 Schema validity is not implementation readiness. `Standard` and `Deep` fail closed before implementation if the active direction or package is missing, stale, not independently reviewed, or not explicitly selected by the user.
 
+## Approved-direction extensions
+
+Use an incremental extension only when a user has already selected a real frozen direction and explicitly approves a named delta. Never hand-edit an old draft into compliance. Create `schemas/extension-scope.schema.json`, preserve the approval quote in a UTF-8 file, and run:
+
+```text
+design_delivery.py migrate-extension <repo> \
+  --from-run <old-draft> --new-run <new-run> --parent-run <frozen-run> \
+  --scope-file <uios.extension-scope-v0.1.json> \
+  --approval-evidence <conversation.txt> --selected-by human-user:<id> \
+  --approved-at <timestamp> --approval-note <verbatim-approved-text>
+```
+
+Migration clones the draft and leaves the source run byte-for-byte unchanged. The new ContextProfile binds the parent DirectionLock, review and package hashes, old human selection, direction signature, current delta approval, unchanged parent artifacts, affected flows/cells, and two different target sets:
+
+- `context.targets` remains the complete product support contract;
+- `delivery_scope.delivery_targets` is the exact target set receiving new design, implementation, and fidelity evidence now;
+- every omitted product target appears in `deferred_targets` with a substantive reason and is explicitly **not claimed**;
+- `cross_target_impact=shared` requires every project target; a subset is allowed only for a reviewed `target_isolated` delta;
+- the incremental package and fidelity matrix must exactly equal `affected_matrix`; child artifacts may describe only changed/new cells, while unchanged cells remain content-addressed parent references.
+
+A verified direction-preserving extension uses the fixed `1 entry / 1 cluster / 1 layout / 1 rendered candidate` repeat-exploration budget. Current on-use research and independent research review still apply. New visual language, changed layout archetype, candidate signature drift, missing/stale parent/approval/reuse/scope evidence, or a mode change restores the ordinary full budget. It never waives high-fidelity editable designs, executable interaction, complete new-state handoff, ten-lane fidelity, hard gates, independent design review, human selection, runtime capture authority, or human acceptance.
+
+A scoped frozen design may authorize work only for its `delivery_targets`. `delivery_release_eligible` describes that exact scope; `product_release_eligible` and the compatibility field `release_eligible` remain false while any target is deferred. Activating a macOS extension cannot assert Windows, Linux, mobile, Web, or product-wide delivery.
+
 ## Required artifacts
 
 A design run contains four distinct records:
 
 1. **ContextProfile** — facts, hypotheses, evidence, constraints, audience traits, targets, inputs, brand/content shape, historical experience IDs, unknowns, and research questions.
-2. **Style Catalog / Style Fit** — current observed candidates remain separate from project-specific fit, hard gates, trade-offs, rejections, and selection.
+2. **Style Catalog / Style Fit** — current observed candidates remain separate from project-specific fit, hard gates, trade-offs, rejections, and selection. An approved-direction extension may retain one signature-preserving direction but cannot reuse stale research as current evidence.
 3. **DirectionLock** — hashes the context, taxonomy, live catalog/research, flow/tokens/project inputs, selected base pack, compatible influences, ExperienceTemplate, target mappings, forbidden patterns, degrees of implementation freedom, and explicit selection receipt.
 4. **DesignPackage** — immutable visual, interaction, and handoff artifacts bound to the DirectionLock.
 

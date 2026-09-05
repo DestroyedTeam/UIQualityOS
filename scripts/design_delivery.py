@@ -15,6 +15,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import stat
 import sys
 import zlib
@@ -94,6 +95,19 @@ BUDGETS = {
     "standard": (6, 3, 2, 2),
     "deep": (10, 5, 3, 3),
 }
+# This is a fixed gate policy, not an author-controlled escape hatch.  It is
+# used only after a complete approved-direction extension has verified its
+# frozen parent, human delta approval, reuse map, target scope, and direction
+# signature.  Any failure falls back to the ordinary mode budget.
+APPROVED_EXTENSION_BUDGET = (1, 1, 1, 1)
+EXTENSION_CLASSIFICATIONS = {
+    "state_extension",
+    "flow_extension",
+    "content_extension",
+    "component_variant",
+    "platform_adaptation",
+    "motion_extension",
+}
 
 
 class DeliveryError(Exception):
@@ -112,6 +126,17 @@ def is_timestamp(value: Any) -> bool:
         return True
     except ValueError:
         return False
+
+
+def parse_aware_timestamp(value: Any) -> datetime | None:
+    """Parse an ISO timestamp only when its UTC offset is explicit."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo is not None else None
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -215,6 +240,87 @@ def project_fingerprint(project: dict[str, Any]) -> str:
         "design_requirement": design.get("requirement"),
     }
     return sha_json(payload)
+
+
+def is_approved_direction_extension(context: Any) -> bool:
+    return bool(
+        isinstance(context, dict)
+        and context.get("schema_version") == "uios.design-context/v0.5"
+        and isinstance(context.get("direction_extension"), dict)
+        and context["direction_extension"].get("strategy")
+        == "approved_direction_extension"
+    )
+
+
+def delivery_targets(context: Any, *, extension_valid: bool = True) -> list[str]:
+    """Return the current delivery targets without erasing product targets.
+
+    A malformed/unverified extension never narrows the target set.  Callers
+    performing release or package checks must pass the verified extension
+    result rather than trusting authored scope text.
+    """
+    if extension_valid and is_approved_direction_extension(context):
+        scope = context.get("delivery_scope")
+        if isinstance(scope, dict) and isinstance(scope.get("delivery_targets"), list):
+            return list(scope["delivery_targets"])
+    if isinstance(context, dict) and isinstance(context.get("targets"), list):
+        return list(context["targets"])
+    return []
+
+
+def flattened_matrix(value: Any) -> set[tuple[str, str, str]]:
+    return {
+        (str(cell.get("target")), str(cell.get("surface")), str(state))
+        for cell in (value if isinstance(value, list) else [])
+        if isinstance(cell, dict)
+        for state in cell.get("states", [])
+        if isinstance(cell.get("target"), str)
+        and isinstance(cell.get("surface"), str)
+        and isinstance(state, str)
+    }
+
+
+def direction_signature(candidate: Any) -> dict[str, Any]:
+    """Project a candidate to the frozen cross-platform direction identity.
+
+    Per-target adaptations may grow for new states, but the style pack,
+    experience topology, native platform profile, and protected product intent
+    may not drift while claiming the reduced approved-extension budget.
+    """
+    if not isinstance(candidate, dict):
+        return {}
+    mappings: dict[str, Any] = {}
+    raw_mappings = candidate.get("target_mappings")
+    if isinstance(raw_mappings, dict):
+        for target in sorted(raw_mappings):
+            mapping = raw_mappings[target]
+            if isinstance(mapping, dict):
+                mappings[target] = {
+                    "platform_profile": mapping.get("platform_profile"),
+                    "protected_intent": mapping.get("protected_intent"),
+                }
+    return {
+        "base_style_pack_id": candidate.get("base_style_pack_id"),
+        "modifier_ids": candidate.get("modifier_ids"),
+        "experience_template_id": candidate.get("experience_template_id"),
+        "target_mappings": mappings,
+    }
+
+
+def effective_exploration_budget(
+    context: Any, *, extension_valid: bool
+) -> tuple[tuple[int, int, int, int], str]:
+    mode = context.get("mode") if isinstance(context, dict) else None
+    default = BUDGETS.get(str(mode), (999, 999, 999, 999))
+    if not extension_valid or not is_approved_direction_extension(context):
+        return default, "mode_default"
+    extension = context.get("direction_extension", {})
+    delta = extension.get("delta", {}) if isinstance(extension, dict) else {}
+    if delta.get("visual_language_change") is True or delta.get(
+        "layout_archetype_change"
+    ) is True:
+        return default, "full_reexploration"
+    return APPROVED_EXTENSION_BUDGET, "approved_direction_extension"
 
 
 def repo_path(value: str) -> Path:
@@ -527,9 +633,310 @@ def validate_claims(
             errors.append(f"{item_label}.confidence must be in [0,1]")
 
 
-def validate_context(value: Any, project: dict[str, Any] | None = None) -> list[str]:
+def validate_target_state_matrix(
+    value: Any,
+    label: str,
+    errors: list[str],
+    *,
+    allowed_targets: set[str],
+    require_target_coverage: set[str] | None = None,
+) -> None:
+    if not isinstance(value, list):
+        errors.append(f"{label} must be an array")
+        return
+    seen: set[tuple[str, str]] = set()
+    seen_targets: set[str] = set()
+    for index, cell in enumerate(value):
+        item_label = f"{label}[{index}]"
+        if not exact_keys(cell, {"target", "surface", "states"}, item_label, errors):
+            continue
+        target = cell.get("target")
+        surface = cell.get("surface")
+        if not isinstance(target, str) or target not in allowed_targets:
+            errors.append(f"{item_label}.target is outside the declared delivery scope")
+        else:
+            seen_targets.add(target)
+        if not isinstance(surface, str) or not surface.strip():
+            errors.append(f"{item_label}.surface must be non-empty")
+        states = string_list(
+            cell.get("states"), f"{item_label}.states", errors, nonempty=True
+        )
+        if any(not state.strip() for state in states):
+            errors.append(f"{item_label}.states must contain non-whitespace values")
+        key = (str(target), str(surface))
+        if key in seen:
+            errors.append(f"duplicate target-state matrix cell: {target}/{surface}")
+        seen.add(key)
+    if require_target_coverage is not None and seen_targets != require_target_coverage:
+        missing = sorted(require_target_coverage - seen_targets)
+        extra = sorted(seen_targets - require_target_coverage)
+        details = []
+        if missing:
+            details.append("missing " + ", ".join(missing))
+        if extra:
+            details.append("extra " + ", ".join(extra))
+        errors.append(
+            f"{label} must cover every current delivery target exactly"
+            + (f" ({'; '.join(details)})" if details else "")
+        )
+
+
+def validate_delivery_scope_structure(value: Any, targets: list[str]) -> list[str]:
     errors: list[str] = []
     keys = {
+        "kind",
+        "delivery_targets",
+        "deferred_targets",
+        "affected_flows",
+        "affected_matrix",
+        "cross_target_impact",
+        "release_claim",
+    }
+    if not exact_keys(value, keys, "context.delivery_scope", errors):
+        return errors
+    if value.get("kind") != "incremental":
+        errors.append("context.delivery_scope.kind must be incremental")
+    current = string_list(
+        value.get("delivery_targets"),
+        "context.delivery_scope.delivery_targets",
+        errors,
+        nonempty=True,
+    )
+    target_set = set(targets)
+    if sorted(set(current) - target_set):
+        errors.append("context.delivery_scope.delivery_targets contains non-project targets")
+    if current != [target for target in targets if target in set(current)]:
+        errors.append(
+            "context.delivery_scope.delivery_targets must preserve project target order"
+        )
+    deferred = value.get("deferred_targets")
+    deferred_order: list[str] = []
+    if not isinstance(deferred, list):
+        errors.append("context.delivery_scope.deferred_targets must be an array")
+    else:
+        for index, item in enumerate(deferred):
+            label = f"context.delivery_scope.deferred_targets[{index}]"
+            if not exact_keys(item, {"target", "reason"}, label, errors):
+                continue
+            target = item.get("target")
+            if not isinstance(target, str) or target not in target_set:
+                errors.append(f"{label}.target must be a project target")
+            else:
+                deferred_order.append(target)
+            reason = item.get("reason")
+            if not isinstance(reason, str) or len(reason.strip()) < 20:
+                errors.append(f"{label}.reason must be substantive (at least 20 characters)")
+        if len(deferred_order) != len(set(deferred_order)):
+            errors.append("context.delivery_scope.deferred_targets must be unique")
+    expected_deferred = [target for target in targets if target not in set(current)]
+    if deferred_order != expected_deferred:
+        errors.append(
+            "context.delivery_scope.deferred_targets must exactly preserve every non-delivery project target"
+        )
+    affected_flows = string_list(
+        value.get("affected_flows"),
+        "context.delivery_scope.affected_flows",
+        errors,
+        nonempty=True,
+    )
+    if any(not item.strip() for item in affected_flows):
+        errors.append("context.delivery_scope.affected_flows must be substantive")
+    validate_target_state_matrix(
+        value.get("affected_matrix"),
+        "context.delivery_scope.affected_matrix",
+        errors,
+        allowed_targets=set(current),
+        require_target_coverage=set(current),
+    )
+    impact = value.get("cross_target_impact")
+    if impact not in {"target_isolated", "shared"}:
+        errors.append(
+            "context.delivery_scope.cross_target_impact must be target_isolated or shared"
+        )
+    if impact == "shared" and current != targets:
+        errors.append(
+            "shared cross-target impact requires every project target in delivery_targets"
+        )
+    expected_claim = "product_wide" if current == targets else "scoped_only"
+    if value.get("release_claim") != expected_claim:
+        errors.append(
+            f"context.delivery_scope.release_claim must be {expected_claim} for this target scope"
+        )
+    return errors
+
+
+def validate_direction_extension_structure(value: Any) -> list[str]:
+    errors: list[str] = []
+    keys = {"schema_version", "strategy", "parent", "delta", "approval", "reuse"}
+    if not exact_keys(value, keys, "context.direction_extension", errors):
+        return errors
+    if value.get("schema_version") != "uios.approved-direction-extension/v0.1":
+        errors.append(
+            "context.direction_extension.schema_version must be uios.approved-direction-extension/v0.1"
+        )
+    if value.get("strategy") != "approved_direction_extension":
+        errors.append(
+            "context.direction_extension.strategy must be approved_direction_extension"
+        )
+    parent = value.get("parent")
+    parent_keys = {
+        "run_id",
+        "direction_lock_sha256",
+        "context_sha256",
+        "catalog_sha256",
+        "style_fit_sha256",
+        "design_package_sha256",
+        "taxonomy_sha256",
+        "design_review_sha256",
+        "selected_candidate_id",
+        "selection_sha256",
+        "direction_signature_sha256",
+    }
+    if exact_keys(parent, parent_keys, "context.direction_extension.parent", errors):
+        check_id(parent.get("run_id"), "context.direction_extension.parent.run_id", errors)
+        check_id(
+            parent.get("selected_candidate_id"),
+            "context.direction_extension.parent.selected_candidate_id",
+            errors,
+        )
+        for key in parent_keys - {"run_id", "selected_candidate_id"}:
+            check_hash(parent.get(key), f"context.direction_extension.parent.{key}", errors)
+    delta = value.get("delta")
+    delta_keys = {
+        "id",
+        "summary",
+        "rationale",
+        "classifications",
+        "visual_language_change",
+        "layout_archetype_change",
+        "affected_flows",
+        "affected_matrix",
+    }
+    if exact_keys(delta, delta_keys, "context.direction_extension.delta", errors):
+        check_id(delta.get("id"), "context.direction_extension.delta.id", errors)
+        for key in ("summary", "rationale"):
+            text = delta.get(key)
+            if not isinstance(text, str) or len(text.strip()) < 20:
+                errors.append(
+                    f"context.direction_extension.delta.{key} must be substantive (at least 20 characters)"
+                )
+        classes = set(
+            string_list(
+                delta.get("classifications"),
+                "context.direction_extension.delta.classifications",
+                errors,
+                nonempty=True,
+            )
+        )
+        unknown = sorted(classes - EXTENSION_CLASSIFICATIONS)
+        if unknown:
+            errors.append(
+                "context.direction_extension.delta.classifications contains unknown values: "
+                + ", ".join(unknown)
+            )
+        for key in ("visual_language_change", "layout_archetype_change"):
+            if not isinstance(delta.get(key), bool):
+                errors.append(f"context.direction_extension.delta.{key} must be boolean")
+        string_list(
+            delta.get("affected_flows"),
+            "context.direction_extension.delta.affected_flows",
+            errors,
+            nonempty=True,
+        )
+        # The target set is checked by delivery_scope; validate the shape here.
+        validate_target_state_matrix(
+            delta.get("affected_matrix"),
+            "context.direction_extension.delta.affected_matrix",
+            errors,
+            allowed_targets={
+                str(cell.get("target"))
+                for cell in delta.get("affected_matrix", [])
+                if isinstance(cell, dict) and isinstance(cell.get("target"), str)
+            },
+        )
+    approval = value.get("approval")
+    if exact_keys(
+        approval,
+        {"selected_by", "approved_at", "approval_note", "evidence_ref"},
+        "context.direction_extension.approval",
+        errors,
+    ):
+        selector = approval.get("selected_by")
+        if not isinstance(selector, str) or not re.fullmatch(
+            r"human-user:[a-z0-9][a-z0-9._-]*", selector.casefold()
+        ):
+            errors.append(
+                "context.direction_extension.approval.selected_by must use human-user:<id>"
+            )
+        if parse_aware_timestamp(approval.get("approved_at")) is None:
+            errors.append(
+                "context.direction_extension.approval.approved_at must be an ISO timestamp with an explicit timezone"
+            )
+        note = approval.get("approval_note")
+        if not isinstance(note, str) or len(note.strip()) < 20:
+            errors.append(
+                "context.direction_extension.approval.approval_note must preserve substantive explicit approval"
+            )
+        ref = approval.get("evidence_ref")
+        if exact_keys(
+            ref,
+            {"path", "sha256", "size_bytes", "media_type", "source_tool"},
+            "context.direction_extension.approval.evidence_ref",
+            errors,
+        ):
+            check_hash(
+                ref.get("sha256"),
+                "context.direction_extension.approval.evidence_ref.sha256",
+                errors,
+            )
+            if not isinstance(ref.get("path"), str) or not ref["path"].startswith(
+                "objects/"
+            ):
+                errors.append(
+                    "context.direction_extension.approval.evidence_ref.path must be a run CAS path"
+                )
+            if not isinstance(ref.get("size_bytes"), int) or isinstance(
+                ref.get("size_bytes"), bool
+            ) or ref["size_bytes"] <= 0:
+                errors.append(
+                    "context.direction_extension.approval.evidence_ref.size_bytes must be positive"
+                )
+            for key in ("media_type", "source_tool"):
+                if not isinstance(ref.get(key), str) or not ref[key]:
+                    errors.append(
+                        f"context.direction_extension.approval.evidence_ref.{key} must be non-empty"
+                    )
+    reuse = value.get("reuse")
+    if not isinstance(reuse, list) or not reuse:
+        errors.append(
+            "context.direction_extension.reuse must bind at least one unchanged parent artifact"
+        )
+    else:
+        seen: set[str] = set()
+        for index, item in enumerate(reuse):
+            label = f"context.direction_extension.reuse[{index}]"
+            if not exact_keys(
+                item,
+                {"artifact_id", "sha256", "targets", "surfaces", "states", "flows"},
+                label,
+                errors,
+            ):
+                continue
+            artifact_id = item.get("artifact_id")
+            if check_id(artifact_id, f"{label}.artifact_id", errors):
+                if artifact_id in seen:
+                    errors.append(f"duplicate reused artifact id: {artifact_id}")
+                seen.add(artifact_id)
+            check_hash(item.get("sha256"), f"{label}.sha256", errors)
+            for key in ("targets", "surfaces", "states"):
+                string_list(item.get(key), f"{label}.{key}", errors, nonempty=True)
+            string_list(item.get("flows"), f"{label}.flows", errors)
+    return errors
+
+
+def validate_context(value: Any, project: dict[str, Any] | None = None) -> list[str]:
+    errors: list[str] = []
+    base_keys = {
         "schema_version",
         "run_id",
         "mode",
@@ -543,10 +950,18 @@ def validate_context(value: Any, project: dict[str, Any] | None = None) -> list[
         "evidence",
         "unknowns",
     }
+    version = value.get("schema_version") if isinstance(value, dict) else None
+    keys = (
+        base_keys | {"delivery_scope", "direction_extension"}
+        if version == "uios.design-context/v0.5"
+        else base_keys
+    )
     if not exact_keys(value, keys, "context", errors):
         return errors
-    if value.get("schema_version") != "uios.design-context/v0.4":
-        errors.append("context.schema_version must be uios.design-context/v0.4")
+    if version not in {"uios.design-context/v0.4", "uios.design-context/v0.5"}:
+        errors.append(
+            "context.schema_version must be uios.design-context/v0.4 or uios.design-context/v0.5"
+        )
     check_id(value.get("run_id"), "context.run_id", errors)
     if value.get("mode") not in MODES:
         errors.append("context.mode is invalid")
@@ -580,6 +995,29 @@ def validate_context(value: Any, project: dict[str, Any] | None = None) -> list[
     )
     if project is not None and targets != project.get("targets"):
         errors.append("context.targets must exactly preserve project target order")
+    if version == "uios.design-context/v0.5":
+        if value.get("mode") == "mechanical":
+            errors.append(
+                "approved direction extensions cannot downgrade material work to mechanical"
+            )
+        errors.extend(validate_delivery_scope_structure(value.get("delivery_scope"), targets))
+        errors.extend(
+            validate_direction_extension_structure(value.get("direction_extension"))
+        )
+        scope = value.get("delivery_scope")
+        extension = value.get("direction_extension")
+        delta = extension.get("delta") if isinstance(extension, dict) else None
+        if isinstance(scope, dict) and isinstance(delta, dict):
+            if delta.get("affected_flows") != scope.get("affected_flows"):
+                errors.append(
+                    "direction extension affected_flows must exactly match delivery_scope"
+                )
+            if flattened_matrix(delta.get("affected_matrix")) != flattened_matrix(
+                scope.get("affected_matrix")
+            ):
+                errors.append(
+                    "direction extension affected_matrix must exactly match delivery_scope"
+                )
     evidence = value.get("evidence")
     evidence_ids = unique_object_ids(evidence, "context.evidence", errors)
     for index, item in enumerate(evidence if isinstance(evidence, list) else []):
@@ -2213,6 +2651,8 @@ def validate_fidelity_contract(
     run: Path,
     *,
     mode: str,
+    delivery_target_scope: list[str] | None = None,
+    scoped_delivery: bool = False,
 ) -> list[str]:
     """Validate the design-stage executable truth for 1:1 implementation.
 
@@ -2239,7 +2679,13 @@ def validate_fidelity_contract(
         errors.append("fidelity_contract.design_run_id is stale")
     if contract_artifact.get("media_type") != "application/json":
         errors.append("fidelity_contract package artifact must use application/json")
-    context_targets = set(context.get("targets", []))
+    required_target_order = (
+        list(delivery_target_scope)
+        if delivery_target_scope is not None
+        else list(context.get("targets", []))
+    )
+    context_targets = set(required_target_order)
+    target_scope_label = "current delivery" if scoped_delivery else "context"
 
     environments = contract.get("environments")
     environment_ids = unique_object_ids(
@@ -2273,7 +2719,7 @@ def validate_fidelity_contract(
                 not isinstance(environment.get("target"), str)
                 or environment.get("target") not in context_targets
             ):
-                errors.append(f"{label}.target is not a context target")
+                errors.append(f"{label}.target is not a current delivery target")
             viewport = environment.get("viewport")
             if exact_keys(viewport, {"width", "height"}, f"{label}.viewport", errors):
                 for dimension in ("width", "height"):
@@ -2427,7 +2873,7 @@ def validate_fidelity_contract(
                 continue
             target = component.get("target")
             if not isinstance(target, str) or target not in context_targets:
-                errors.append(f"{label}.target is not a context target")
+                errors.append(f"{label}.target is not a current delivery target")
                 continue
             for key in (
                 "design_node_id",
@@ -2515,7 +2961,7 @@ def validate_fidelity_contract(
                 errors.append(f"duplicate fidelity cell: {target}/{surface}/{state}")
             actual_cells.add(key)
             if not isinstance(target, str) or target not in context_targets:
-                errors.append(f"{label}.target is not a context target")
+                errors.append(f"{label}.target is not a current delivery target")
             for field in ("surface", "state"):
                 if not isinstance(cell.get(field), str) or not cell[field].strip():
                     errors.append(f"{label}.{field} must be non-empty")
@@ -2652,7 +3098,9 @@ def validate_fidelity_contract(
                 f"fidelity_contract cells exceed package target-state coverage: {extra}"
             )
     if {target for target, _surface, _state in actual_cells} != context_targets:
-        errors.append("fidelity_contract cells must cover every context target")
+        errors.append(
+            f"fidelity_contract cells must cover every {target_scope_label} target"
+        )
     if used_environment_ids != environment_ids:
         errors.append(
             "fidelity_contract environments must be used exactly by its cells"
@@ -2685,7 +3133,11 @@ def validate_fidelity_contract(
     if exact_keys(
         release_policy, release_keys, "fidelity_contract.release_policy", errors
     ):
-        expected_scope = "full" if mode in {"standard", "deep"} else "focused"
+        expected_scope = (
+            "focused"
+            if scoped_delivery or mode not in {"standard", "deep"}
+            else "full"
+        )
         if release_policy.get("scope") not in {"full", "focused"}:
             errors.append(
                 "fidelity_contract.release_policy.scope must be full or focused"
@@ -2694,7 +3146,9 @@ def validate_fidelity_contract(
             mode in {"standard", "deep"}
             and release_policy.get("scope") != expected_scope
         ):
-            errors.append("standard/deep fidelity contract release scope must be full")
+            errors.append(
+                "standard/deep fidelity contract release scope must match the audited delivery scope"
+            )
         if release_policy.get("context_sha256") != sha_json(context):
             errors.append("fidelity_contract.release_policy.context_sha256 is stale")
         check_hash(
@@ -2750,8 +3204,11 @@ def validate_package(
     run: Path,
     *,
     quality_gates: bool = True,
+    extension_valid: bool = False,
 ) -> list[str]:
     errors: list[str] = []
+    package_targets = delivery_targets(context, extension_valid=extension_valid)
+    package_target_set = set(package_targets)
     if not exact_keys(
         value,
         {
@@ -2822,8 +3279,8 @@ def validate_package(
                     continue
                 target = cell.get("target")
                 surface = cell.get("surface")
-                if target not in context.get("targets", []):
-                    errors.append(f"{label}.target is not a context target")
+                if target not in package_target_set:
+                    errors.append(f"{label}.target is not a current delivery target")
                 if not isinstance(surface, str) or not surface:
                     errors.append(f"{label}.surface must be non-empty")
                 string_list(
@@ -2874,8 +3331,32 @@ def validate_package(
             if not isinstance(artifact.get(text_key), str) or not artifact[text_key]:
                 errors.append(f"{label}.{text_key} must be non-empty")
         targets = string_list(artifact.get("targets"), f"{label}.targets", errors)
-        if sorted(set(targets) - set(context.get("targets", []))):
-            errors.append(f"{label}.targets contains targets outside context")
+        if sorted(set(targets) - package_target_set):
+            errors.append(f"{label}.targets contains targets outside current delivery scope")
+        if extension_valid:
+            scope = context.get("delivery_scope", {})
+            affected_flows = set(scope.get("affected_flows", []))
+            unknown_flows = sorted(set(artifact.get("flows", [])) - affected_flows)
+            if unknown_flows:
+                errors.append(
+                    f"{label}.flows exceeds approved affected flows: {', '.join(unknown_flows)}"
+                )
+            affected_cells = flattened_matrix(scope.get("affected_matrix", []))
+            artifact_targets = artifact.get("targets", [])
+            artifact_surfaces = artifact.get("surfaces", [])
+            artifact_states = artifact.get("states", [])
+            if artifact_targets and artifact_surfaces and artifact_states:
+                artifact_cells = {
+                    (target, surface, state)
+                    for target in artifact_targets
+                    for surface in artifact_surfaces
+                    for state in artifact_states
+                }
+                outside = sorted(artifact_cells - affected_cells)
+                if outside:
+                    errors.append(
+                        f"{label} contains cells outside the approved delta: {outside}"
+                    )
         for list_key in ("surfaces", "states", "flows"):
             string_list(artifact.get(list_key), f"{label}.{list_key}", errors)
         validate_artifact_path(repo, run, artifact, label, errors)
@@ -2919,9 +3400,9 @@ def validate_package(
         )
     elif fidelity_artifacts:
         fidelity_artifact = fidelity_artifacts[0]
-        if fidelity_artifact.get("targets") != list(context.get("targets", [])):
+        if fidelity_artifact.get("targets") != package_targets:
             errors.append(
-                "fidelity_contract artifact targets must exactly preserve every context target"
+                "fidelity_contract artifact targets must exactly preserve current delivery target order"
             )
         fidelity_path = None
         if isinstance(fidelity_artifact.get("path"), str) and fidelity_artifact[
@@ -2941,14 +3422,20 @@ def validate_package(
                     repo,
                     run,
                     mode=str(value.get("mode", "")),
+                    delivery_target_scope=package_targets,
+                    scoped_delivery=package_targets
+                    != list(context.get("targets", [])),
                 )
             )
         elif contract is not None:
             errors.append("fidelity_contract must contain a JSON object")
     if quality_gates:
         mode = value.get("mode")
-        min_entries, min_clusters, min_layouts, min_candidates = BUDGETS.get(
-            mode, (999, 999, 999, 999)
+        (
+            (min_entries, min_clusters, min_layouts, min_candidates),
+            budget_source,
+        ) = effective_exploration_budget(
+            context, extension_valid=extension_valid
         )
         entries = catalog.get("entries", [])
         clusters = {
@@ -2959,21 +3446,26 @@ def validate_package(
             for item in entries
             if isinstance(item, dict) and item.get("kind") == "layout_archetype"
         ]
+        budget_label = (
+            "approved direction extension"
+            if budget_source == "approved_direction_extension"
+            else f"{mode} mode"
+        )
         if len(entries) < min_entries:
             errors.append(
-                f"{mode} mode requires at least {min_entries} current catalog entries"
+                f"{budget_label} requires at least {min_entries} current catalog entries"
             )
         if len(clusters) < min_clusters:
             errors.append(
-                f"{mode} mode requires at least {min_clusters} distinct style clusters"
+                f"{budget_label} requires at least {min_clusters} distinct style clusters"
             )
         if len(layouts) < min_layouts:
             errors.append(
-                f"{mode} mode requires at least {min_layouts} layout archetypes"
+                f"{budget_label} requires at least {min_layouts} layout archetypes"
             )
         if len(style_fit.get("candidates", [])) < min_candidates:
             errors.append(
-                f"{mode} mode requires at least {min_candidates} rendered direction candidates"
+                f"{budget_label} requires at least {min_candidates} rendered direction candidates"
             )
         freshness = catalog.get("freshness", {}).get("status")
         if mode == "mechanical":
@@ -3029,10 +3521,22 @@ def validate_package(
                 if isinstance(coverage, dict)
                 else set()
             )
-            if matrix_targets != set(context.get("targets", [])):
+            if matrix_targets != package_target_set:
                 errors.append(
-                    "material design target-state matrix must cover every target"
+                    "material design target-state matrix must cover every current delivery target"
                 )
+            if extension_valid:
+                scope = context.get("delivery_scope", {})
+                if key_flows != list(scope.get("affected_flows", [])):
+                    errors.append(
+                        "incremental package key_flows must exactly match approved affected_flows"
+                    )
+                if flattened_matrix(
+                    coverage.get("target_state_matrix", [])
+                ) != flattened_matrix(scope.get("affected_matrix", [])):
+                    errors.append(
+                        "incremental package target-state matrix must exactly match approved affected_matrix"
+                    )
         if mode in {"micro", "standard", "deep"}:
             if len(fidelity_artifacts) != 1:
                 errors.append(
@@ -3117,17 +3621,58 @@ def load_documents(
 
 
 def validate_run(
-    repo: Path, run_id: str, *, require_frozen: bool = False
+    repo: Path,
+    run_id: str,
+    *,
+    require_frozen: bool = False,
+    _validation_stack: tuple[str, ...] = (),
 ) -> tuple[list[str], dict[str, Any], tuple[Any, ...]]:
+    if run_id in _validation_stack:
+        raise DeliveryError(
+            "approved direction extension parent cycle: "
+            + " -> ".join(_validation_stack + (run_id,))
+        )
     run, project, taxonomy, context, catalog, style_fit, package = load_documents(
         repo, run_id
     )
     errors: list[str] = []
     errors.extend(validate_taxonomy(taxonomy))
-    errors.extend(validate_context(context, project))
+    context_errors = validate_context(context, project)
+    errors.extend(context_errors)
     errors.extend(validate_catalog(catalog, context, taxonomy, repo, run))
     errors.extend(
         validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=True)
+    )
+    extension_errors: list[str] = []
+    extension_summary = {
+        "strategy": "mode_default",
+        "parent_run_id": None,
+        "project_targets": list(context.get("targets", [])),
+        "delivery_targets": list(context.get("targets", [])),
+        "deferred_targets": [],
+        "affected_flows": [],
+        "affected_cells": 0,
+        "extension_valid": False,
+    }
+    if is_approved_direction_extension(context):
+        if context_errors:
+            extension_errors.append(
+                "approved direction extension is structurally invalid; ordinary mode budget and full target coverage remain required"
+            )
+        else:
+            extension_errors, extension_summary = validate_direction_extension(
+                repo,
+                run,
+                context,
+                style_fit,
+                validation_stack=_validation_stack,
+            )
+        errors.extend(extension_errors)
+    extension_valid = bool(
+        is_approved_direction_extension(context)
+        and not context_errors
+        and not extension_errors
+        and extension_summary.get("extension_valid")
     )
     errors.extend(
         validate_package(
@@ -3139,6 +3684,7 @@ def validate_run(
             repo,
             run,
             quality_gates=True,
+            extension_valid=extension_valid,
         )
     )
     frozen = False
@@ -3155,10 +3701,29 @@ def validate_run(
             errors.append(str(exc))
     elif require_frozen:
         errors.append("design direction is not frozen")
+    budget, budget_source = effective_exploration_budget(
+        context, extension_valid=extension_valid
+    )
     summary = {
-        "schema_version": "uios.design-delivery-report/v0.4",
+        "schema_version": "uios.design-delivery-report/v0.5",
         "run_id": run_id,
         "mode": context.get("mode"),
+        "design_strategy": budget_source,
+        "parent_run_id": extension_summary.get("parent_run_id"),
+        "project_targets": extension_summary.get("project_targets"),
+        "delivery_targets": delivery_targets(
+            context, extension_valid=extension_valid
+        ),
+        "deferred_targets": extension_summary.get("deferred_targets"),
+        "affected_flows": extension_summary.get("affected_flows"),
+        "affected_cells": extension_summary.get("affected_cells"),
+        "effective_exploration_budget": {
+            "catalog_entries": budget[0],
+            "style_clusters": budget[1],
+            "layout_archetypes": budget[2],
+            "direction_candidates": budget[3],
+        },
+        "extension_valid": extension_valid,
         "catalog_entries": len(catalog.get("entries", []))
         if isinstance(catalog, dict)
         else 0,
@@ -3393,6 +3958,257 @@ def validate_lock(
     return errors
 
 
+def validate_direction_extension(
+    repo: Path,
+    run: Path,
+    context: dict[str, Any],
+    style_fit: dict[str, Any],
+    *,
+    validation_stack: tuple[str, ...] = (),
+) -> tuple[list[str], dict[str, Any]]:
+    """Verify the immutable parent, human delta approval, and reuse claims.
+
+    The returned boolean is the sole authority for using a narrowed budget or
+    scoped target matrix.  Authored flags alone never narrow either gate.
+    """
+    default_summary = {
+        "strategy": "mode_default",
+        "parent_run_id": None,
+        "project_targets": list(context.get("targets", [])),
+        "delivery_targets": list(context.get("targets", [])),
+        "deferred_targets": [],
+        "affected_flows": [],
+        "affected_cells": 0,
+        "extension_valid": False,
+    }
+    if not is_approved_direction_extension(context):
+        return [], default_summary
+
+    errors: list[str] = []
+    extension = context.get("direction_extension", {})
+    scope = context.get("delivery_scope", {})
+    parent_ref = extension.get("parent", {}) if isinstance(extension, dict) else {}
+    delta = extension.get("delta", {}) if isinstance(extension, dict) else {}
+    parent_id = parent_ref.get("run_id") if isinstance(parent_ref, dict) else None
+    summary = {
+        "strategy": "approved_direction_extension",
+        "parent_run_id": parent_id,
+        "project_targets": list(context.get("targets", [])),
+        "delivery_targets": list(scope.get("delivery_targets", []))
+        if isinstance(scope, dict)
+        else [],
+        "deferred_targets": [
+            item.get("target")
+            for item in scope.get("deferred_targets", [])
+            if isinstance(scope, dict) and isinstance(item, dict)
+        ],
+        "affected_flows": list(scope.get("affected_flows", []))
+        if isinstance(scope, dict) and isinstance(scope.get("affected_flows"), list)
+        else [],
+        "affected_cells": len(flattened_matrix(scope.get("affected_matrix", [])))
+        if isinstance(scope, dict)
+        else 0,
+        "extension_valid": False,
+    }
+    if not isinstance(parent_id, str) or not ID_RE.fullmatch(parent_id):
+        errors.append("approved direction extension parent run_id is invalid")
+        return errors, summary
+    if parent_id == context.get("run_id") or parent_id in validation_stack:
+        errors.append("approved direction extension contains a parent cycle")
+        return errors, summary
+
+    try:
+        parent_errors, parent_summary, parent_docs = validate_run(
+            repo,
+            parent_id,
+            require_frozen=True,
+            _validation_stack=validation_stack + (str(context.get("run_id")),),
+        )
+    except DeliveryError as exc:
+        errors.append(f"approved direction extension parent cannot be loaded: {exc}")
+        return errors, summary
+    if parent_errors or not parent_summary.get("frozen"):
+        displayed = parent_errors[:12] or ["parent direction is not frozen"]
+        errors.extend(
+            f"approved direction extension parent is invalid: {item}"
+            for item in displayed
+        )
+        if len(parent_errors) > len(displayed):
+            errors.append(
+                f"approved direction extension parent has {len(parent_errors) - len(displayed)} additional issue(s)"
+            )
+        return errors, summary
+
+    (
+        parent_run,
+        _parent_project,
+        parent_taxonomy,
+        parent_context,
+        parent_catalog,
+        parent_style_fit,
+        parent_package,
+    ) = parent_docs
+    if parent_context.get("mode") != context.get("mode"):
+        errors.append(
+            "approved direction extension must preserve the frozen parent mode; mode downgrade is forbidden"
+        )
+    parent_lock_path = parent_run / "direction-lock.json"
+    try:
+        parent_lock = read_json(parent_lock_path, anchor=repo)
+    except DeliveryError as exc:
+        errors.append(f"approved direction extension parent lock is unavailable: {exc}")
+        return errors, summary
+    lock_bindings = (
+        parent_lock.get("bindings") if isinstance(parent_lock.get("bindings"), dict) else {}
+    )
+    expected_parent = {
+        "run_id": parent_id,
+        "direction_lock_sha256": sha_file(parent_lock_path),
+        "context_sha256": sha_json(parent_context),
+        "catalog_sha256": sha_json(parent_catalog),
+        "style_fit_sha256": sha_json(parent_style_fit),
+        "design_package_sha256": sha_json(parent_package),
+        "taxonomy_sha256": sha_json(parent_taxonomy),
+        "design_review_sha256": lock_bindings.get("design_review_sha256"),
+        "selected_candidate_id": parent_style_fit.get("selection", {}).get(
+            "selected_candidate_id"
+        ),
+        "selection_sha256": sha_json(parent_style_fit.get("selection")),
+    }
+    selected_parent = next(
+        (
+            item
+            for item in parent_style_fit.get("candidates", [])
+            if isinstance(item, dict)
+            and item.get("id") == expected_parent["selected_candidate_id"]
+        ),
+        None,
+    )
+    if selected_parent is None:
+        errors.append("approved direction extension parent human selection is missing")
+        expected_parent["direction_signature_sha256"] = None
+    else:
+        expected_parent["direction_signature_sha256"] = sha_json(
+            direction_signature(selected_parent)
+        )
+    for key, expected in expected_parent.items():
+        if parent_ref.get(key) != expected:
+            errors.append(
+                f"approved direction extension parent binding {key} is stale or mismatched"
+            )
+
+    approval = extension.get("approval", {})
+    approval_ref = approval.get("evidence_ref") if isinstance(approval, dict) else None
+    approval_path = validate_cas_ref(
+        repo,
+        run,
+        approval_ref,
+        "context.direction_extension.approval.evidence_ref",
+        errors,
+    )
+    if approval_path is not None:
+        if approval_ref.get("media_type") not in {
+            "text/plain",
+            "text/markdown",
+            "application/json",
+        }:
+            errors.append(
+                "direction extension approval evidence must be UTF-8 text or JSON"
+            )
+        try:
+            approval_text = approval_path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            errors.append("direction extension approval evidence must be valid UTF-8")
+        else:
+            note = approval.get("approval_note")
+            if isinstance(note, str) and note.strip() not in approval_text:
+                errors.append(
+                    "direction extension approval_note must appear verbatim in its content-addressed evidence"
+                )
+    parent_frozen_at = parse_aware_timestamp(parent_lock.get("frozen_at"))
+    approved_at = parse_aware_timestamp(approval.get("approved_at"))
+    if parent_frozen_at is None:
+        errors.append(
+            "frozen parent direction timestamp must include an explicit timezone for an approved extension"
+        )
+    if approved_at is not None and parent_frozen_at is not None:
+        if approved_at < parent_frozen_at:
+            errors.append(
+                "direction extension approval predates the frozen parent direction"
+            )
+
+    parent_artifacts = {
+        item.get("id"): item
+        for item in parent_package.get("artifacts", [])
+        if isinstance(item, dict) and isinstance(item.get("id"), str)
+    }
+    affected = flattened_matrix(scope.get("affected_matrix", []))
+    for item in extension.get("reuse", []):
+        if not isinstance(item, dict):
+            continue
+        artifact_id = item.get("artifact_id")
+        parent_artifact = parent_artifacts.get(artifact_id)
+        if parent_artifact is None:
+            errors.append(
+                f"direction extension reused artifact {artifact_id!r} is absent from the frozen parent"
+            )
+            continue
+        expected = {
+            "artifact_id": artifact_id,
+            "sha256": parent_artifact.get("sha256"),
+            "targets": parent_artifact.get("targets"),
+            "surfaces": parent_artifact.get("surfaces"),
+            "states": parent_artifact.get("states"),
+            "flows": parent_artifact.get("flows"),
+        }
+        if item != expected:
+            errors.append(
+                f"direction extension reused artifact {artifact_id!r} scope/hash is stale"
+            )
+            continue
+        reused_cells = {
+            (target, surface, state)
+            for target in item.get("targets", [])
+            for surface in item.get("surfaces", [])
+            for state in item.get("states", [])
+        }
+        if reused_cells & affected:
+            errors.append(
+                f"direction extension reused artifact {artifact_id!r} overlaps changed/new cells"
+            )
+
+    narrowed = not (
+        delta.get("visual_language_change") is True
+        or delta.get("layout_archetype_change") is True
+    )
+    parent_signature = expected_parent.get("direction_signature_sha256")
+    if narrowed and isinstance(parent_signature, str):
+        for candidate in style_fit.get("candidates", []):
+            if isinstance(candidate, dict) and sha_json(
+                direction_signature(candidate)
+            ) != parent_signature:
+                errors.append(
+                    f"candidate {candidate.get('id')!r} changes the frozen direction signature; full mode exploration is required"
+                )
+    selection = style_fit.get("selection", {})
+    if isinstance(selection, dict) and selection.get("status") == "selected":
+        if selection.get("selected_by") != approval.get("selected_by"):
+            errors.append(
+                "current direction selection must use the human identity bound to the delta approval"
+            )
+        selected_at = parse_aware_timestamp(selection.get("selected_at"))
+        if selected_at is None:
+            errors.append(
+                "current direction selection timestamp must include an explicit timezone"
+            )
+        if selected_at is not None and approved_at is not None:
+            if selected_at < approved_at:
+                errors.append("current direction selection predates delta approval")
+
+    summary["extension_valid"] = not errors
+    return errors, summary
+
+
 def sync_bindings(
     repo: Path,
     run: Path,
@@ -3410,10 +4226,15 @@ def sync_bindings(
     context_errors = validate_context(
         context, read_json(repo / ".ui-os" / "project.json", anchor=repo)
     )
-    if taxonomy_errors or context_errors:
+    extension_errors: list[str] = []
+    if not context_errors and is_approved_direction_extension(context):
+        extension_errors, _extension_summary = validate_direction_extension(
+            repo, run, context, style_fit
+        )
+    if taxonomy_errors or context_errors or extension_errors:
         raise DeliveryError(
-            "cannot sync invalid taxonomy/context:\n- "
-            + "\n- ".join(taxonomy_errors + context_errors)
+            "cannot sync invalid taxonomy/context/direction extension:\n- "
+            + "\n- ".join(taxonomy_errors + context_errors + extension_errors)
         )
     catalog["bindings"] = {
         "context_sha256": sha_json(context),
@@ -3822,6 +4643,15 @@ def cmd_attach(args: argparse.Namespace) -> int:
         + validate_catalog(catalog, context, taxonomy, repo, run)
         + validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=False)
     )
+    extension_valid = False
+    if not pre_errors and is_approved_direction_extension(context):
+        extension_errors, extension_summary = validate_direction_extension(
+            repo, run, context, style_fit
+        )
+        pre_errors += extension_errors
+        extension_valid = not extension_errors and bool(
+            extension_summary.get("extension_valid")
+        )
     if pre_errors:
         raise DeliveryError(
             "run bindings or structures are invalid; use sync after editing:\n- "
@@ -3836,15 +4666,38 @@ def cmd_attach(args: argparse.Namespace) -> int:
         raise DeliveryError(f"invalid artifact id: {artifact_id!r}")
     if any(item.get("id") == artifact_id for item in package.get("artifacts", [])):
         raise DeliveryError(f"artifact id already exists: {artifact_id}")
-    targets = parse_csv(args.target) or list(context.get("targets", []))
-    unknown_targets = sorted(set(targets) - set(context.get("targets", [])))
+    allowed_targets = delivery_targets(context, extension_valid=extension_valid)
+    targets = parse_csv(args.target) or allowed_targets
+    unknown_targets = sorted(set(targets) - set(allowed_targets))
     if unknown_targets:
         raise DeliveryError(
-            f"artifact targets outside context: {', '.join(unknown_targets)}"
+            f"artifact targets outside current delivery scope: {', '.join(unknown_targets)}"
         )
     surfaces = parse_csv(args.surface)
     states = parse_csv(args.state)
     flows = parse_csv(args.flow)
+    if extension_valid:
+        scope = context["delivery_scope"]
+        extra_flows = sorted(set(flows) - set(scope["affected_flows"]))
+        if extra_flows:
+            raise DeliveryError(
+                "artifact flows exceed approved affected scope: "
+                + ", ".join(extra_flows)
+            )
+        if surfaces and states:
+            requested_cells = {
+                (target, surface, state)
+                for target in targets
+                for surface in surfaces
+                for state in states
+            }
+            outside = sorted(
+                requested_cells - flattened_matrix(scope["affected_matrix"])
+            )
+            if outside:
+                raise DeliveryError(
+                    f"artifact target/surface/state cells exceed approved delta: {outside}"
+                )
     media_type = (
         args.media_type
         or mimetypes.guess_type(args.file)[0]
@@ -3923,6 +4776,378 @@ def cmd_attach(args: argparse.Namespace) -> int:
     return 0
 
 
+def tree_sha256(root: Path) -> str:
+    digest = hashlib.sha256()
+    if root.is_symlink() or not root.is_dir():
+        raise DeliveryError(f"run root must be a regular directory: {root}")
+    for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
+        if path.is_symlink():
+            raise DeliveryError(f"run trees may not contain symlinks: {path}")
+        if path.is_dir():
+            continue
+        if not path.is_file():
+            raise DeliveryError(f"run trees may contain only regular files: {path}")
+        relative = path.relative_to(root).as_posix().encode("utf-8")
+        digest.update(len(relative).to_bytes(8, "big"))
+        digest.update(relative)
+        digest.update(bytes.fromhex(sha_file(path)))
+    return digest.hexdigest()
+
+
+def validate_extension_scope_manifest(value: Any) -> list[str]:
+    errors: list[str] = []
+    keys = {
+        "schema_version",
+        "delta_id",
+        "summary",
+        "rationale",
+        "classifications",
+        "visual_language_change",
+        "layout_archetype_change",
+        "delivery_targets",
+        "deferred_targets",
+        "affected_flows",
+        "affected_matrix",
+        "cross_target_impact",
+        "release_claim",
+    }
+    if not exact_keys(value, keys, "extension_scope", errors):
+        return errors
+    if value.get("schema_version") != "uios.extension-scope/v0.1":
+        errors.append(
+            "extension_scope.schema_version must be uios.extension-scope/v0.1"
+        )
+    check_id(value.get("delta_id"), "extension_scope.delta_id", errors)
+    for key in ("summary", "rationale"):
+        item = value.get(key)
+        if not isinstance(item, str) or len(item.strip()) < 20:
+            errors.append(
+                f"extension_scope.{key} must be substantive (at least 20 characters)"
+            )
+    classes = set(
+        string_list(
+            value.get("classifications"),
+            "extension_scope.classifications",
+            errors,
+            nonempty=True,
+        )
+    )
+    unknown = sorted(classes - EXTENSION_CLASSIFICATIONS)
+    if unknown:
+        errors.append(
+            "extension_scope.classifications contains unknown values: "
+            + ", ".join(unknown)
+        )
+    for key in ("visual_language_change", "layout_archetype_change"):
+        if not isinstance(value.get(key), bool):
+            errors.append(f"extension_scope.{key} must be boolean")
+    # Reuse the exact target/scope validator used by design validation.
+    scope = {
+        "kind": "incremental",
+        "delivery_targets": value.get("delivery_targets"),
+        "deferred_targets": value.get("deferred_targets"),
+        "affected_flows": value.get("affected_flows"),
+        "affected_matrix": value.get("affected_matrix"),
+        "cross_target_impact": value.get("cross_target_impact"),
+        "release_claim": value.get("release_claim"),
+    }
+    # Project targets are injected by cmd_migrate_extension; validate the
+    # generic fields here and the exact complement there.
+    current = value.get("delivery_targets")
+    deferred = value.get("deferred_targets")
+    inferred_targets = (
+        list(current) if isinstance(current, list) else []
+    ) + [
+        item.get("target")
+        for item in (deferred if isinstance(deferred, list) else [])
+        if isinstance(item, dict) and isinstance(item.get("target"), str)
+    ]
+    errors.extend(validate_delivery_scope_structure(scope, inferred_targets))
+    return errors
+
+
+def unchanged_parent_artifacts(
+    parent_package: dict[str, Any], affected_matrix: Any
+) -> list[dict[str, Any]]:
+    affected = flattened_matrix(affected_matrix)
+    result: list[dict[str, Any]] = []
+    for artifact in parent_package.get("artifacts", []):
+        if not isinstance(artifact, dict):
+            continue
+        targets = artifact.get("targets")
+        surfaces = artifact.get("surfaces")
+        states = artifact.get("states")
+        if not all(isinstance(item, list) and item for item in (targets, surfaces, states)):
+            continue
+        cells = {
+            (target, surface, state)
+            for target in targets
+            for surface in surfaces
+            for state in states
+        }
+        if cells & affected:
+            continue
+        result.append(
+            {
+                "artifact_id": artifact.get("id"),
+                "sha256": artifact.get("sha256"),
+                "targets": targets,
+                "surfaces": surfaces,
+                "states": states,
+                "flows": artifact.get("flows", []),
+            }
+        )
+    return result
+
+
+def cmd_migrate_extension(args: argparse.Namespace) -> int:
+    """Clone a draft into an audited extension run without mutating the draft."""
+    repo = repo_path(args.repo)
+    source_run = run_path(repo, args.from_run)
+    new_run = run_path(repo, args.new_run)
+    if new_run.exists():
+        raise DeliveryError(f"destination design run already exists: {new_run}")
+    if (source_run / "direction-lock.json").exists():
+        raise DeliveryError(
+            "source run is frozen; migrate from a mutable draft and preserve frozen runs"
+        )
+    (
+        _source,
+        project,
+        taxonomy,
+        context,
+        catalog,
+        style_fit,
+        package,
+    ) = load_documents(repo, args.from_run)
+    if is_approved_direction_extension(context):
+        raise DeliveryError(
+            "source run is already an approved direction extension; create a fresh draft before extending again"
+        )
+    if package.get("status") != "draft":
+        raise DeliveryError("source run must remain a mutable draft")
+    scope_manifest = read_json(Path(args.scope_file).expanduser().resolve())
+    scope_errors = validate_extension_scope_manifest(scope_manifest)
+    project_targets = list(project.get("targets", []))
+    scope = {
+        "kind": "incremental",
+        "delivery_targets": scope_manifest.get("delivery_targets"),
+        "deferred_targets": scope_manifest.get("deferred_targets"),
+        "affected_flows": scope_manifest.get("affected_flows"),
+        "affected_matrix": scope_manifest.get("affected_matrix"),
+        "cross_target_impact": scope_manifest.get("cross_target_impact"),
+        "release_claim": scope_manifest.get("release_claim"),
+    }
+    scope_errors.extend(validate_delivery_scope_structure(scope, project_targets))
+    if scope_errors:
+        raise DeliveryError(
+            "invalid extension scope manifest:\n- " + "\n- ".join(scope_errors)
+        )
+    if not re.fullmatch(
+        r"human-user:[a-z0-9][a-z0-9._-]*", args.selected_by.casefold()
+    ):
+        raise DeliveryError("--selected-by must use human-user:<id>")
+    if len(args.approval_note.strip()) < 20:
+        raise DeliveryError("--approval-note must preserve substantive explicit approval")
+    approved_at_value = parse_aware_timestamp(args.approved_at)
+    if approved_at_value is None:
+        raise DeliveryError(
+            "--approved-at must be an ISO timestamp from the approval event with an explicit timezone"
+        )
+    if approved_at_value > datetime.now(timezone.utc):
+        raise DeliveryError("--approved-at cannot be in the future")
+    approval_source = Path(args.approval_evidence).expanduser().resolve()
+    if approval_source.is_symlink() or not approval_source.is_file():
+        raise DeliveryError("--approval-evidence must be a regular non-symlink file")
+    try:
+        approval_text = approval_source.read_text(encoding="utf-8")
+    except UnicodeDecodeError as exc:
+        raise DeliveryError("--approval-evidence must be valid UTF-8") from exc
+    if args.approval_note.strip() not in approval_text:
+        raise DeliveryError(
+            "--approval-note must appear verbatim in --approval-evidence"
+        )
+
+    parent_errors, parent_summary, parent_docs = validate_run(
+        repo, args.parent_run, require_frozen=True
+    )
+    if parent_errors or not parent_summary.get("frozen"):
+        raise DeliveryError(
+            "parent direction must be a fully valid reviewed frozen run:\n- "
+            + "\n- ".join(parent_errors or ["direction is not frozen"])
+        )
+    (
+        parent_run,
+        _parent_project,
+        parent_taxonomy,
+        parent_context,
+        parent_catalog,
+        parent_style_fit,
+        parent_package,
+    ) = parent_docs
+    if context.get("mode") != parent_context.get("mode"):
+        raise DeliveryError(
+            "source draft mode must exactly match the frozen parent; mode downgrade is forbidden"
+        )
+    if context.get("mode") == "mechanical":
+        raise DeliveryError("material direction extensions cannot use mechanical mode")
+    parent_lock_path = parent_run / "direction-lock.json"
+    parent_lock = read_json(parent_lock_path, anchor=repo)
+    parent_selection = parent_style_fit.get("selection", {})
+    selected_candidate_id = parent_selection.get("selected_candidate_id")
+    selected_parent = next(
+        (
+            item
+            for item in parent_style_fit.get("candidates", [])
+            if isinstance(item, dict) and item.get("id") == selected_candidate_id
+        ),
+        None,
+    )
+    if selected_parent is None:
+        raise DeliveryError("frozen parent has no resolvable human-selected candidate")
+    reuse = unchanged_parent_artifacts(
+        parent_package, scope_manifest.get("affected_matrix")
+    )
+    if not reuse:
+        raise DeliveryError(
+            "no unchanged state-scoped parent artifacts can be reused; use ordinary full exploration"
+        )
+    source_digest = tree_sha256(source_run)
+    assert_no_symlinks(repo, source_run)
+
+    try:
+        shutil.copytree(source_run, new_run, symlinks=False)
+        receipts = new_run / "receipts"
+        if receipts.exists():
+            shutil.rmtree(receipts)
+        receipts.mkdir()
+        (new_run / "direction-lock.json").unlink(missing_ok=True)
+
+        approval_ref = cas_ref(
+            repo,
+            new_run,
+            approval_source,
+            source_tool="human-conversation-evidence",
+            media_type=mimetypes.guess_type(str(approval_source))[0] or "text/plain",
+        )
+        lock_bindings = parent_lock.get("bindings", {})
+        context["schema_version"] = "uios.design-context/v0.5"
+        context["run_id"] = args.new_run
+        context["delivery_scope"] = scope
+        context["direction_extension"] = {
+            "schema_version": "uios.approved-direction-extension/v0.1",
+            "strategy": "approved_direction_extension",
+            "parent": {
+                "run_id": args.parent_run,
+                "direction_lock_sha256": sha_file(parent_lock_path),
+                "context_sha256": sha_json(parent_context),
+                "catalog_sha256": sha_json(parent_catalog),
+                "style_fit_sha256": sha_json(parent_style_fit),
+                "design_package_sha256": sha_json(parent_package),
+                "taxonomy_sha256": sha_json(parent_taxonomy),
+                "design_review_sha256": lock_bindings.get("design_review_sha256"),
+                "selected_candidate_id": selected_candidate_id,
+                "selection_sha256": sha_json(parent_selection),
+                "direction_signature_sha256": sha_json(
+                    direction_signature(selected_parent)
+                ),
+            },
+            "delta": {
+                "id": scope_manifest["delta_id"],
+                "summary": scope_manifest["summary"],
+                "rationale": scope_manifest["rationale"],
+                "classifications": scope_manifest["classifications"],
+                "visual_language_change": scope_manifest[
+                    "visual_language_change"
+                ],
+                "layout_archetype_change": scope_manifest[
+                    "layout_archetype_change"
+                ],
+                "affected_flows": scope_manifest["affected_flows"],
+                "affected_matrix": scope_manifest["affected_matrix"],
+            },
+            "approval": {
+                "selected_by": args.selected_by,
+                "approved_at": args.approved_at,
+                "approval_note": args.approval_note,
+                "evidence_ref": approval_ref,
+            },
+            "reuse": reuse,
+        }
+        evidence_id = f"direction-extension-approval-{approval_ref['sha256'][:12]}"
+        context.setdefault("evidence", []).append(
+            {
+                "id": evidence_id,
+                "kind": "conversation",
+                "locator": approval_ref["path"],
+                "captured_at": args.approved_at,
+                "sha256": approval_ref["sha256"],
+            }
+        )
+        catalog["run_id"] = args.new_run
+        style_fit["run_id"] = args.new_run
+        style_fit["selection"] = {
+            "status": "pending",
+            "selected_candidate_id": None,
+            "selected_by": None,
+            "selected_at": None,
+            "approval_note": None,
+        }
+        package["run_id"] = args.new_run
+        package["status"] = "draft"
+        package["coverage"] = {
+            "key_flows": list(scope_manifest["affected_flows"]),
+            "prototype_flows": [],
+            "target_state_matrix": list(scope_manifest["affected_matrix"]),
+        }
+        write_json(new_run / "context.json", context, anchor=repo)
+        write_json(new_run / "catalog.json", catalog, anchor=repo)
+        write_json(new_run / "style-fit.json", style_fit, anchor=repo)
+        write_json(new_run / "package.json", package, anchor=repo)
+        sync_bindings(
+            repo, new_run, taxonomy, context, catalog, style_fit, package
+        )
+        if tree_sha256(source_run) != source_digest:
+            raise DeliveryError("source draft changed during migration")
+    except Exception:
+        if new_run.exists():
+            shutil.rmtree(new_run)
+        raise
+
+    budget, budget_source = effective_exploration_budget(
+        context, extension_valid=True
+    )
+    result = {
+        "schema_version": "uios.extension-migration/v0.1",
+        "source_run": args.from_run,
+        "source_run_sha256": source_digest,
+        "source_preserved": True,
+        "new_run": args.new_run,
+        "parent_run": args.parent_run,
+        "parent_direction_lock_sha256": sha_file(parent_lock_path),
+        "design_strategy": budget_source,
+        "effective_exploration_budget": {
+            "catalog_entries": budget[0],
+            "style_clusters": budget[1],
+            "layout_archetypes": budget[2],
+            "direction_candidates": budget[3],
+        },
+        "project_targets": project_targets,
+        "delivery_targets": scope["delivery_targets"],
+        "deferred_targets": [item["target"] for item in scope["deferred_targets"]],
+        "affected_flows": scope["affected_flows"],
+        "affected_cells": len(flattened_matrix(scope["affected_matrix"])),
+        "reused_parent_artifacts": len(reuse),
+        "next_commands": [
+            f"python3 {Path(__file__).resolve()} validate {repo} --run {args.new_run} --json",
+            f"python3 {Path(__file__).resolve()} select {repo} --run {args.new_run} --candidate <approved-direction-candidate-id> --selected-by {args.selected_by} --approval-note <verbatim-substantive-approval>",
+        ],
+        "note": "The destination remains a draft. Current research, one direction-preserving rendered candidate, all changed/new state artifacts, fidelity, hard gates, independent review, and runtime authority remain mandatory.",
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
 def cmd_select(args: argparse.Namespace) -> int:
     repo = repo_path(args.repo)
     run, _project, taxonomy, context, catalog, style_fit, package = load_documents(
@@ -3947,6 +5172,25 @@ def cmd_select(args: argparse.Namespace) -> int:
         raise DeliveryError(
             "--approval-note must preserve a substantive explicit selection rationale"
         )
+    if is_approved_direction_extension(context):
+        extension_errors, extension_summary = validate_direction_extension(
+            repo, run, context, style_fit
+        )
+        if extension_errors or not extension_summary.get("extension_valid"):
+            raise DeliveryError(
+                "cannot select against an invalid approved direction extension:\n- "
+                + "\n- ".join(extension_errors or ["extension did not verify"])
+            )
+        approval = context["direction_extension"]["approval"]
+        if args.selected_by != approval.get("selected_by"):
+            raise DeliveryError(
+                "--selected-by must exactly match the human identity bound to the delta approval"
+            )
+        approved_at = datetime.fromisoformat(
+            str(approval.get("approved_at")).replace("Z", "+00:00")
+        )
+        if datetime.now(timezone.utc) < approved_at:
+            raise DeliveryError("delta approval timestamp is in the future")
     style_fit["selection"] = {
         "status": "selected",
         "selected_candidate_id": args.candidate,
@@ -4378,6 +5622,28 @@ def build_parser() -> argparse.ArgumentParser:
     import_research.add_argument("--source-id")
     import_research.add_argument("--license", required=True)
     import_research.set_defaults(func=cmd_import_research_source)
+    migrate_extension = sub.add_parser(
+        "migrate-extension",
+        help=(
+            "non-destructively clone a draft into an audited extension of a reviewed frozen direction"
+        ),
+    )
+    migrate_extension.add_argument("repo")
+    migrate_extension.add_argument("--from-run", required=True)
+    migrate_extension.add_argument("--new-run", required=True)
+    migrate_extension.add_argument("--parent-run", required=True)
+    migrate_extension.add_argument(
+        "--scope-file", required=True, help="uios.extension-scope/v0.1 JSON"
+    )
+    migrate_extension.add_argument(
+        "--approval-evidence",
+        required=True,
+        help="UTF-8 transcript/file containing the exact approval note",
+    )
+    migrate_extension.add_argument("--selected-by", required=True)
+    migrate_extension.add_argument("--approved-at", required=True)
+    migrate_extension.add_argument("--approval-note", required=True)
+    migrate_extension.set_defaults(func=cmd_migrate_extension)
     select = sub.add_parser(
         "select", help="record an explicit human-selected direction"
     )

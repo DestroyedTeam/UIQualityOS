@@ -15,6 +15,8 @@ Run `python3 ../../scripts/fidelity.py implementation-plan <repo> --run <new-run
 
 Follow `../../references/implementation-loop.md`. Every work order fixes the exact target/surface/state/environment, reference bytes, component/design/code map, policy, assertions and supporting handoff artifacts. Implement these values rather than translating the design into a merely similar aesthetic. Reuse the approved assets/fonts/icons; do not redraw or substitute them, pick approximate spacing/colors, remove content or simplify interactions without a new approved design.
 
+If the active ContextProfile is an `approved_direction_extension`, also open its frozen parent references and verify the extension binding before coding. Implement only the exact `delivery_targets` and affected cells in the immutable plan; do not fabricate artifacts for deferred targets, remove them from the product contract, or claim they were verified. If shared code makes a deferred target affected, stop and round-trip the scope through design review instead of proceeding under `target_isolated`.
+
 Use `implementation-plan <repo> --run <run-id> --check --json` before each implementation batch and before candidate registration. Any changed lock, review, package, reference or handoff root stops the batch. The plan is coding input only: its existence does not prove that the agent read it or that the UI conforms.
 
 ## Implement

@@ -1,4 +1,4 @@
-# Style Intelligence v0.4
+# Style Intelligence v0.5
 
 UI Quality OS resolves art direction from evidence; it does not select a named trend and repaint every product. Read `../assets/style-taxonomy.json` for stable axes, original baseline StylePacks, and task-topology ExperienceTemplates.
 
@@ -44,7 +44,9 @@ For material exploration, require structural diversity rather than palette swaps
 - **Standard:** six entries, three clusters, two layout archetypes, and two rendered directions.
 - **Deep:** ten entries, five clusters, three layout archetypes, and three rendered directions.
 
-A written reason may narrow the budget when risk, time, or an existing frozen direction warrants it. Stop after two query rounds add no material cluster. Mechanical repair does not enter this path.
+Prose alone never narrows this budget. The only reduced material path is a verified `approved_direction_extension`: a new `uios.design-context/v0.5` must bind a fully valid frozen parent DirectionLock and its human selection, exact parent hashes and direction signature, content-addressed current human approval for the named delta, an unchanged-artifact reuse map, affected flows/cells, current delivery targets, and explicit deferred targets. When the delta declares no new visual language or layout archetype and every authored candidate preserves the parent direction signature, the fixed repeat-exploration budget is one current catalog entry, one cluster, one layout archetype, and one rendered direction. This reduction removes redundant A/C invention only; current research and review, new/changed state designs, executable interaction, fidelity, accessibility, native feasibility, license, safety, and performance gates remain unchanged.
+
+Any missing/stale parent, hash, approval, reuse mapping, target matrix, or direction signature fails closed to the ordinary mode budget and full target coverage. A declared or detected visual-language/layout-direction change uses the full mode budget. Never downgrade the mode to obtain a smaller budget. Stop after two query rounds add no material cluster. Mechanical repair does not enter this path.
 
 ## Freshness without blind cron updates
 

@@ -2568,9 +2568,12 @@ def cmd_init(args: argparse.Namespace) -> int:
 
 
 def cmd_verify_contract(args: argparse.Namespace) -> int:
+    design_only = getattr(args, "design_only", False)
     try:
         repo = repo_path(args.repo)
-        contract, raw, _artifact, _design_run, _artifacts = contract_artifact(repo)
+        contract, raw, _artifact, _design_run, _artifacts = contract_artifact(
+            repo, require_runtime_trust=not design_only
+        )
     except FidelityError as exc:
         result = {
             "valid": False,
@@ -2588,6 +2591,12 @@ def cmd_verify_contract(args: argparse.Namespace) -> int:
         return 1
     cells = contract["cells"]
     stage = design_capability_stage(repo, _design_run)
+    trust_issue = None
+    if design_only:
+        try:
+            pinned_trust_root(contract["release_policy"]["attestation_trust_root_sha256"])
+        except FidelityError as exc:
+            trust_issue = str(exc)
     result = {
         "valid": True,
         "design_run_id": contract["design_run_id"],
@@ -2600,6 +2609,10 @@ def cmd_verify_contract(args: argparse.Namespace) -> int:
         "errors": [],
         "implementation_scope": "implementation_only" if stage else "design_handoff",
         "capability_release_blockers": stage["runtime_obligations"] if stage else [],
+        "verification_scope": "design_handoff" if design_only else "runtime_contract",
+        "runtime_trust_root_available": trust_issue is None,
+        "runtime_trust_issue": trust_issue,
+        "release_authoritative": False,
     }
     print(
         json.dumps(result, indent=2)
@@ -4641,6 +4654,13 @@ def build_parser() -> argparse.ArgumentParser:
     verify_contract_parser.add_argument("repo")
     verify_contract_parser.add_argument("--json", action="store_true")
     verify_contract_parser.set_defaults(func=cmd_verify_contract)
+
+    design_contract_parser = sub.add_parser(
+        "verify-design-contract", help="verify frozen design authorization independently of runtime trust; never release"
+    )
+    design_contract_parser.add_argument("repo")
+    design_contract_parser.add_argument("--json", action="store_true")
+    design_contract_parser.set_defaults(func=cmd_verify_contract, design_only=True)
 
     register = sub.add_parser(
         "register-candidate", help="bind implementation source and target builds"

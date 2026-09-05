@@ -15,6 +15,8 @@ Operate in an isolated agent/context whenever possible. Do not edit product code
 
 ## Verify
 
+For explicitly authorized local trials, `../../references/macos-local-trials.md` provides ScreenCaptureKit/AX acquisition bound to actual PID/window/build and immutable installation records. Review those as local diagnostic/task evidence only, never issue a formal parity/release receipt from them. Preserve the complete formal failures and separate installed, observed, task-reviewed and release-authoritative claims.
+
 1. Run the fidelity engine’s evidence verification and UIOS validation; preserve their machine results. Fail if the active roots, candidate build, environment, adapter, capture, comparator, or design changed. Treat `comparison_passed=true` with `release_authoritative=false` as provisional/blocked, never verified.
 2. Require the exact contract cell set, 100% artifact coverage, all required adapter capabilities, and a computed pass in every required visual/geometry/semantic/tokens/content/assets/interaction/motion/accessibility/focus lane. Missing/unsupported/duplicate/stale is failure.
 3. Run `ui_os.py fidelity-check <repo> --run <run-id> --json` to expose per-cell failures even before activation. Check that the candidate binds the machine-generated implementation plan and full design asset root. Inspect the complete required-cell gallery of raw approved/captured PNG pairs; zoom every failure and critical state and examine its semantic tree, interaction/focus/motion traces and accessibility audit. Reproduce drift by cell ID and JSON Pointer; do not accept filenames, self-authored statuses, prose, source inspection or generated diagnostic images as runtime evidence.

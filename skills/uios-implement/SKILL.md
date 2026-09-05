@@ -38,4 +38,6 @@ For a v0.7 implementation plan with `capability_stage`, follow `../../references
 
 ## Integrity boundary
 
+If the user separately authorizes a reversible local development installation before formal parity, follow `../../references/macos-local-trials.md` using the product's real installer, rollback/data backups, exact installed build and native captures. The trial does not close frozen obligations or authorize formal publication. Installation is not UI acceptance; record actual task outcomes and deviations separately.
+
 Do not edit the locked contract/reference/policy, design package/receipt, verifier, capture evidence, baseline, waiver, test/eval expectations, or verdict to make the implementation pass. Leave machine parity, independent review, human acceptance, and release eligibility to the evidence pipeline.

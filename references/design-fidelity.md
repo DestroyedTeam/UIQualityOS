@@ -61,6 +61,8 @@ an older plan. Historical planless candidates cannot be retrofitted silently.
 
 ## Runtime capture and comparison
 
+For a separately authorized reversible local installation before formal release, use [macOS native acquisition and local trials](macos-local-trials.md). That lane has an installed independent OS collector and real file-bound install records, but no formal release authority. It never changes the following formal pipeline or a frozen baseline.
+
 For every required cell, launch the exact registered build with a deterministic fixture and collect an attested capture bundle from a conforming target adapter. The bundle binds the cell/environment, build hash, app/process launch nonce, adapter/capabilities, screenshot, semantic tree, token/content/asset facts, focus path, interaction trace, motion trace, and accessibility audit. Artifacts are content-addressed. Adapter evidence can prove comparison inputs, but only an independent OS capture broker can make that evidence release-authoritative.
 
 The fidelity contract freezes the SHA-256 of a user-approved public trust root before implementation. Production adapter, implementer, reviewer, and human identities must chain to that unchanged root. Their signing keys live outside the product, plugin, and Codex-readable workspace. Test-only HMAC identities work only under an isolated test data root and can never make a production run release-eligible. The core’s local HMAC protects CAS integrity only; it is not release authority.

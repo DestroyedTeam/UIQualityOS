@@ -627,8 +627,10 @@ def inspect_active_design_fidelity_contract(root: Path) -> dict[str, Any]:
         "issue": "fidelity_contract_migration_required",
         "implementation_scope": "unverified",
         "capability_release_blockers": [],
+        "runtime_trust_root_available": False,
+        "runtime_trust_issue": None,
     }
-    verified, payload, details = invoke_fidelity_json(["verify-contract", str(root), "--json"])
+    verified, payload, details = invoke_fidelity_json(["verify-design-contract", str(root), "--json"])
     if not verified or payload.get("valid") is not True:
         payload_errors = payload.get("errors")
         if isinstance(payload_errors, list) and payload_errors:
@@ -663,6 +665,8 @@ def inspect_active_design_fidelity_contract(root: Path) -> dict[str, Any]:
         "issue": None,
         "implementation_scope": payload.get("implementation_scope", "design_handoff"),
         "capability_release_blockers": payload.get("capability_release_blockers", []),
+        "runtime_trust_root_available": payload.get("runtime_trust_root_available", False),
+        "runtime_trust_issue": payload.get("runtime_trust_issue"),
     })
     return result
 
@@ -948,6 +952,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     tokens_path = uios / "tokens.json"
     evidence_path = uios / "evidence" / "manifest.json"
     errors: list[str] = []
+    evidence_schema_errors: list[str] = []
     ensure_repo_regular_path(root, uios, expect_directory=True)
     for required_path in (project_path, flows_path, tokens_path, evidence_path):
         ensure_repo_regular_path(root, required_path)
@@ -965,7 +970,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     if not isinstance(tokens, dict) or tokens.get("schema_version") != "uios.tokens/v0.1":
         errors.append(f"{tokens_path}: schema_version must be uios.tokens/v0.1")
     if evidence_version not in {"uios.evidence/v0.1", "uios.evidence/v0.2", "uios.evidence/v0.3"}:
-        errors.append(
+        evidence_schema_errors.append(
             f"{evidence_path}: schema_version must be uios.evidence/v0.1, "
             "uios.evidence/v0.2, or uios.evidence/v0.3"
         )
@@ -973,7 +978,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     try_jsonschema(project, "project.schema.json", project_path, errors)
     try_jsonschema(flows, "flows.schema.json", flows_path, errors)
     try_jsonschema(tokens, "tokens.schema.json", tokens_path, errors)
-    try_jsonschema(evidence, "evidence.schema.json", evidence_path, errors)
+    try_jsonschema(evidence, "evidence.schema.json", evidence_path, evidence_schema_errors)
 
     targets = project.get("targets", [])
     if not isinstance(targets, list) or not targets:
@@ -1046,6 +1051,10 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
             if state.get("scope") != "global" and presentation.get("global_banner") == "allowed":
                 errors.append(f"state {state.get('id', '<unknown>')} cannot allow a global banner outside global scope")
 
+    # Preserve contract/design facts even when historical runtime evidence is
+    # stale. The complete error list still blocks every formal release path.
+    contract_schema_errors = list(errors)
+    errors.extend(evidence_schema_errors)
     expected_hashes = {
         "contract_sha256": sha256_file(project_path),
         "flows_sha256": sha256_file(flows_path),
@@ -1094,16 +1103,19 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         errors.append(f"stale evidence dirty state: current {dirty}, manifest {evidence_project.get('dirty')!r}")
 
     project_target_list = targets if isinstance(targets, list) else []
+    design_scope_errors: list[str] = []
     design_scope = inspect_active_design_scope(
-        root, active_design, project_target_list, errors
+        root, active_design, project_target_list, design_scope_errors
     )
+    errors.extend(design_scope_errors)
     design_fidelity = inspect_active_design_fidelity_contract(root)
     if design_fidelity.get("valid") and set(
         design_scope.get("delivery_targets", [])
     ) != set(design_fidelity.get("targets", set())):
-        errors.append(
+        design_scope_errors.append(
             "active design fidelity contract targets do not exactly match the audited current delivery scope"
         )
+        errors.append(design_scope_errors[-1])
     fidelity = validate_fidelity_active(root, evidence_version, evidence_inputs, revision, dirty, errors)
     fidelity_fields = set(FIDELITY_INPUT_BINDINGS.values())
     if not fidelity["present"]:
@@ -1187,7 +1199,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
 
     # Readiness is a computed chain. Editable status/verdict fields are shown as
     # claims only; none of them can promote a project through a fidelity gate.
-    contract_ready = not errors
+    contract_ready = not contract_schema_errors and not design_scope_errors
     mechanical = design_requirement == "mechanical"
     has_direction = bool(
         active_design
@@ -1196,14 +1208,14 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
     )
     has_package = bool(active_design and HEX64.fullmatch(str(active_design.get("design_package_sha256", ""))))
     has_review = bool(active_design and HEX64.fullmatch(str(active_design.get("design_review_sha256", ""))))
-    direction_selected = contract_ready and (mechanical or has_direction)
+    direction_selected = contract_ready and (mechanical or (has_direction and design_fidelity.get("valid")))
     design_package_ready = direction_selected and (mechanical or has_package)
     handoff_ready = design_package_ready and (mechanical or has_review)
     implementation_authorized = bool(
         handoff_ready and active_design is not None and design_fidelity.get("valid")
     )
     implementation_bound = bool(
-        implementation_authorized and fidelity.get("present") and fidelity.get("binding_valid")
+        not errors and implementation_authorized and fidelity.get("present") and fidelity.get("binding_valid")
     )
     parity_evidence_complete = bool(
         implementation_bound and fidelity.get("parity_evidence_complete")
@@ -1249,11 +1261,6 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
 
     if isinstance(verdicts, dict) and verdicts.get("release") == "eligible" and not release_eligible:
         errors.append("manifest claims release=eligible but computed fidelity release eligibility failed")
-        contract_ready = False
-        direction_selected = False
-        design_package_ready = False
-        handoff_ready = False
-        implementation_authorized = False
         implementation_bound = False
         parity_evidence_complete = False
         comparison_passed = False
@@ -1273,6 +1280,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "implementation_authorized": implementation_authorized,
         "implementation_scope": design_fidelity.get("implementation_scope"),
         "capability_release_blockers": design_fidelity.get("capability_release_blockers", []),
+        "runtime_trust_root_available": design_fidelity.get("runtime_trust_root_available", False),
         "implementation_bound": implementation_bound,
         "parity_evidence_complete": parity_evidence_complete,
         "comparison_passed": comparison_passed,
@@ -1289,6 +1297,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "independently_verified": fidelity_verified,
     }
     readiness_issues: list[str] = []
+    if design_fidelity.get("runtime_trust_issue"):
+        readiness_issues.append("runtime trust blocked: " + design_fidelity["runtime_trust_issue"])
     if design_fidelity.get("implementation_scope") == "implementation_only":
         readiness_issues.append("implementation-only authorization: unresolved native capabilities/reference fallbacks remain release-blocking")
     if contract_ready and design_requirement == "legacy_unspecified":

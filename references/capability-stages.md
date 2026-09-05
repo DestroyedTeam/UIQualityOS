@@ -55,6 +55,8 @@ Report `implementation_scope=implementation_only`, the exact obligation list, an
 
 ## Closure stays non-compensating
 
+A separately user-authorized, reversible local trial can proceed without closing formal obligations: use `macos-local-trials.md`. Keep the trial's actual build/install/capture records separate, and disclose deviations rather than calling it accepted parity or product release.
+
 The comparator retains raw observations for diagnosis, but an unresolved native obligation forces its affected lane(s) to unsupported/unverified. Reference fallbacks block visual, geometry, token and asset parity. No all-pass adapter payload, unrelated target's pass, human override, average score or functioning keyboard can compensate. Both delivery and product release remain false independently of the OS capture broker blocker.
 
 A frozen stage never auto-closes. Resolve its obligations with actual target evidence, re-render/review native reference differences, obtain selection for material changes, and freeze a new complete design plus new implementation candidate. Do not change frozen hashes, broaden pixel tolerances, delete obligations in place, or use a staged parent for reduced-budget inheritance to erase its debt. Until capability closure is explicitly reviewed, that parent cannot authorize a debt-free reduced-budget extension. Release still requires the full normal runtime evidence chain.

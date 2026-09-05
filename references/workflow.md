@@ -1,4 +1,4 @@
-# UI Quality OS workflow v0.6
+# UI Quality OS workflow v0.7
 
 Run UIOS as a bounded evidence loop, not a calendar project and not a style-prompt stack.
 
@@ -22,7 +22,7 @@ Mechanical uses `Discover → Implement → focused Capture/Verify → Report` a
 7. **Fit and explore** — resolve ContextProfile + ExperienceTemplate + one base StylePack + at most two compatible influences + target profiles. Produce structurally distinct high-fidelity directions at the mode budget, with fit/anti-fit, hard gates, target mappings, unknowns, and rejections. If this is a user-approved extension of a real frozen direction, first use `migrate-extension`; only a verified direction-preserving v0.5 extension may use the fixed 1/1/1/1 repeat-exploration budget.
 8. **Human select** — the user explicitly selects or requests changes. The designer cannot self-approve.
 9. **Design delivery** — build visual, interaction, and handoff groups described in `design-delivery.md`, including the executable fidelity contract with exact target-specific references, cell matrix, environments and assertions. Low-fidelity-only fallback is not implementation-ready.
-10. **Design review and freeze** — isolated `$uios-design-review` validates the exact content-addressed package. A passing bound receipt plus human selection freezes and activates the DirectionLock.
+10. **Design review and freeze** — isolated `$uios-design-review` validates the exact content-addressed package. A passing bound receipt plus human selection freezes and activates the DirectionLock. For an evidenced native-capability deadlock only, `capability-stages.md` permits a separately scoped `implementation_only` receipt with unchanged runtime blockers; a design defect is not eligible for that route.
 11. **Derive implementation work orders** — run `fidelity.py implementation-plan` against the already frozen package. It projects every cell's approved reference, ten required lanes, exact policy, environment and component/handoff mapping. Open the actual visual/prototype artifacts. Read `implementation-loop.md`; never add a fidelity contract after the review/freeze that is meant to authorize it.
 12. **Implement and bind** — `$uios-implement` checks the plan before each batch, compares a representative slice early, implements all work orders, then registers an immutable plan/design/source/build/adapter-bound candidate. Changed builds need a new run ID; a design departure needs a new design round trip and freeze. Prose never waives the active contract.
 13. **Capture and compare** — run the exact candidate build and deterministic fixtures across every required cell. Collect attested screenshots, semantic trees, tokens/content/assets, focus/interaction/motion traces, and accessibility audits. The fidelity engine computes every lane against the cell’s approved reference.

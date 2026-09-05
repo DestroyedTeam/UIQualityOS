@@ -1,0 +1,60 @@
+# Capability-stage authorization
+
+Use this only when a real framework/platform capability gap or unverified native reference blocks implementation of an otherwise reviewed design. It is not a reduced quality bar or an alternate release route. Keep product targets, shared-code impact, affected states and all ten fidelity lanes unchanged.
+
+## Three distinct claims
+
+1. **Design sufficiency:** semantics, focus, contrast, input/interaction, native mapping and intended behavior are specified and reviewable.
+2. **Implementation-only authorization:** a selected, independently reviewed, frozen design may guide shared implementation and capability remediation. Unavailable native AT or unmeasured native fonts remain recorded as such.
+3. **Runtime/release acceptance:** actual target behavior, exact native references/fonts, all non-compensating lanes, capture authority, independent verification and human acceptance have passed. Neither 1 nor 2 proves 3.
+
+Do not turn a native bridge absence into an accessibility `pass`, use keyboard/contrast evidence as proof of a screen reader bridge, invent an adapter, label shared source isolated, or drop a product target. A reference rendered with local fallback fonts is **provisional for the affected target**, even if its pixels are internally consistent. A target-wide capability obligation conservatively affects every delivered cell on that target.
+
+## Authoring and scope
+
+Draft `select`, `sync` and `attach` may record unfinished observations; these commands do not authorize implementation. Ordinary `submit`, review and freeze still reject unresolved hard gates.
+
+For a staged route, preserve the original draft first:
+
+```text
+design_delivery.py clone-draft <repo> --from-run <old-draft> --new-run <new-draft>
+```
+
+This copies the authoring run, preserves the original tree, changes document run IDs, clears only copied receipts and synchronizes structural bindings. It does not regenerate embedded prototype/fidelity IDs or bless stale research. Rebind those in the new authoring run; existing frozen runs cannot be cloned through this command. No consumer run is automatically migrated by a plugin update.
+
+Authoring dependency symlinks (for example `authoring/.../node_modules/.bin`) are copied as links without following them; the preservation digest records link text, not external target contents. CAS, receipts and other authoritative inputs still reject symlinks. A copied dependency link is not release evidence.
+
+In the new run, opt into `uios.style-fit/v0.5` and add `capability_stage` following `schemas/capability-stage.schema.json`:
+
+- `scope=implementation_only`, `release_policy=blocked_until_new_reviewed_design`.
+- `project_targets` exactly preserves ContextProfile targets; `implementation_targets` exactly preserves the audited current delivery scope. The shared-impact/all-target rule is unchanged.
+- Keep existing `hard_gates` honest. A gate explained by an `unsupported` runtime obligation stays `fail`; exclusively `unverified` obligations keep it `unknown`. Do not relabel these `pass` or `not_applicable`.
+- `design_assessments` supplies one separately evidenced design-side `pass` for each unresolved eligible gate across every implementation target. It cannot waive a design defect. During full package validation the evidence hashes must reference the actual target-scoped artifacts: accessibility → `accessibility_spec` + `focus_input_spec`; platform-native → `platform_mapping`; performance → `acceptance_spec` + `motion_spec`.
+- `runtime_obligations` names each exact target, gate, gap kind (`framework_capability`, `runtime_validation`, `reference_fallback`), `unsupported`/`unverified` status, stack/version, current primary-source URL, observation time, substantive description, owner, remediation and concrete independent verification procedure. Import evidence with `cas-import`; each `evidence_refs` entry uses the returned run CAS ref. Keep version applicability and observed runtime evidence distinct from the vendor's general support claim.
+- `reference_fallback` must remain `platform_native/unverified`; the intended native font specification and the actually used fallback bytes must be documented separately in the target platform mapping. Do not claim the fallback's hash is the target-native font hash.
+- Only runtime facets of accessibility, platform-native feasibility and performance can be staged. Licensing and safety/trust must already pass normally. Current research, design selection, complete visual/interaction/handoff artifacts, state coverage and fidelity assertions remain mandatory.
+
+Validate the new run. A valid staged plan removes only the **runtime-capability-before-coding deadlock**; unresolved prototype, content, accessibility design or package failures still block submission. A plan alone does not establish that the evidence is meaningful: the independent reviewer must inspect the actual primary sources, all design-assessment artifacts and the proposed remediation boundaries.
+
+## Review, freeze and implementation
+
+After the designer submits, the independent reviewer must explicitly acknowledge the scope and exact computed `capability_stage_sha256` reported by `validate --json`:
+
+```text
+design_delivery.py review-receipt <repo> --run <run> \
+  --reviewer independent-agent:<id> --reviewer-kind independent_ai --verdict pass \
+  --scope implementation_only --capability-stage-sha256 <inspected-stage-hash> \
+  --finding <design-sufficiency-and-unresolved-obligations>
+```
+
+The emitted `uios.design-review/v0.5` receipt says **implementation_only**, not release pass. A legacy/full-handoff receipt, missing hash acknowledgement, same-identity reviewer or changed evidence cannot freeze this design. Use the normal `verify-review → freeze → activate` design flow; design activation is not runtime activation or release.
+
+`fidelity.py implementation-plan` then derives `uios.implementation-plan/v0.7` for staged runs. The plan embeds the full capability stage, protects every CAS evidence file, and annotates each work order with its obligation IDs and `approved_target_reference` or `provisional` reference status. All delivered cells and all ten lanes remain in the plan. Exact design/code tracing still applies; a provisional font reference cannot establish final typography parity. Legacy fully ready designs retain v0.5.1 plan bytes and their existing candidate bindings.
+
+Report `implementation_scope=implementation_only`, the exact obligation list, and false release eligibility. Shared implementation may proceed against this reviewed plan, including building bridges and obtaining real target fonts. This is not permission to replace the user's installed app or publish builds without the usual separate acceptance/authorization.
+
+## Closure stays non-compensating
+
+The comparator retains raw observations for diagnosis, but an unresolved native obligation forces its affected lane(s) to unsupported/unverified. Reference fallbacks block visual, geometry, token and asset parity. No all-pass adapter payload, unrelated target's pass, human override, average score or functioning keyboard can compensate. Both delivery and product release remain false independently of the OS capture broker blocker.
+
+A frozen stage never auto-closes. Resolve its obligations with actual target evidence, re-render/review native reference differences, obtain selection for material changes, and freeze a new complete design plus new implementation candidate. Do not change frozen hashes, broaden pixel tolerances, delete obligations in place, or use a staged parent for reduced-budget inheritance to erase its debt. Until capability closure is explicitly reviewed, that parent cannot authorize a debt-free reduced-budget extension. Release still requires the full normal runtime evidence chain.

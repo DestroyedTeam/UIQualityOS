@@ -21,6 +21,8 @@ Use `implementation-plan <repo> --run <run-id> --check --json` before each imple
 
 ## Implement
 
+For a v0.7 implementation plan with `capability_stage`, follow `../../references/capability-stages.md`: preserve the explicitly implementation-only scope, open the obligation evidence and remediate the exact target gaps. Work orders mark provisional references; those cannot establish final native-font/geometry parity. Keep all shared targets and lane requirements. Coding permission does not authorize replacing the user's installed app, publishing, or closing any capability obligation without a newly reviewed baseline and real runtime evidence.
+
 - Preserve shared flow, action, state, safety, content, and telemetry semantics.
 - Map controls, navigation, density, input, motion, icons, and evidence tools through the active native profile.
 - Reuse the existing component/design system; add the smallest missing primitives.

@@ -1,15 +1,15 @@
 {
   "name": "ui-quality-os",
-  "version": "0.6.0+codex.20260905052901",
-  "description": "Resolve cross-platform art direction, audit approved-direction extensions, deliver editable designs, derive immutable per-cell implementation work orders, and expose exact design/runtime drift without accepting resemblance as delivery.",
+  "version": "0.7.0+codex.20260905070153",
+  "description": "Bind design to exact implementation, explicitly stage unresolved native capabilities without falsifying passes, and retain non-compensating runtime release checks.",
   "author": {
     "name": "Local developer"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "UI Quality OS",
-    "shortDescription": "Audited direction extensions and exact UI delivery",
-    "longDescription": "A shared cross-platform UI kernel plus task-time style intelligence, context-fit art direction, audited extensions of human-approved frozen directions, editable high-fidelity designs, executable prototypes, and a machine-readable fidelity contract. Product targets remain distinct from the current delivery scope; every delivered target-specific screen and state is bound to an approved reference, while deferred targets can never become an implicit release claim. Exact candidate builds must pass non-compensating visual, semantic, geometry, token, content, asset, interaction, motion, accessibility, and focus gates before independent review, human acceptance, and release.",
+    "shortDescription": "Exact UI delivery with truthful staged authorization",
+    "longDescription": "A shared cross-platform UI kernel plus task-time style intelligence, context-fit art direction, audited extensions of human-approved frozen directions, editable high-fidelity designs, executable prototypes, and a machine-readable fidelity contract. Product targets remain distinct from the current delivery scope; every delivered target-specific screen and state is bound to an approved reference, while deferred targets can never become an implicit release claim. Exact candidate builds must pass non-compensating visual, semantic, geometry, token, content, asset, interaction, motion, accessibility, and focus gates before independent review, human acceptance, and release. A separately reviewed implementation-only capability stage may authorize shared coding while preserving unsupported native AT, unverified target fonts, every target and all runtime release blockers.",
     "developerName": "Local developer",
     "category": "Developer Tools",
     "capabilities": [

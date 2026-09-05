@@ -4,6 +4,8 @@ Use this after design selection/review/freeze, not as another style exploration 
 
 ## 1. Generate exact work orders before editing
 
+If native capabilities or target-font references remain unresolved, first complete the staged design procedure in `capability-stages.md`. Its v0.7 plan includes evidence-bound remediation obligations and provisional-reference annotations; it authorizes implementation, not native parity, installation or release. Fully ready legacy designs retain identical v0.5.1 plan bytes.
+
 ```text
 fidelity.py implementation-plan <repo> --run <new-run-id> --json
 ```

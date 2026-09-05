@@ -366,7 +366,7 @@ def load_active_design(
 
 
 def verify_design_release_state(repo: Path, active: dict[str, Any]) -> None:
-    """Reuse the canonical design-delivery release validator, then bind active paths/hashes."""
+    """Verify a frozen design handoff (possibly implementation-only), not runtime release."""
     module_path = PLUGIN_ROOT / "scripts" / "design_delivery.py"
     spec = importlib.util.spec_from_file_location(
         "uios_design_delivery_for_fidelity", module_path
@@ -391,7 +391,7 @@ def verify_design_release_state(repo: Path, active: dict[str, Any]) -> None:
         ) from exc
     if errors or not summary.get("frozen"):
         raise FidelityError(
-            "active design is not a fully reviewed frozen release:\n- "
+            "active design is not a fully reviewed frozen baseline:\n- "
             + "\n- ".join(errors or ["direction is not frozen"])
         )
     run, project, _taxonomy, context, _catalog, style_fit, package = docs
@@ -1139,6 +1139,42 @@ def load_contract_snapshot(
     return run, contract, contract_sha, artifacts, design_run
 
 
+def design_capability_stage(repo: Path, design_run: Path) -> dict[str, Any] | None:
+    """Read only after the canonical design validator has checked the full binding."""
+    fit = read_json(design_run / "style-fit.json", label="design capability stage", anchor=repo)
+    stage = fit.get("capability_stage")
+    return stage if isinstance(stage, dict) else None
+
+
+def capability_blocked_lanes(obligation: dict[str, Any]) -> set[str]:
+    if obligation["kind"] == "reference_fallback":
+        return {"visual", "geometry", "tokens", "assets"}
+    return {
+        "accessibility": {"accessibility"},
+        "platform_native": {"semantic", "interaction", "focus"},
+        "performance": {"motion"},
+    }[obligation["gate"]]
+
+
+def apply_capability_blocks(cells: list[dict[str, Any]], obligations: list[dict[str, Any]]) -> list[str]:
+    """Known native gaps cannot be laundered by an all-pass adapter observation."""
+    errors = []
+    for item in obligations:
+        errors.append(f"unresolved capability {item['id']} ({item['target']}/{item['status']}): {item['description']}")
+        for cell in cells:
+            if cell["target"] != item["target"]:
+                continue
+            for lane in capability_blocked_lanes(item) & set(cell["lanes"]):
+                cell["lanes"][lane] = lane_result(False, item["status"], {
+                    "obligation_id": item["id"],
+                    "reason": item["description"],
+                    "required_resolution": item["verification"],
+                    "observed_comparison": cell["lanes"][lane],
+                })
+            cell["pass"] = False
+    return errors
+
+
 def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], bytes]:
     """Project the approved design, never ask an implementer to invent its own checklist.
 
@@ -1155,6 +1191,7 @@ def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], 
     lock = read_json(
         design_run / "direction-lock.json", label="direction lock", anchor=repo
     )
+    stage = design_capability_stage(repo, design_run)
     protected = {
         repo / ".ui-os/design/active.json",
         repo / ".ui-os/flows.json",
@@ -1177,6 +1214,10 @@ def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], 
         ),
     }
     protected_files = []
+    if stage is not None:
+        for item in stage["design_assessments"] + stage["runtime_obligations"]:
+            for ref in item["evidence_refs"]:
+                protected.add(design_run / ref["path"])
     for path in sorted(protected, key=lambda item: item.relative_to(repo).as_posix()):
         path = assert_regular(path, label="protected design input", anchor=repo)
         protected_files.append(
@@ -1236,6 +1277,13 @@ def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], 
                 if item["group"] in {"interaction", "handoff"}
             ],
         }
+        if stage is not None:
+            obligations = [item for item in stage["runtime_obligations"] if item["target"] == cell["target"]]
+            order["capability_obligation_ids"] = [item["id"] for item in obligations]
+            order["reference_status"] = (
+                "provisional" if any(item["kind"] == "reference_fallback" for item in obligations)
+                else "approved_target_reference"
+            )
         orders.append({**order, "work_order_sha256": sha_json(order)})
     plan = {
         "schema_version": "uios.implementation-plan/v0.5.1",
@@ -1259,6 +1307,9 @@ def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], 
         "work_orders": orders,
         "release_eligible": False,
     }
+    if stage is not None:
+        plan["schema_version"] = "uios.implementation-plan/v0.7"
+        plan["capability_stage"] = stage
     return plan, raw
 
 
@@ -2536,6 +2587,7 @@ def cmd_verify_contract(args: argparse.Namespace) -> int:
             print(f"Fidelity contract verification failed: {exc}")
         return 1
     cells = contract["cells"]
+    stage = design_capability_stage(repo, _design_run)
     result = {
         "valid": True,
         "design_run_id": contract["design_run_id"],
@@ -2546,6 +2598,8 @@ def cmd_verify_contract(args: argparse.Namespace) -> int:
             contract["release_policy"]["require_human_acceptance"]
         ),
         "errors": [],
+        "implementation_scope": "implementation_only" if stage else "design_handoff",
+        "capability_release_blockers": stage["runtime_obligations"] if stage else [],
     }
     print(
         json.dumps(result, indent=2)
@@ -3713,6 +3767,9 @@ def compute_verification(repo: Path, run_id: str) -> tuple[dict[str, Any], str]:
             and all(item["pass"] for item in result["lanes"].values())
         )
         cell_results.append(result)
+    stage = design_capability_stage(repo, design_run)
+    if stage is not None:
+        errors.extend(apply_capability_blocks(cell_results, stage["runtime_obligations"]))
     comparison_passed = (
         not errors
         and not missing
@@ -4362,6 +4419,10 @@ def enforce_release_trust(
     human: dict[str, Any] | None,
 ) -> None:
     errors: list[str] = []
+    _active, design_run, _package, _artifacts = load_active_design(repo)
+    stage = design_capability_stage(repo, design_run)
+    if stage is not None:
+        errors.append("implementation-only capability stage cannot authorize release; resolve obligations in a newly reviewed design")
     if test_mode_enabled():
         errors.append(
             "test-mode attestations can verify fixtures but can never authorize activation"

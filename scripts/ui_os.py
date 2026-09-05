@@ -625,6 +625,8 @@ def inspect_active_design_fidelity_contract(root: Path) -> dict[str, Any]:
         "targets": set(),
         "human_required": False,
         "issue": "fidelity_contract_migration_required",
+        "implementation_scope": "unverified",
+        "capability_release_blockers": [],
     }
     verified, payload, details = invoke_fidelity_json(["verify-contract", str(root), "--json"])
     if not verified or payload.get("valid") is not True:
@@ -659,6 +661,8 @@ def inspect_active_design_fidelity_contract(root: Path) -> dict[str, Any]:
         "targets": set(targets),
         "human_required": payload["require_human_acceptance"],
         "issue": None,
+        "implementation_scope": payload.get("implementation_scope", "design_handoff"),
+        "capability_release_blockers": payload.get("capability_release_blockers", []),
     })
     return result
 
@@ -927,6 +931,14 @@ def validate_fidelity_active(
 
     result["binding_valid"] = bool(structurally_bound and contract is not None)
     return result
+
+
+def capability_stage_allows_release(design_fidelity: dict[str, Any]) -> bool:
+    """Additional negative gate; passing it is not evidence of runtime readiness."""
+    return bool(
+        design_fidelity.get("implementation_scope") != "implementation_only"
+        and not design_fidelity.get("capability_release_blockers")
+    )
 
 
 def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
@@ -1211,6 +1223,7 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         and comparison_passed
         and release_authoritative
         and fidelity.get("machine_parity_passed")
+        and capability_stage_allows_release(design_fidelity)
     )
     fidelity_verified = bool(
         machine_parity_passed and fidelity.get("review_passed")
@@ -1258,6 +1271,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "design_package_ready": design_package_ready,
         "handoff_ready": handoff_ready,
         "implementation_authorized": implementation_authorized,
+        "implementation_scope": design_fidelity.get("implementation_scope"),
+        "capability_release_blockers": design_fidelity.get("capability_release_blockers", []),
         "implementation_bound": implementation_bound,
         "parity_evidence_complete": parity_evidence_complete,
         "comparison_passed": comparison_passed,
@@ -1274,6 +1289,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "independently_verified": fidelity_verified,
     }
     readiness_issues: list[str] = []
+    if design_fidelity.get("implementation_scope") == "implementation_only":
+        readiness_issues.append("implementation-only authorization: unresolved native capabilities/reference fallbacks remain release-blocking")
     if contract_ready and design_requirement == "legacy_unspecified":
         readiness_issues.append("legacy project has no design requirement; migrate to uios.project/v0.2")
     elif contract_ready and not mechanical and active_design is None:
@@ -1423,6 +1440,9 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"UI Quality OS report: {summary['product']}")
         print(f"Product targets: {', '.join(summary['project_targets'])}")
         print(f"Current delivery targets: {', '.join(summary['delivery_targets'])}")
+        print(f"Implementation scope: {report['implementation_scope']}")
+        for obligation in report["capability_release_blockers"]:
+            print(f"Unresolved capability: {obligation['target']}/{obligation['id']} ({obligation['status']})")
         if summary["deferred_targets"]:
             print(f"Deferred targets (NOT claimed): {', '.join(summary['deferred_targets'])}")
         for label, key in (
@@ -1458,6 +1478,8 @@ def cmd_release_check(args: argparse.Namespace) -> int:
         errors.append("a recomputed release-authoritative fidelity capture is required")
     if not readiness.get("release_eligible"):
         errors.append("computed fidelity readiness is not release eligible")
+    if readiness.get("implementation_scope") == "implementation_only":
+        errors.append("implementation-only capability stage cannot authorize delivery or product release")
     if summary.get("deferred_targets"):
         errors.append(
             "active design is scoped; deferred targets prohibit a product-wide release claim: "

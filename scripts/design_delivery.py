@@ -1481,6 +1481,143 @@ def validate_catalog(
     return errors
 
 
+def capability_summary(style_fit: Any) -> dict[str, Any]:
+    """Projection only: callers must validate the style fit and its bound evidence."""
+    stage = style_fit.get("capability_stage") if isinstance(style_fit, dict) else None
+    if not isinstance(stage, dict):
+        return {"scope": "design_handoff", "stage_sha256": None, "release_blockers": []}
+    return {
+        "scope": "implementation_only",
+        "stage_sha256": sha_json(stage),
+        "release_blockers": stage.get("runtime_obligations", []),
+    }
+
+
+def validate_capability_stage(
+    style_fit: dict[str, Any],
+    context: dict[str, Any],
+    *,
+    repo: Path | None,
+    run: Path | None,
+) -> list[str]:
+    """Authorize remediation work, never reinterpret a runtime unknown/fail as pass.
+
+    Existing hard-gate observations stay intact. Only design-sufficient,
+    evidence-bound runtime gaps may enter an implementation-only review.
+    Licensing and safety/trust are never deferrable by this route.
+    """
+    errors: list[str] = []
+    stage = style_fit.get("capability_stage")
+    if not exact_keys(stage, {
+        "schema_version", "scope", "project_targets", "implementation_targets",
+        "design_assessments", "runtime_obligations", "release_policy",
+    }, "capability_stage", errors):
+        return errors
+    if stage.get("schema_version") != "uios.capability-stage/v0.1":
+        errors.append("capability_stage.schema_version must be uios.capability-stage/v0.1")
+    if stage.get("scope") != "implementation_only" or stage.get("release_policy") != "blocked_until_new_reviewed_design":
+        errors.append("capability_stage must be implementation_only with release blocked until a new reviewed design")
+    if context.get("mode") == "mechanical":
+        errors.append("capability staging is material work; mechanical mode is forbidden")
+    if stage.get("project_targets") != context.get("targets"):
+        errors.append("capability_stage.project_targets must preserve all product targets")
+    targets = delivery_targets(context)
+    if stage.get("implementation_targets") != targets:
+        errors.append("capability_stage.implementation_targets must preserve the entire delivery scope")
+    if repo is None or run is None:
+        errors.append("capability_stage requires run-bound CAS evidence validation")
+
+    def evidence(refs: Any, label: str) -> None:
+        if not isinstance(refs, list) or not refs:
+            errors.append(f"{label} must contain content-addressed evidence")
+            return
+        if repo is not None and run is not None:
+            for i, ref in enumerate(refs):
+                validate_cas_ref(repo, run, ref, f"{label}[{i}]", errors)
+
+    def substantive(item: dict[str, Any], names: tuple[str, ...], label: str) -> None:
+        for name in names:
+            text = item.get(name)
+            if not isinstance(text, str) or len(text.strip()) < 20:
+                errors.append(f"{label}.{name} must be substantive (at least 20 characters)")
+
+    raw_gates = style_fit.get("hard_gates", [])
+    gates = {g.get("id"): g.get("status") for g in raw_gates if isinstance(g, dict)} if isinstance(raw_gates, list) else {}
+    unresolved = {name for name, status in gates.items() if status in {"unknown", "fail"}}
+    eligible = {"accessibility", "platform_native", "performance"}
+    if not unresolved or not unresolved.issubset(eligible):
+        errors.append("capability staging requires unresolved runtime gates only; licensing/safety or an empty plan cannot be staged")
+
+    assessments = stage.get("design_assessments")
+    seen_assessments: set[str] = set()
+    for i, item in enumerate(assessments if isinstance(assessments, list) else []):
+        label = f"capability_stage.design_assessments[{i}]"
+        if not exact_keys(item, {"gate", "status", "targets", "rationale", "evidence_refs"}, label, errors):
+            continue
+        gate = item.get("gate")
+        if not isinstance(gate, str) or gate not in unresolved or gate in seen_assessments:
+            errors.append(f"{label}.gate must uniquely identify an unresolved eligible gate")
+        else:
+            seen_assessments.add(gate)
+        if item.get("status") != "pass" or item.get("targets") != targets:
+            errors.append(f"{label} must pass design-side assessment for every implementation target")
+        substantive(item, ("rationale",), label)
+        evidence(item.get("evidence_refs"), f"{label}.evidence_refs")
+    if not isinstance(assessments, list) or seen_assessments != unresolved:
+        errors.append("capability_stage.design_assessments must exactly cover unresolved gates")
+
+    obligations = stage.get("runtime_obligations")
+    ids: set[str] = set()
+    by_gate: dict[str, list[str]] = {}
+    if not isinstance(obligations, list) or not obligations:
+        errors.append("capability_stage.runtime_obligations must be non-empty")
+    for i, item in enumerate(obligations if isinstance(obligations, list) else []):
+        label = f"capability_stage.runtime_obligations[{i}]"
+        if not exact_keys(item, {
+            "id", "gate", "target", "kind", "status", "stack", "source_url",
+            "observed_at", "description", "owner", "remediation", "verification",
+            "evidence_refs",
+        }, label, errors):
+            continue
+        oid = item.get("id")
+        if check_id(oid, f"{label}.id", errors):
+            if oid in ids:
+                errors.append(f"{label}.id is duplicated")
+            ids.add(oid)
+        gate, status = item.get("gate"), item.get("status")
+        if not isinstance(gate, str) or gate not in unresolved or gate not in eligible:
+            errors.append(f"{label}.gate must preserve an unresolved eligible hard gate")
+        else:
+            by_gate.setdefault(gate, []).append(status)
+        if item.get("target") not in targets:
+            errors.append(f"{label}.target must be a current implementation target")
+        if not isinstance(status, str) or status not in {"unsupported", "unverified"}:
+            errors.append(f"{label}.status cannot claim pass, supported, or not_applicable")
+        kind = item.get("kind")
+        if not isinstance(kind, str) or kind not in {"framework_capability", "runtime_validation", "reference_fallback"}:
+            errors.append(f"{label}.kind is invalid")
+        if kind == "reference_fallback" and (gate != "platform_native" or status != "unverified"):
+            errors.append(f"{label} reference fallback must remain platform_native/unverified")
+        url = item.get("source_url")
+        if not isinstance(url, str) or not urlparse(url).netloc or urlparse(url).scheme != "https":
+            errors.append(f"{label}.source_url must identify the current HTTPS authority")
+        observed = parse_aware_timestamp(item.get("observed_at"))
+        if observed is None or observed > datetime.now(timezone.utc):
+            errors.append(f"{label}.observed_at must be a non-future timezone-qualified timestamp")
+        for key in ("stack", "owner"):
+            if not isinstance(item.get(key), str) or not item[key].strip():
+                errors.append(f"{label}.{key} must be non-empty")
+        substantive(item, ("description", "remediation", "verification"), label)
+        evidence(item.get("evidence_refs"), f"{label}.evidence_refs")
+    if set(by_gate) != unresolved:
+        errors.append("capability_stage.runtime_obligations must explain every unresolved gate")
+    for gate, statuses in by_gate.items():
+        expected = "fail" if "unsupported" in statuses else "unknown"
+        if gates.get(gate) != expected:
+            errors.append(f"hard gate {gate} must remain {expected}; runtime obligations are not passes")
+    return errors
+
+
 def validate_style_fit(
     value: Any,
     context: dict[str, Any],
@@ -1488,6 +1625,8 @@ def validate_style_fit(
     taxonomy: dict[str, Any],
     *,
     quality_gates: bool = True,
+    repo: Path | None = None,
+    run: Path | None = None,
 ) -> list[str]:
     errors: list[str] = []
     keys = {
@@ -1501,10 +1640,13 @@ def validate_style_fit(
         "rejections",
         "unknowns",
     }
+    staged = isinstance(value, dict) and value.get("schema_version") == "uios.style-fit/v0.5"
+    if staged:
+        keys.add("capability_stage")
     if not exact_keys(value, keys, "style_fit", errors):
         return errors
-    if value.get("schema_version") != "uios.style-fit/v0.4":
-        errors.append("style_fit.schema_version must be uios.style-fit/v0.4")
+    if value.get("schema_version") not in {"uios.style-fit/v0.4", "uios.style-fit/v0.5"}:
+        errors.append("style_fit.schema_version must be uios.style-fit/v0.4 or v0.5")
     if value.get("run_id") != context.get("run_id") or value.get("mode") != context.get(
         "mode"
     ):
@@ -1526,6 +1668,13 @@ def validate_style_fit(
             if bindings.get(key) != digest:
                 errors.append(f"style_fit binding {key} is stale")
     hard_gates = value.get("hard_gates")
+    stage_errors = (
+        validate_capability_stage(value, context, repo=repo, run=run) if staged else []
+    )
+    errors.extend(stage_errors)
+    staged_gates = {
+        item["gate"] for item in value["capability_stage"]["design_assessments"]
+    } if staged and not stage_errors else set()
     gate_ids = unique_object_ids(hard_gates, "style_fit.hard_gates", errors)
     if gate_ids != HARD_GATE_IDS:
         errors.append(
@@ -1546,6 +1695,7 @@ def validate_style_fit(
             quality_gates
             and value.get("mode") != "mechanical"
             and gate.get("status") not in {"pass", "not_applicable"}
+            and gate.get("id") not in staged_gates
         ):
             errors.append(f"hard gate {gate.get('id')} is not resolved")
     candidates = value.get("candidates")
@@ -1738,8 +1888,9 @@ def validate_style_fit(
             and status_value != "selected"
         ):
             errors.append("material design requires explicit human style selection")
-        if status_value == "selected" and any(
+        if quality_gates and status_value == "selected" and any(
             gate.get("status") in {"unknown", "fail"}
+            and gate.get("id") not in staged_gates
             for gate in (hard_gates or [])
             if isinstance(gate, dict)
         ):
@@ -3431,6 +3582,28 @@ def validate_package(
             errors.append("fidelity_contract must contain a JSON object")
     if quality_gates:
         mode = value.get("mode")
+        if style_fit.get("schema_version") == "uios.style-fit/v0.5":
+            stage = style_fit.get("capability_stage", {})
+            required_evidence = {
+                "accessibility": {"accessibility_spec", "focus_input_spec"},
+                "platform_native": {"platform_mapping"},
+                "performance": {"acceptance_spec", "motion_spec"},
+            }
+            assessments = stage.get("design_assessments", []) if isinstance(stage, dict) else []
+            for assessment in assessments if isinstance(assessments, list) else []:
+                if not isinstance(assessment, dict):
+                    continue
+                gate = assessment.get("gate")
+                if not isinstance(gate, str):
+                    continue
+                refs = assessment.get("evidence_refs", [])
+                hashes = {ref.get("sha256") for ref in refs if isinstance(ref, dict) and isinstance(ref.get("sha256"), str)} if isinstance(refs, list) else set()
+                for target in package_targets:
+                    kinds = {a.get("kind") for a in value.get("artifacts", [])
+                             if isinstance(a, dict) and a.get("sha256") in hashes
+                             and target in a.get("targets", [])}
+                    if not required_evidence.get(gate, set()).issubset(kinds):
+                        errors.append(f"staged design assessment {gate}/{target} must reference the actual target-scoped handoff artifacts: {sorted(required_evidence.get(gate, set()))}")
         (
             (min_entries, min_clusters, min_layouts, min_candidates),
             budget_source,
@@ -3641,7 +3814,7 @@ def validate_run(
     errors.extend(context_errors)
     errors.extend(validate_catalog(catalog, context, taxonomy, repo, run))
     errors.extend(
-        validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=True)
+        validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=True, repo=repo, run=run)
     )
     extension_errors: list[str] = []
     extension_summary = {
@@ -3734,6 +3907,10 @@ def validate_run(
         if isinstance(package, dict)
         else 0,
         "human_selected": style_fit.get("selection", {}).get("status") == "selected",
+        "implementation_scope": capability_summary(style_fit)["scope"],
+        "capability_stage_sha256": capability_summary(style_fit)["stage_sha256"],
+        "capability_release_blockers": capability_summary(style_fit)["release_blockers"],
+        "capability_release_ready": not capability_summary(style_fit)["release_blockers"] and not errors,
         "frozen": frozen,
         "errors": errors,
     }
@@ -3768,10 +3945,19 @@ def validate_review(
         "selected_candidate_id",
         "findings",
     }
+    staged = style_fit.get("schema_version") == "uios.style-fit/v0.5"
+    if staged:
+        keys |= {"scope", "capability_stage_sha256"}
     if not exact_keys(receipt, keys, "review", errors):
         return errors
-    if receipt.get("schema_version") != "uios.design-review/v0.4":
-        errors.append("review.schema_version must be uios.design-review/v0.4")
+    version = "uios.design-review/v0.5" if staged else "uios.design-review/v0.4"
+    if receipt.get("schema_version") != version:
+        errors.append(f"review.schema_version must be {version}")
+    if staged and (
+        receipt.get("scope") != "implementation_only"
+        or receipt.get("capability_stage_sha256") != sha_json(style_fit.get("capability_stage"))
+    ):
+        errors.append("staged design review must bind implementation_only scope and exact capability stage hash")
     if receipt.get("run_id") != context.get("run_id") or receipt.get(
         "mode"
     ) != context.get("mode"):
@@ -4039,6 +4225,12 @@ def validate_direction_extension(
             )
         return errors, summary
 
+    if parent_summary.get("implementation_scope") == "implementation_only":
+        errors.append(
+            "a staged parent cannot erase inherited capability debt through reduced-budget inheritance; resolve and independently review a new complete design baseline first"
+        )
+        return errors, summary
+
     (
         parent_run,
         _parent_project,
@@ -4253,7 +4445,7 @@ def sync_bindings(
     }
     write_json(run / "style-fit.json", style_fit, anchor=repo)
     structural_fit_errors = validate_style_fit(
-        style_fit, context, catalog, taxonomy, quality_gates=False
+        style_fit, context, catalog, taxonomy, quality_gates=False, repo=repo, run=run
     )
     if structural_fit_errors:
         raise DeliveryError(
@@ -4641,7 +4833,7 @@ def cmd_attach(args: argparse.Namespace) -> int:
             context, read_json(repo / ".ui-os" / "project.json", anchor=repo)
         )
         + validate_catalog(catalog, context, taxonomy, repo, run)
-        + validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=False)
+        + validate_style_fit(style_fit, context, catalog, taxonomy, quality_gates=False, repo=repo, run=run)
     )
     extension_valid = False
     if not pre_errors and is_approved_direction_extension(context):
@@ -4776,13 +4968,23 @@ def cmd_attach(args: argparse.Namespace) -> int:
     return 0
 
 
-def tree_sha256(root: Path) -> str:
+def tree_sha256(root: Path, *, allow_authoring_links: bool = False) -> str:
     digest = hashlib.sha256()
     if root.is_symlink() or not root.is_dir():
         raise DeliveryError(f"run root must be a regular directory: {root}")
     for path in sorted(root.rglob("*"), key=lambda item: item.relative_to(root).as_posix()):
         if path.is_symlink():
-            raise DeliveryError(f"run trees may not contain symlinks: {path}")
+            # Authoring tool installations may have .bin links. Preserve their
+            # link bytes without dereferencing; never accept links in CAS,
+            # receipts, contracts or other authoritative run inputs.
+            relative = path.relative_to(root)
+            if not allow_authoring_links or relative.parts[0] != "authoring":
+                raise DeliveryError(f"run trees may not contain symlinks: {path}")
+            encoded = relative.as_posix().encode("utf-8")
+            digest.update(len(encoded).to_bytes(8, "big"))
+            digest.update(encoded)
+            digest.update(hashlib.sha256(b"symlink\x00" + os.fsencode(os.readlink(path))).digest())
+            continue
         if path.is_dir():
             continue
         if not path.is_file():
@@ -4792,6 +4994,42 @@ def tree_sha256(root: Path) -> str:
         digest.update(relative)
         digest.update(bytes.fromhex(sha_file(path)))
     return digest.hexdigest()
+
+
+def cmd_clone_draft(args: argparse.Namespace) -> int:
+    """Create a new authoring baseline; preserve original observations and bytes."""
+    repo = repo_path(args.repo)
+    source, _project, taxonomy, context, catalog, style_fit, package = load_documents(repo, args.from_run)
+    destination = run_path(repo, args.new_run)
+    if destination.exists() or destination.is_symlink():
+        raise DeliveryError("destination run already exists")
+    if (source / "direction-lock.json").exists() or package.get("status") != "draft":
+        raise DeliveryError("clone-draft requires an unfrozen mutable draft")
+    before = tree_sha256(source, allow_authoring_links=True)
+    try:
+        shutil.copytree(source, destination, symlinks=True)
+        receipts = destination / "receipts"
+        if receipts.exists():
+            shutil.rmtree(receipts)
+        receipts.mkdir()
+        for doc, name in ((context, "context.json"), (catalog, "catalog.json"),
+                          (style_fit, "style-fit.json"), (package, "package.json")):
+            doc["run_id"] = args.new_run
+            write_json(destination / name, doc, anchor=repo)
+        sync_bindings(repo, destination, taxonomy, context, catalog, style_fit, package)
+        if tree_sha256(source, allow_authoring_links=True) != before:
+            raise DeliveryError("source draft changed during clone")
+    except Exception:
+        if destination.exists():
+            shutil.rmtree(destination)
+        raise
+    print(json.dumps({
+        "source_run": args.from_run, "source_run_sha256": before,
+        "source_preserved": True, "new_run": args.new_run,
+        "implementation_authorized": False,
+        "note": "Draft only. Rebind authored run IDs/fidelity artifacts and complete design or implementation-only review before freeze.",
+    }, indent=2))
+    return 0
 
 
 def validate_extension_scope_manifest(value: Any) -> list[str]:
@@ -5270,6 +5508,12 @@ def cmd_review_receipt(args: argparse.Namespace) -> int:
         raise DeliveryError(
             "design reviewer must be independent from the human selector"
         )
+    staged = style_fit.get("schema_version") == "uios.style-fit/v0.5"
+    expected_scope = "implementation_only" if staged else "design_handoff"
+    if getattr(args, "scope", "design_handoff") != expected_scope:
+        raise DeliveryError(f"review scope must explicitly be {expected_scope}")
+    if staged and getattr(args, "capability_stage_sha256", None) != sha_json(style_fit.get("capability_stage")):
+        raise DeliveryError("implementation-only review requires --capability-stage-sha256 of the inspected obligation plan")
     if args.verdict == "pass" and errors:
         raise DeliveryError(
             "cannot issue pass receipt for a failing package:\n- " + "\n- ".join(errors)
@@ -5293,6 +5537,12 @@ def cmd_review_receipt(args: argparse.Namespace) -> int:
         ),
         "findings": args.finding or [],
     }
+    if staged:
+        receipt.update({
+            "schema_version": "uios.design-review/v0.5",
+            "scope": "implementation_only",
+            "capability_stage_sha256": sha_json(style_fit["capability_stage"]),
+        })
     path, digest = create_receipt(repo, run, receipt)
     print(
         json.dumps(
@@ -5675,7 +5925,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--verdict", choices=["pass", "changes_required", "unverified"], required=True
     )
     review.add_argument("--finding", action="append")
+    review.add_argument("--scope", choices=["design_handoff", "implementation_only"], default="design_handoff")
+    review.add_argument("--capability-stage-sha256")
     review.set_defaults(func=cmd_review_receipt)
+    clone = sub.add_parser("clone-draft", help="non-destructively fork an unfrozen draft; does not authorize implementation")
+    clone.add_argument("repo")
+    clone.add_argument("--from-run", required=True)
+    clone.add_argument("--new-run", required=True)
+    clone.set_defaults(func=cmd_clone_draft)
     submit = sub.add_parser(
         "submit", help="designer-owned transition to immutable review candidate"
     )

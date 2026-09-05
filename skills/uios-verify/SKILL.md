@@ -9,6 +9,8 @@ Read `../../references/evidence-contract.md`, `../../references/design-fidelity.
 
 ## Independence
 
+For an implementation-only capability stage, inspect `../../references/capability-stages.md` and the plan's unresolved obligations. Unsupported native AT and provisional target-font references cannot pass their fidelity lanes even if an adapter returns matching observations. Do not turn a staged design-review pass into runtime approval or compensate with another target's results.
+
 Operate in an isolated agent/context whenever possible. Do not edit product code, tests, rubric, baseline, waiver, contract, or evidence to obtain a pass. Do not accept implementation rationalizations as evidence.
 
 ## Verify

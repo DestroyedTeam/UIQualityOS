@@ -1,4 +1,4 @@
-# Design Delivery Contract v0.6
+# Design Delivery Contract v0.7
 
 Material UI work is not ready for implementation when only prose, low-fidelity wireframes, or isolated screenshots exist. Use `scripts/design_delivery.py` and the schemas under `schemas/` to create a content-addressed, reviewable design run.
 
@@ -19,6 +19,8 @@ contract_ready
 ```
 
 Schema validity is not implementation readiness. `Standard` and `Deep` fail closed before implementation if the active direction or package is missing, stale, not independently reviewed, or not explicitly selected by the user.
+
+When the remaining blocker is an evidenced native runtime capability rather than a design defect, `capability-stages.md` defines an opt-in **implementation-only** review/freeze route. It retains unknown/fail observations and target/reference obligations, rather than relabeling them as passed. Ordinary full handoffs still require resolved gates; neither type of design activation proves runtime release.
 
 ## Approved-direction extensions
 

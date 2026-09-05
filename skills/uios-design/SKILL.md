@@ -19,6 +19,8 @@ Before using current research, verify its exact independent review receipt with 
 
 ## Deliver the selected direction
 
+When design-side sufficiency and native runtime availability differ, use `../../references/capability-stages.md`. Draft selection/attachment does not require fake gate passes. The optional v0.5 Style Fit records separately evidenced design assessments and unresolved target capability/font obligations; only an explicitly scoped independent review can authorize implementation. Never mark a fallback reference as native-verified.
+
 Use `../../scripts/design_delivery.py` to create and validate a content-addressed run:
 
 1. `init <repo> --run-id <id> --mode <mode>` after the project contract and passing research receipt are frozen.

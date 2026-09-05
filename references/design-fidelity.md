@@ -20,6 +20,8 @@ For a verified approved-direction extension, “100%” applies to 100% of the a
 
 ## Fidelity contract
 
+An `implementation_only` capability stage does not alter this contract's required lanes, target matrix or tolerances. See `capability-stages.md`: unavailable native capabilities and fallback-font references are carried into work orders and remain non-compensating release blockers even if raw comparisons match. Resolve them through real target evidence and a newly reviewed design, never by changing the frozen obligation list in place.
+
 The DesignPackage contains exactly one `fidelity_contract` handoff artifact using `uios.fidelity-contract/v0.5`. It binds:
 
 - immutable design run and target-specific reference artifacts;

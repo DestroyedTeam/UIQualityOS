@@ -17,7 +17,10 @@
   ],
   "properties": {
     "schema_version": {
-      "const": "uios.implementation-plan/v0.5.1"
+      "enum": [
+        "uios.implementation-plan/v0.5.1",
+        "uios.implementation-plan/v0.7"
+      ]
     },
     "run_id": {
       "$ref": "#/$defs/id"
@@ -853,12 +856,263 @@
           },
           "work_order_sha256": {
             "$ref": "#/$defs/hash"
+          },
+          "capability_obligation_ids": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "reference_status": {
+            "enum": [
+              "provisional",
+              "approved_target_reference"
+            ]
           }
         }
       }
     },
     "release_eligible": {
       "const": false
+    },
+    "capability_stage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "scope",
+        "project_targets",
+        "implementation_targets",
+        "design_assessments",
+        "runtime_obligations",
+        "release_policy"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "uios.capability-stage/v0.1"
+        },
+        "scope": {
+          "const": "implementation_only"
+        },
+        "project_targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "implementation_targets": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "design_assessments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "gate",
+              "status",
+              "targets",
+              "rationale",
+              "evidence_refs"
+            ],
+            "properties": {
+              "gate": {
+                "enum": [
+                  "accessibility",
+                  "platform_native",
+                  "performance"
+                ]
+              },
+              "status": {
+                "const": "pass"
+              },
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "rationale": {
+                "type": "string",
+                "minLength": 20
+              },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "sha256",
+                    "size_bytes",
+                    "media_type",
+                    "source_tool"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "size_bytes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "media_type": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source_tool": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "runtime_obligations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "gate",
+              "target",
+              "kind",
+              "status",
+              "stack",
+              "source_url",
+              "observed_at",
+              "description",
+              "owner",
+              "remediation",
+              "verification",
+              "evidence_refs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9._-]*$"
+              },
+              "gate": {
+                "enum": [
+                  "accessibility",
+                  "platform_native",
+                  "performance"
+                ]
+              },
+              "target": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "framework_capability",
+                  "runtime_validation",
+                  "reference_fallback"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "unsupported",
+                  "unverified"
+                ]
+              },
+              "stack": {
+                "type": "string",
+                "minLength": 1
+              },
+              "source_url": {
+                "type": "string",
+                "pattern": "^https://[^/]+/"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "description": {
+                "type": "string",
+                "minLength": 20
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1
+              },
+              "remediation": {
+                "type": "string",
+                "minLength": 20
+              },
+              "verification": {
+                "type": "string",
+                "minLength": 20
+              },
+              "evidence_refs": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "sha256",
+                    "size_bytes",
+                    "media_type",
+                    "source_tool"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sha256": {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    "size_bytes": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "media_type": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source_tool": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "release_policy": {
+          "const": "blocked_until_new_reviewed_design"
+        }
+      }
     }
   },
   "$defs": {
@@ -870,5 +1124,58 @@
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "schema_version": {
+            "const": "uios.implementation-plan/v0.7"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "capability_stage"
+        ],
+        "properties": {
+          "work_orders": {
+            "items": {
+              "required": [
+                "capability_obligation_ids",
+                "reference_status"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "capability_stage"
+          ]
+        },
+        "properties": {
+          "work_orders": {
+            "items": {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "capability_obligation_ids"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "reference_status"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -1,14 +1,14 @@
 {
   "name": "ui-quality-os",
-  "version": "0.5.0+codex.20260818074606",
-  "description": "Resolve context-specific cross-platform art direction, deliver editable designs and executable prototypes, then enforce release-blocking implementation fidelity against target-specific approved references.",
+  "version": "0.5.1+codex.20260905044543",
+  "description": "Resolve cross-platform art direction, deliver editable designs, derive immutable per-cell implementation work orders, and expose exact design/runtime drift without accepting resemblance as delivery.",
   "author": {
     "name": "Local developer"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "UI Quality OS",
-    "shortDescription": "Design delivery with enforced implementation fidelity",
+    "shortDescription": "Approved design to exact implementation work orders",
     "longDescription": "A shared cross-platform UI kernel plus task-time style intelligence, context-fit art direction, editable high-fidelity designs, executable prototypes, and a machine-readable fidelity contract. Every target-specific screen and state is bound to an approved reference; exact candidate builds must pass non-compensating visual, semantic, geometry, token, content, asset, interaction, motion, accessibility, and focus gates before independent review, human acceptance, and release.",
     "developerName": "Local developer",
     "category": "Developer Tools",
@@ -20,7 +20,8 @@
     "defaultPrompt": [
       "Research current task-fit patterns and resolve one shared cross-platform UI direction.",
       "Deliver editable high-fidelity UI designs, an executable interaction prototype, and a traced implementation handoff.",
-      "Implement the frozen design through its fidelity contract and block release until every required target/state lane passes against the approved references."
+      "Derive implementation work orders from the frozen design, open the real references, and implement without unapproved visual or interaction drift.",
+      "Inspect exact design/capture/difference pairs and block release until every required cell and authority/review/human gate passes."
     ]
   }
 }

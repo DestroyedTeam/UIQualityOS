@@ -96,8 +96,11 @@
     },
     "unapproved_deviations": {
       "type": "array",
-      "maxItems": 0
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1},
+      "description": "Measured comparator cell:lane departures. Empty is not a no-drift claim when comparison_deviations_evaluated is false or absent."
     },
+    "comparison_deviations_evaluated": {"type": "boolean"},
     "errors": {
       "type": "array",
       "items": {

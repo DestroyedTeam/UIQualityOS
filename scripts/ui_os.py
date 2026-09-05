@@ -604,6 +604,8 @@ def validate_fidelity_active(
         "human_accepted": False,
         "human_required": False,
         "unapproved_deviations": [],
+        "failed_cells": [],
+        "comparison_deviations_evaluated": False,
         "contract_states": set(),
         "contract_targets": set(),
     }
@@ -774,6 +776,10 @@ def validate_fidelity_active(
         and set(expected_ids) == set(observed_ids)
     )
     result["parity_evidence_complete"] = evidence_complete
+    failed_cells = verify_payload.get("failed_cells", [])
+    if isinstance(failed_cells, list):
+        result["failed_cells"] = failed_cells
+    result["comparison_deviations_evaluated"] = verify_payload.get("comparison_deviations_evaluated") is True
     comparison_value = verify_payload.get("comparison_passed")
     authority_value = verify_payload.get("release_authoritative")
     if not isinstance(comparison_value, bool):
@@ -1203,6 +1209,8 @@ def validate_project(root: Path) -> tuple[list[str], dict[str, Any]]:
         "verifier_status": status.get("verifier_status"),
         "verdicts": verdicts,
         "cells": cell_count,
+        "fidelity_failed_cells": fidelity.get("failed_cells", []),
+        "comparison_deviations_evaluated": fidelity.get("comparison_deviations_evaluated", False),
         "design_requirement": design_requirement,
         "active_design_run": active_design.get("run_id") if active_design else None,
         "design_fidelity_contract_sha256": design_fidelity.get("contract_sha256"),
@@ -1315,7 +1323,7 @@ def cmd_report(args: argparse.Namespace) -> int:
             ("Implementation authorized", "implementation_authorized"),
             ("Implementation bound", "implementation_bound"),
             ("Parity evidence complete", "parity_evidence_complete"),
-            ("Comparison passed", "comparison_passed"),
+            ("Provisional adapter comparison (NOT delivery)", "comparison_passed"),
             ("Release-authoritative capture", "release_authoritative"),
             ("Machine parity passed", "machine_parity_passed"),
             ("Fidelity verified", "fidelity_verified"),
@@ -1349,6 +1357,7 @@ def cmd_release_check(args: argparse.Namespace) -> int:
         "release_eligible": not unique_errors and readiness.get("release_eligible") is True,
         "require_human": bool(args.require_human),
         "active_fidelity_run": summary.get("active_fidelity_run"),
+        "failed_cells": summary.get("fidelity_failed_cells", []),
         "readiness": readiness,
         "errors": unique_errors,
     }
@@ -1361,6 +1370,19 @@ def cmd_release_check(args: argparse.Namespace) -> int:
     else:
         print("UI Quality OS release check passed from recomputed fidelity evidence")
     return 1 if unique_errors else 0
+
+
+def cmd_fidelity_check(args: argparse.Namespace) -> int:
+    """Inspect a not-yet-active candidate without promoting it to release readiness."""
+    command = [sys.executable, str(PLUGIN_ROOT / "scripts/fidelity.py"), "drift-report",
+               args.repo, "--run", args.run]
+    if args.json:
+        command.append("--json")
+    result = subprocess.run(command, capture_output=True, text=True)
+    print(result.stdout, end="")
+    if result.stderr:
+        print(result.stderr, end="", file=sys.stderr)
+    return result.returncode
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1392,6 +1414,11 @@ def build_parser() -> argparse.ArgumentParser:
     release.add_argument("--require-human", action="store_true")
     release.add_argument("--json", action="store_true")
     release.set_defaults(func=cmd_release_check)
+    fidelity_check = subparsers.add_parser("fidelity-check", help="export cell-level design/runtime diagnostics for a specific run, never activate or release")
+    fidelity_check.add_argument("repo")
+    fidelity_check.add_argument("--run", required=True)
+    fidelity_check.add_argument("--json", action="store_true")
+    fidelity_check.set_defaults(func=cmd_fidelity_check)
     return parser
 
 

@@ -23,6 +23,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import types
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -198,6 +199,23 @@ def write_json(
         canonical_bytes(value) if canonical else pretty_bytes(value),
         anchor=anchor,
     )
+
+
+def write_once(path: Path, data: bytes, *, anchor: Path) -> None:
+    """Publish an immutable local record; a retry must not replace history."""
+    ensure_no_symlink_path(anchor, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_no_symlink_path(anchor, path.parent)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+    except FileExistsError as exc:
+        raise FidelityError(
+            f"immutable record already exists: {path}; use a new run id"
+        ) from exc
+    with os.fdopen(fd, "wb") as handle:
+        handle.write(data)
+        handle.flush()
+        os.fsync(handle.fileno())
 
 
 def exact_keys(
@@ -434,6 +452,8 @@ def verify_design_release_state(repo: Path, active: dict[str, Any]) -> None:
 
 def contract_artifact(
     repo: Path,
+    *,
+    require_runtime_trust: bool = True,
 ) -> tuple[dict[str, Any], bytes, dict[str, Any], Path, dict[str, dict[str, Any]]]:
     active, design_run, package, artifacts = load_active_design(repo)
     matches = [
@@ -463,7 +483,8 @@ def contract_artifact(
     )
     if errors:
         raise FidelityError("invalid fidelity contract:\n- " + "\n- ".join(errors))
-    pinned_trust_root(contract["release_policy"]["attestation_trust_root_sha256"])
+    if require_runtime_trust:
+        pinned_trust_root(contract["release_policy"]["attestation_trust_root_sha256"])
     return contract, raw, artifact, design_run, artifacts
 
 
@@ -1118,6 +1139,194 @@ def load_contract_snapshot(
     return run, contract, contract_sha, artifacts, design_run
 
 
+def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], bytes]:
+    """Project the approved design, never ask an implementer to invent its own checklist.
+
+    Preparing coding instructions does not exercise runtime authority. Every runtime
+    command still takes the default, trust-enforcing contract_artifact path.
+    """
+    run_path(repo, run_id)  # validate id before deriving any paths
+    contract, raw, _artifact, design_run, artifacts = contract_artifact(
+        repo, require_runtime_trust=False
+    )
+    active = read_json(
+        repo / ".ui-os/design/active.json", label="active design", anchor=repo
+    )
+    lock = read_json(
+        design_run / "direction-lock.json", label="direction lock", anchor=repo
+    )
+    protected = {
+        repo / ".ui-os/design/active.json",
+        repo / ".ui-os/flows.json",
+        repo / ".ui-os/tokens.json",
+        *(
+            design_run / name
+            for name in (
+                "context.json",
+                "catalog.json",
+                "taxonomy.json",
+                "style-fit.json",
+                "package.json",
+                "direction-lock.json",
+            )
+        ),
+        design_run / lock["review_receipt_path"],
+        *(
+            design_artifact_path(design_run, item, f"plan artifact {item['id']}")
+            for item in artifacts.values()
+        ),
+    }
+    protected_files = []
+    for path in sorted(protected, key=lambda item: item.relative_to(repo).as_posix()):
+        path = assert_regular(path, label="protected design input", anchor=repo)
+        protected_files.append(
+            {
+                "path": path.relative_to(repo).as_posix(),
+                "sha256": sha_file(path),
+                "size_bytes": path.stat().st_size,
+            }
+        )
+
+    def artifact_ref(item: dict[str, Any]) -> dict[str, Any]:
+        path = design_artifact_path(design_run, item, f"plan artifact {item['id']}")
+        return {
+            "id": item["id"],
+            "kind": item["kind"],
+            "path": path.relative_to(repo).as_posix(),
+            "sha256": item["sha256"],
+            "size_bytes": item["size_bytes"],
+            "media_type": item["media_type"],
+            "targets": item["targets"],
+            "surfaces": item["surfaces"],
+            "states": item["states"],
+            "flows": item["flows"],
+        }
+
+    environments = {item["id"]: item for item in contract["environments"]}
+    policies = {item["id"]: item for item in contract["comparison_policies"]}
+    orders = []
+    for cell in sorted(contract["cells"], key=contract_cell_id):
+        applicable = [
+            item
+            for item in artifacts.values()
+            if all(
+                not item.get(plural) or cell[singular] in item[plural]
+                for singular, plural in (
+                    ("target", "targets"),
+                    ("surface", "surfaces"),
+                    ("state", "states"),
+                )
+            )
+        ]
+        order = {
+            "cell_id": contract_cell_id(cell),
+            "target": cell["target"],
+            "surface": cell["surface"],
+            "state": cell["state"],
+            "criticality": cell["criticality"],
+            "environment": environments[cell["environment_id"]],
+            "reference": artifact_ref(artifacts[cell["reference_artifact_id"]]),
+            "comparison_policy": policies[cell["comparison_policy_id"]],
+            "required_lanes": cell["required_lanes"],
+            "assertions": cell["assertions"],
+            "components": cell_components(contract, cell),
+            "supporting_artifacts": [
+                artifact_ref(item)
+                for item in sorted(applicable, key=lambda item: item["id"])
+                if item["group"] in {"interaction", "handoff"}
+            ],
+        }
+        orders.append({**order, "work_order_sha256": sha_json(order)})
+    plan = {
+        "schema_version": "uios.implementation-plan/v0.5.1",
+        "run_id": run_id,
+        "design_run_id": contract["design_run_id"],
+        "bindings": {
+            **{
+                key: active[key]
+                for key in (
+                    "direction_lock_sha256",
+                    "style_fit_sha256",
+                    "design_package_sha256",
+                    "design_review_sha256",
+                )
+            },
+            "fidelity_contract_sha256": sha_bytes(raw),
+            "design_asset_root_sha256": sha_json(protected_files),
+        },
+        "protected_files": protected_files,
+        "implementation_freedom": lock["implementation_freedom"],
+        "work_orders": orders,
+        "release_eligible": False,
+    }
+    return plan, raw
+
+
+def ensure_implementation_plan(
+    repo: Path, run_id: str, *, check_only: bool = False
+) -> tuple[dict[str, Any], str]:
+    plan, raw = build_implementation_plan(repo, run_id)
+    run = run_path(repo, run_id)
+    ensure_no_symlink_path(repo, run)
+    path = run / "implementation-plan.json"
+    snapshot = run / "contract.json"
+    if snapshot.exists():
+        if (
+            assert_regular(
+                snapshot, label="contract snapshot", anchor=repo
+            ).read_bytes()
+            != raw
+        ):
+            raise FidelityError(
+                "contract snapshot is stale; preserve the old run and create a new run id"
+            )
+    elif check_only or path.exists():
+        raise FidelityError(
+            "implementation contract snapshot is missing; prepare a new implementation plan"
+        )
+    if path.exists():
+        actual = read_json(path, label="implementation plan", anchor=repo)
+        if actual != plan:
+            raise FidelityError(
+                "implementation plan/design roots have drifted; do not rewrite the baseline; create a reviewed design round trip and a new run"
+            )
+    elif check_only or (run / "candidate.json").exists() or (run / "captures").exists():
+        raise FidelityError(
+            "implementation plan is missing; legacy candidates cannot be retrofitted, create a new run id"
+        )
+    else:
+        if not snapshot.exists():
+            write_once(snapshot, raw, anchor=repo)
+        write_once(path, canonical_bytes(plan), anchor=repo)
+    return plan, sha_file(path)
+
+
+def cmd_implementation_plan(args: argparse.Namespace) -> int:
+    repo = repo_path(args.repo)
+    plan, digest = ensure_implementation_plan(repo, args.run, check_only=args.check)
+    result = {
+        "valid": True,
+        "implementation_plan_sha256": digest,
+        "path": str(run_path(repo, args.run) / "implementation-plan.json"),
+        "repository": str(repo),
+        "plan": plan,
+        "release_eligible": False,
+        "note": "Coding instructions only; not runtime comparison, independent review, or delivery acceptance.",
+    }
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"Approved-design implementation plan: {result['path']}\nSHA-256: {digest}"
+        )
+        for order in plan["work_orders"]:
+            print(
+                f"- {order['cell_id']}\n  reference: {repo / order['reference']['path']}\n  lanes: {', '.join(order['required_lanes'])}"
+            )
+        print(result["note"])
+    return 0
+
+
 def validate_candidate(
     candidate: dict[str, Any], run_id: str, contract_sha: str, contract: dict[str, Any]
 ) -> list[str]:
@@ -1131,10 +1340,19 @@ def validate_candidate(
         "registered_at",
         "source",
         "targets",
+        "implementation_plan_sha256",
+        "design_asset_root_sha256",
     }
     exact_keys(candidate, required, set(), "implementation candidate", errors)
-    if candidate.get("schema_version") != "uios.implementation-candidate/v0.5":
-        errors.append("implementation candidate schema_version is invalid")
+    if candidate.get("schema_version") != "uios.implementation-candidate/v0.5.1":
+        errors.append(
+            "implementation candidate requires v0.5.1 plan binding; preserve legacy evidence and register in a new run"
+        )
+    for key in ("implementation_plan_sha256", "design_asset_root_sha256"):
+        if not isinstance(candidate.get(key), str) or not HASH_RE.fullmatch(
+            candidate[key]
+        ):
+            errors.append(f"implementation candidate {key} is missing or invalid")
     if (
         candidate.get("run_id") != run_id
         or candidate.get("contract_sha256") != contract_sha
@@ -1254,6 +1472,17 @@ def load_candidate(
     path = run_path(repo, run_id) / "candidate.json"
     candidate = read_json(path, label="implementation candidate", anchor=repo)
     errors = validate_candidate(candidate, run_id, contract_sha, contract)
+    try:
+        plan, plan_sha = ensure_implementation_plan(repo, run_id, check_only=True)
+        if candidate.get("implementation_plan_sha256") != plan_sha:
+            errors.append("implementation candidate plan root is stale")
+        if (
+            candidate.get("design_asset_root_sha256")
+            != plan["bindings"]["design_asset_root_sha256"]
+        ):
+            errors.append("implementation candidate design asset root is stale")
+    except FidelityError as exc:
+        errors.append(str(exc))
     principal = candidate.get("implementer_principal")
     if isinstance(principal, dict) and not errors:
         try:
@@ -1958,6 +2187,8 @@ def compare_png(
         "observed_size": [obs_width, obs_height],
         "mode": policy.get("mode"),
         "environment_sha256": sha_json(environment),
+        "reference_sha256": sha_bytes(reference),
+        "observed_sha256": sha_bytes(observed),
     }
     if (ref_width, ref_height) != (obs_width, obs_height):
         details["reason"] = "dimension_mismatch"
@@ -1985,6 +2216,7 @@ def compare_png(
     differing = 0
     max_delta = 0
     compared = 0
+    changed_bounds: list[int] | None = None
     for index, (ref, obs) in enumerate(zip(ref_pixels, obs_pixels)):
         x, y = index % ref_width, index // ref_width
         if masked(x, y, ref_width, ref_height, masks):
@@ -1994,12 +2226,22 @@ def compare_png(
         max_delta = max(max_delta, delta)
         if delta > 0:
             differing += 1
+            if changed_bounds is None:
+                changed_bounds = [x, y, x, y]
+            else:
+                changed_bounds = [
+                    min(changed_bounds[0], x),
+                    min(changed_bounds[1], y),
+                    max(changed_bounds[2], x),
+                    max(changed_bounds[3], y),
+                ]
     details.update(
         {
             "compared_pixels": compared,
             "different_pixels": differing,
             "max_channel_delta_observed": max_delta,
             "masked_pixels": ref_width * ref_height - compared,
+            "changed_bounds_inclusive_px": changed_bounds,
         }
     )
     changed_ratio = differing / compared if compared else 0.0
@@ -2034,6 +2276,74 @@ def observed_value(value: Any) -> Any:
     if isinstance(value, dict) and set(value) == {"observed"}:
         return value["observed"]
     return value
+
+
+def value_differences(
+    expected: Any, observed: Any, *, limit: int = 64
+) -> dict[str, Any]:
+    """Bounded JSON Pointer diagnostics, not a second comparator or a waiver."""
+    differences: list[dict[str, Any]] = []
+    truncated = False
+
+    def walk(
+        left: Any,
+        right: Any,
+        pointer: str,
+        left_present: bool = True,
+        right_present: bool = True,
+    ) -> None:
+        nonlocal truncated
+        if (
+            left_present
+            and right_present
+            and canonical_bytes(left) == canonical_bytes(right)
+        ):
+            return
+        if len(differences) >= limit:
+            truncated = True
+            return
+        if (
+            left_present
+            and right_present
+            and isinstance(left, dict)
+            and isinstance(right, dict)
+        ):
+            for key in sorted(set(left) | set(right)):
+                token = key.replace("~", "~0").replace("/", "~1")
+                walk(
+                    left.get(key),
+                    right.get(key),
+                    f"{pointer}/{token}",
+                    key in left,
+                    key in right,
+                )
+        elif (
+            left_present
+            and right_present
+            and isinstance(left, list)
+            and isinstance(right, list)
+        ):
+            for index in range(max(len(left), len(right))):
+                walk(
+                    left[index] if index < len(left) else None,
+                    right[index] if index < len(right) else None,
+                    f"{pointer}/{index}",
+                    index < len(left),
+                    index < len(right),
+                )
+        else:
+            differences.append(
+                {
+                    "pointer": pointer,
+                    "expected_present": left_present,
+                    "observed_present": right_present,
+                    "expected": left,
+                    "observed": right,
+                }
+            )
+
+    walk(expected, observed, "")
+    return {"differences": differences, "differences_truncated": truncated}
 
 
 def lane_result(passed: bool, status: str, details: Any) -> dict[str, Any]:
@@ -2170,6 +2480,7 @@ def exact_lane(
             "expected_sha256": sha_bytes(expected_bytes),
             "observed_sha256": sha_bytes(actual_bytes),
             "policy_id": policy["id"],
+            **(value_differences(expected, actual) if not passed else {}),
         },
     )
 
@@ -2190,13 +2501,16 @@ def cmd_init(args: argparse.Namespace) -> int:
                 "fidelity run already exists with a different contract snapshot"
             )
     else:
-        write_bytes(contract_path, raw, anchor=repo)
+        write_once(contract_path, raw, anchor=repo)
+    plan, plan_sha = ensure_implementation_plan(repo, args.run_id)
     result = {
         "run_id": args.run_id,
         "design_run_id": contract["design_run_id"],
         "contract_sha256": sha_file(contract_path),
         "source_artifact_sha256": artifact["sha256"],
         "path": str(contract_path),
+        "implementation_plan_sha256": plan_sha,
+        "design_asset_root_sha256": plan["bindings"]["design_asset_root_sha256"],
     }
     print(json.dumps(result, indent=2))
     return 0
@@ -2246,6 +2560,12 @@ def cmd_register_candidate(args: argparse.Namespace) -> int:
     run, contract, contract_sha, _artifacts, _design_run = load_contract_snapshot(
         repo, args.run
     )
+    ensure_no_symlink_path(repo, run / "candidate.json")
+    if (run / "candidate.json").exists():
+        raise FidelityError(
+            "implementation candidate is immutable; preserve captures and receipts, use a new run id for each revised build"
+        )
+    plan, plan_sha = ensure_implementation_plan(repo, args.run, check_only=True)
     builds, app_ids, adapters = (
         mapping(args.build, "--build"),
         mapping(args.app_id, "--app-id"),
@@ -2306,7 +2626,7 @@ def cmd_register_candidate(args: argparse.Namespace) -> int:
     principal["receipt_sha256"] = receipt_sha
     principal["receipt_path"] = relative_to_fidelity(repo, receipt_path)
     candidate = {
-        "schema_version": "uios.implementation-candidate/v0.5",
+        "schema_version": "uios.implementation-candidate/v0.5.1",
         "run_id": args.run,
         "contract_sha256": contract_sha,
         "implementer": args.implementer,
@@ -2314,6 +2634,8 @@ def cmd_register_candidate(args: argparse.Namespace) -> int:
         "implementer_principal": principal,
         "source": source,
         "targets": targets,
+        "implementation_plan_sha256": plan_sha,
+        "design_asset_root_sha256": plan["bindings"]["design_asset_root_sha256"],
     }
     errors = validate_candidate(candidate, args.run, contract_sha, contract)
     if errors:
@@ -2321,12 +2643,16 @@ def cmd_register_candidate(args: argparse.Namespace) -> int:
             "generated implementation candidate is invalid:\n- " + "\n- ".join(errors)
         )
     path = run / "candidate.json"
-    write_json(path, candidate, anchor=repo)
+    write_once(path, pretty_bytes(candidate), anchor=repo)
     print(
         json.dumps(
             {
                 "path": str(path),
                 "candidate_sha256": sha_file(path),
+                "implementation_plan_sha256": plan_sha,
+                "design_asset_root_sha256": plan["bindings"][
+                    "design_asset_root_sha256"
+                ],
                 "source": source,
                 "targets": targets,
             },
@@ -2968,6 +3294,7 @@ def compute_verification(repo: Path, run_id: str) -> tuple[dict[str, Any], str]:
             "release_authoritative": False,
             "machine_parity_passed": False,
             "unapproved_deviations": [],
+            "comparison_deviations_evaluated": False,
             "errors": [str(exc)],
         }
         run = run_path(repo, run_id)
@@ -3393,6 +3720,25 @@ def compute_verification(repo: Path, run_id: str) -> tuple[dict[str, Any], str]:
         and len(cell_results) == len(expected_ids)
         and all(item["pass"] for item in cell_results)
     )
+    # These are measured departures in comparator inputs, not invented waivers.
+    # An empty list with incomplete observations must never mean "no drift".
+    unapproved_deviations = [
+        f"{cell['id']}:{lane}"
+        for cell in cell_results
+        for lane, result in cell["lanes"].items()
+        if result["status"] == "fail"
+    ]
+    comparison_deviations_evaluated = bool(
+        not errors
+        and not missing
+        and not unexpected
+        and len(cell_results) == len(expected_ids)
+        and all(
+            result["status"] in {"pass", "fail"}
+            for cell in cell_results
+            for result in cell["lanes"].values()
+        )
+    )
     release_authoritative = False
     errors.append(
         "release-authoritative OS capture broker receipt is unavailable; adapter-selected screenshots are provisional"
@@ -3412,7 +3758,8 @@ def compute_verification(repo: Path, run_id: str) -> tuple[dict[str, Any], str]:
         "comparison_passed": comparison_passed,
         "release_authoritative": release_authoritative,
         "machine_parity_passed": machine_passed,
-        "unapproved_deviations": [],
+        "unapproved_deviations": unapproved_deviations,
+        "comparison_deviations_evaluated": comparison_deviations_evaluated,
         "errors": sorted(set(errors)),
     }
     evidence_path = run / "evidence.json"
@@ -3425,6 +3772,20 @@ def verification_output(evidence: dict[str, Any], evidence_sha: str) -> dict[str
         "valid": bool(evidence.get("machine_parity_passed")),
         **evidence,
         "evidence_sha256": evidence_sha,
+        "failed_cells": [
+            {
+                "cell_id": cell["id"],
+                "target": cell["target"],
+                "surface": cell["surface"],
+                "state": cell["state"],
+                "lane": lane,
+                "status": result["status"],
+                "details": result["details"],
+            }
+            for cell in evidence.get("cells", [])
+            for lane, result in cell.get("lanes", {}).items()
+            if not result["pass"]
+        ],
     }
 
 
@@ -3446,6 +3807,34 @@ def cmd_verify(args: argparse.Namespace) -> int:
                     print(
                         f"- {cell['id']}:{lane}: {lane_value['status']} {lane_value['details']}"
                     )
+    return 0 if result["valid"] else 1
+
+
+def cmd_drift_report(args: argparse.Namespace) -> int:
+    repo = repo_path(args.repo)
+    evidence, evidence_sha = compute_verification(repo, args.run)
+    spec = importlib.util.spec_from_file_location(
+        "uios_fidelity_report", PLUGIN_ROOT / "scripts/fidelity_report.py"
+    )
+    if spec is None or spec.loader is None:
+        raise FidelityError("fidelity diagnostic renderer is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    result = module.render_report(
+        types.SimpleNamespace(**globals()), repo, args.run, evidence, evidence_sha
+    )
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"UIOS design/runtime diagnostics (NOT delivery): {result['report_path']}"
+        )
+        for item in result["failed_cells"]:
+            print(
+                f"- {item['cell_id']}:{item['lane']}: {item['status']} {item['details']}"
+            )
+        for error in result["errors"]:
+            print(f"- {error}")
     return 0 if result["valid"] else 1
 
 
@@ -4170,6 +4559,20 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--run-id", required=True)
     init.set_defaults(func=cmd_init)
 
+    plan_parser = sub.add_parser(
+        "implementation-plan",
+        help="derive or check immutable per-cell work orders from the approved design",
+    )
+    plan_parser.add_argument("repo")
+    plan_parser.add_argument("--run", required=True)
+    plan_parser.add_argument(
+        "--check",
+        action="store_true",
+        help="check the existing plan without creating or updating it",
+    )
+    plan_parser.add_argument("--json", action="store_true")
+    plan_parser.set_defaults(func=cmd_implementation_plan)
+
     verify_contract_parser = sub.add_parser(
         "verify-contract",
         help="validate the active design fidelity contract without creating a run",
@@ -4213,6 +4616,15 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--run", required=True)
     verify.add_argument("--json", action="store_true")
     verify.set_defaults(func=cmd_verify)
+
+    drift = sub.add_parser(
+        "drift-report",
+        help="recompute evidence and export approved/captured/difference image pairs; never approve release",
+    )
+    drift.add_argument("repo")
+    drift.add_argument("--run", required=True)
+    drift.add_argument("--json", action="store_true")
+    drift.set_defaults(func=cmd_drift_report)
 
     review = sub.add_parser(
         "review-receipt",

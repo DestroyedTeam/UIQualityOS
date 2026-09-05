@@ -1025,6 +1025,384 @@ class FidelityCLITest(unittest.TestCase):
         lock.unlink()
         self.cli("verify-contract", str(self.repo), "--json", ok=False)
 
+    def plan(self, *, check: bool = False, ok: bool = True) -> dict[str, object]:
+        flags = ["--check"] if check else []
+        return json.loads(
+            self.cli(
+                "implementation-plan",
+                str(self.repo),
+                "--run",
+                self.run_id,
+                *flags,
+                "--json",
+                ok=ok,
+            ).stdout
+        )
+
+    def register_missing_receipt(self) -> subprocess.CompletedProcess[str]:
+        return self.cli(
+            "register-candidate",
+            str(self.repo),
+            "--run",
+            self.run_id,
+            "--implementer",
+            "implementation-agent:builder",
+            "--implementer-attestation",
+            str(self.tmp / "missing-receipt.json"),
+            "--build",
+            f"macos={self.build}",
+            "--app-id",
+            "macos=org.example.converter",
+            "--adapter",
+            "macos=native-test-broker",
+            ok=False,
+        )
+
+    def test_implementation_plan_projects_exact_reference_and_all_lanes(self) -> None:
+        output = self.plan()
+        plan = output["plan"]
+        order = plan["work_orders"][0]
+        self.assertEqual(order["cell_id"], "macos.main.ready.desktop")
+        self.assertEqual(order["reference"]["sha256"], self.reference_ref["sha256"])
+        self.assertEqual(
+            (self.repo / order["reference"]["path"]).read_bytes(),
+            self.reference.read_bytes(),
+        )
+        self.assertEqual(order["environment"], self.contract["environments"][0])
+        self.assertEqual(order["components"], self.contract["components"])
+        self.assertEqual(order["reference"]["targets"], ["macos"])
+        self.assertEqual(order["reference"]["states"], ["ready"])
+        self.assertIn("flows", order["supporting_artifacts"][0])
+        self.assertEqual(order["assertions"], self.contract["cells"][0]["assertions"])
+        self.assertEqual(set(order["required_lanes"]), {"visual", *self.expected_lanes})
+        self.assertFalse(output["release_eligible"])
+        before = Path(output["path"]).read_bytes()
+        self.assertEqual(
+            self.plan(check=True)["implementation_plan_sha256"], sha_bytes(before)
+        )
+        self.assertEqual(Path(output["path"]).read_bytes(), before)
+        self.assertFalse((Path(output["path"]).parent / "candidate.json").exists())
+        try:
+            import jsonschema
+        except ImportError:
+            return  # exact projection checks above run without third-party packages
+        jsonschema.Draft202012Validator(
+            json.loads((PLUGIN / "schemas/implementation-plan.schema.json").read_text())
+        ).validate(plan)
+
+    def test_coding_plan_does_not_create_or_bypass_runtime_authority(self) -> None:
+        self.trust_root_path.unlink()
+        self.assertTrue(self.plan()["valid"])
+        result = self.cli("init", str(self.repo), "--run-id", self.run_id, ok=False)
+        self.assertIn("trust root", result.stderr.lower())
+        self.assertFalse((self.repo / ".ui-os/fidelity/active.json").exists())
+
+    def test_missing_tampered_or_partial_plan_blocks_registration(self) -> None:
+        self.cli("init", str(self.repo), "--run-id", self.run_id)
+        path = (
+            self.repo
+            / ".ui-os/fidelity/runs"
+            / self.run_id
+            / "implementation-plan.json"
+        )
+        original = path.read_bytes()
+        for mutation in (
+            "missing",
+            "removed-cell",
+            "duplicate-cell",
+            "wrong-reference",
+            "extra-field",
+        ):
+            with self.subTest(mutation=mutation):
+                value = json.loads(original)
+                if mutation == "missing":
+                    path.unlink()
+                else:
+                    if mutation == "removed-cell":
+                        value["work_orders"] = []
+                    elif mutation == "duplicate-cell":
+                        value["work_orders"] *= 2
+                    elif mutation == "wrong-reference":
+                        value["work_orders"][0]["reference"]["sha256"] = "0" * 64
+                    else:
+                        value["pass"] = True
+                    path.write_bytes(canonical(value))
+                result = self.register_missing_receipt()
+                self.assertIn("implementation plan", result.stderr)
+                self.assertFalse((path.parent / "candidate.json").exists())
+                path.write_bytes(original)
+
+    def test_all_protected_design_bytes_are_checked_without_rewriting(self) -> None:
+        output = self.plan()
+        for ref in output["plan"]["protected_files"]:
+            with self.subTest(path=ref["path"]):
+                path = self.repo / ref["path"]
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                self.assertFalse(self.plan(check=True, ok=False)["valid"])
+                self.assertEqual(path.read_bytes(), original + b"\n")
+                path.write_bytes(original)
+
+    def test_candidate_is_plan_bound_and_cannot_be_replaced(self) -> None:
+        candidate = self.bootstrap()
+        plan = self.plan(check=True)
+        self.assertEqual(
+            candidate["implementation_plan_sha256"], plan["implementation_plan_sha256"]
+        )
+        self.assertEqual(
+            candidate["design_asset_root_sha256"],
+            plan["plan"]["bindings"]["design_asset_root_sha256"],
+        )
+        path = self.repo / ".ui-os/fidelity/runs" / self.run_id / "candidate.json"
+        before = path.read_bytes()
+        result = self.register_missing_receipt()
+        self.assertIn("immutable", result.stderr)
+        self.assertEqual(path.read_bytes(), before)
+        candidate["implementation_plan_sha256"] = "0" * 64
+        path.write_bytes(canonical(candidate))
+        result = self.cli(
+            "verify", str(self.repo), "--run", self.run_id, "--json", ok=False
+        )
+        self.assertIn("candidate plan root is stale", result.stdout)
+
+    def test_reapproved_same_contract_invalidates_old_implementation_plan(self) -> None:
+        self.bootstrap()
+        before = self.plan(check=True)["implementation_plan_sha256"]
+        # Test-only new freeze. Valid design, same fidelity bytes, different approval root.
+        (self.design_run / "direction-lock.json").unlink()
+        self._design("freeze", str(self.repo), "--run", self.design_run_id)
+        self._design(
+            "activate", str(self.repo), "--run", self.design_run_id, "--replace"
+        )
+        self.cli("verify-contract", str(self.repo), "--json")
+        result = self.plan(check=True, ok=False)
+        self.assertIn("drifted", " ".join(result["errors"]))
+        path = (
+            self.repo
+            / ".ui-os/fidelity/runs"
+            / self.run_id
+            / "implementation-plan.json"
+        )
+        self.assertEqual(sha_file(path), before)
+        self.cli("verify", str(self.repo), "--run", self.run_id, "--json", ok=False)
+
+    def test_legacy_candidate_plan_is_not_silently_backfilled(self) -> None:
+        candidate = self.bootstrap()
+        run = self.repo / ".ui-os/fidelity/runs" / self.run_id
+        candidate["schema_version"] = "uios.implementation-candidate/v0.5"
+        candidate.pop("implementation_plan_sha256")
+        candidate.pop("design_asset_root_sha256")
+        (run / "candidate.json").write_bytes(canonical(candidate))
+        (run / "implementation-plan.json").unlink()
+        self.assertIn("legacy", " ".join(self.plan(ok=False)["errors"]))
+        self.assertFalse((run / "implementation-plan.json").exists())
+        self.cli("verify", str(self.repo), "--run", self.run_id, "--json", ok=False)
+
+    @unittest.skipUnless(
+        sys.platform == "darwin", "kernel process binding is macOS-only"
+    )
+    def test_drift_report_contains_precise_deltas_and_raw_pairs_never_release(
+        self,
+    ) -> None:
+        candidate = self.bootstrap()
+        self.runtime_screenshot.write_bytes(
+            png(2, 2, [(20, 30, 40, 255)] * 3 + [(255, 0, 0, 255)])
+        )
+        lanes = json.loads(json.dumps(self.expected_lanes))
+        lanes["tokens"][0]["value"] = "#ffffff"
+        self.capture_and_verify(candidate, lanes=lanes)
+        design_bytes = {
+            str(path): path.read_bytes()
+            for path in self.design_run.rglob("*")
+            if path.is_file()
+        }
+        output = json.loads(
+            self.cli(
+                "drift-report", str(self.repo), "--run", self.run_id, "--json", ok=False
+            ).stdout
+        )
+        self.assertFalse(output["release_eligible"])
+        self.assertFalse(output["comparison_passed"])
+        self.assertFalse(output["release_authoritative"])
+        self.assertTrue(output["comparison_deviations_evaluated"])
+        self.assertEqual(
+            set(output["unapproved_deviations"]),
+            {"macos.main.ready.desktop:visual", "macos.main.ready.desktop:tokens"},
+        )
+        by_lane = {item["lane"]: item for item in output["failed_cells"]}
+        self.assertEqual(
+            by_lane["visual"]["details"]["changed_bounds_inclusive_px"], [1, 1, 1, 1]
+        )
+        self.assertEqual(
+            by_lane["tokens"]["details"]["differences"][0]["pointer"], "/0/value"
+        )
+        pair = output["pairs"][0]
+        self.assertTrue(Path(pair["difference"]["diagnostic_path"]).is_file())
+        self.assertEqual(
+            Path(pair["reference"]["diagnostic_path"]).read_bytes(),
+            self.reference.read_bytes(),
+        )
+        self.assertEqual(
+            Path(pair["observed"]["diagnostic_path"]).read_bytes(),
+            self.runtime_screenshot.read_bytes(),
+        )
+        page = Path(output["report_path"]).read_text()
+        self.assertIn("NOT delivery acceptance", page)
+        self.assertEqual(sha_file(Path(output["report_path"])), output["report_sha256"])
+        self.assertFalse((self.repo / ".ui-os/fidelity/active.json").exists())
+        self.assertEqual(
+            design_bytes,
+            {
+                str(path): path.read_bytes()
+                for path in self.design_run.rglob("*")
+                if path.is_file()
+            },
+        )
+        env = {**os.environ, "UIOS_DATA_HOME": str(self.data), "UIOS_TEST_MODE": "1"}
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(PLUGIN / "scripts/ui_os.py"),
+                "fidelity-check",
+                str(self.repo),
+                "--run",
+                self.run_id,
+                "--json",
+            ],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(
+            json.loads(result.stdout)["failed_cells"], output["failed_cells"]
+        )
+
+    def test_plan_and_report_missing_capture_do_not_imply_progress(self) -> None:
+        self.bootstrap()
+        output = json.loads(
+            self.cli(
+                "drift-report", str(self.repo), "--run", self.run_id, "--json", ok=False
+            ).stdout
+        )
+        self.assertFalse(output["comparison_passed"])
+        self.assertFalse(output["release_eligible"])
+        self.assertEqual(len(output["failed_cells"]), 10)
+        self.assertFalse(output["comparison_deviations_evaluated"])
+        self.assertIsNone(output["pairs"][0]["observed"])
+
+    def test_cross_platform_multistate_work_orders_cannot_be_narrowed(self) -> None:
+        project_path = self.repo / ".ui-os/project.json"
+        project = json.loads(project_path.read_text())
+        project["targets"] = ["macos", "windows"]
+        project["design"]["active"] = None
+        project_path.write_bytes(canonical(project))
+        self.design_run_id = "cross-platform-design"
+        self._design(
+            "init",
+            str(self.repo),
+            "--run-id",
+            self.design_run_id,
+            "--mode",
+            "mechanical",
+        )
+        self.design_run = self.repo / ".ui-os/design/runs" / self.design_run_id
+        package = json.loads((self.design_run / "package.json").read_text())
+        context = json.loads((self.design_run / "context.json").read_text())
+        contract = json.loads(json.dumps(self.contract))
+        base_cell = contract["cells"][0]
+        base_env = contract["environments"][0]
+        base_component = contract["components"][0]
+        contract.update(
+            design_run_id=self.design_run_id, cells=[], components=[], environments=[]
+        )
+        package["artifacts"] = []
+        package["coverage"] = {
+            "key_flows": [],
+            "prototype_flows": [],
+            "target_state_matrix": [],
+        }
+        for number, target in enumerate(project["targets"]):
+            environment = {**base_env, "id": f"desktop-{target}", "target": target}
+            contract["environments"].append(environment)
+            contract["components"].append(
+                {
+                    **base_component,
+                    "target": target,
+                    "expected_code_symbol": f"{target}.Main.PrimaryAction",
+                }
+            )
+            package["coverage"]["target_state_matrix"].append(
+                {"target": target, "surface": "main", "states": ["ready", "loading"]}
+            )
+            for index, state in enumerate(("ready", "loading")):
+                ref = self._design_cas(
+                    png(2, 2, [(20 + number, 30 + index, 40, 255)] * 4)
+                )
+                artifact = self._artifact(
+                    f"reference-{target}-{state}", "rendered_preview", ref, "image/png"
+                )
+                artifact.update(targets=[target], states=[state])
+                package["artifacts"].append(artifact)
+                cell = json.loads(json.dumps(base_cell))
+                cell.update(
+                    target=target,
+                    state=state,
+                    environment_id=environment["id"],
+                    reference_artifact_id=artifact["id"],
+                )
+                cell["assertions"]["assets"][0].update(
+                    asset_id=artifact["id"], sha256=ref["sha256"]
+                )
+                contract["cells"].append(cell)
+        contract["release_policy"].update(
+            context_sha256=sha_bytes(canonical(context)),
+            design_artifacts_sha256=design_artifacts_sha(package["artifacts"]),
+        )
+        artifact = self._artifact(
+            "fidelity-contract",
+            "fidelity_contract",
+            self._design_cas(canonical(contract)),
+            "application/json",
+        )
+        artifact["targets"] = project["targets"]
+        package["artifacts"].append(artifact)
+        (self.design_run / "package.json").write_bytes(canonical(package))
+        self._design("sync", str(self.repo), "--run", self.design_run_id)
+        self._design("freeze", str(self.repo), "--run", self.design_run_id)
+        self._design(
+            "activate", str(self.repo), "--run", self.design_run_id, "--replace"
+        )
+        output = self.plan()
+        orders = output["plan"]["work_orders"]
+        self.assertEqual(len(orders), 4)
+        self.assertEqual(
+            {(item["target"], item["state"]) for item in orders},
+            {
+                (target, state)
+                for target in project["targets"]
+                for state in ("ready", "loading")
+            },
+        )
+        self.assertEqual(len({item["reference"]["sha256"] for item in orders}), 4)
+        self.assertIn(
+            "target sets must each equal", self.register_missing_receipt().stderr
+        )
+        output["plan"]["work_orders"] = [
+            item for item in orders if item["target"] == "macos"
+        ]
+        Path(output["path"]).write_bytes(canonical(output["plan"]))
+        self.assertFalse(self.plan(check=True, ok=False)["valid"])
+
+    def test_value_diagnostics_bound_output_and_escape_json_pointers(self) -> None:
+        spec = importlib.util.spec_from_file_location("fidelity_delta_module", CLI)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        result = module.value_differences({"a/b~c": [1, None]}, {"a/b~c": [2]}, limit=1)
+        self.assertEqual(result["differences"][0]["pointer"], "/a~1b~0c/0")
+        self.assertTrue(result["differences_truncated"])
+        self.assertEqual(len(result["differences"]), 1)
+
     def test_contract_pinned_trust_root_and_cell_scoped_components(self) -> None:
         spec = importlib.util.spec_from_file_location("fidelity_cell_scope_module", CLI)
         assert spec and spec.loader

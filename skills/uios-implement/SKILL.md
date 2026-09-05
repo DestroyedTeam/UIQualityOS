@@ -9,6 +9,14 @@ Read `../../references/kernel.md`, `../../references/workflow.md`, `../../refere
 
 For Micro/Standard/Deep, stop unless the project binds an active DirectionLock, Style Fit, DesignPackage, passing design-review receipt, and executable fidelity contract. Run the design-review and UIOS validation immediately before editing; never implement against stale hashes. Mechanical work may reuse the existing frozen contract.
 
+## Bind before coding
+
+Run `python3 ../../scripts/fidelity.py implementation-plan <repo> --run <new-run-id> --json` before implementation. It derives immutable work orders from the actual approved package, not from an implementer's checklist. Read the emitted `implementation-plan.json` and **open the actual approved reference images and interaction prototype**; metadata, filenames and a textual summary do not substitute for seeing the design.
+
+Follow `../../references/implementation-loop.md`. Every work order fixes the exact target/surface/state/environment, reference bytes, component/design/code map, policy, assertions and supporting handoff artifacts. Implement these values rather than translating the design into a merely similar aesthetic. Reuse the approved assets/fonts/icons; do not redraw or substitute them, pick approximate spacing/colors, remove content or simplify interactions without a new approved design.
+
+Use `implementation-plan <repo> --run <run-id> --check --json` before each implementation batch and before candidate registration. Any changed lock, review, package, reference or handoff root stops the batch. The plan is coding input only: its existence does not prove that the agent read it or that the UI conforms.
+
 ## Implement
 
 - Preserve shared flow, action, state, safety, content, and telemetry semantics.
@@ -17,9 +25,11 @@ For Micro/Standard/Deep, stop unless the project binds an active DirectionLock, 
 - Implement required initial, loading, empty, partial, blocked, error, success, destructive, and recovery states.
 - Prefer local recovery and progressive disclosure over global banners and repeated explanations.
 - Add stable semantic/accessibility IDs and deterministic synthetic fixtures needed by the evidence matrix.
-- Trace every required semantic surface/state/target to the exact fidelity cell, approved frame, interaction, handoff entry, component/design/code mapping, and environment.
-- Build every target, then register one immutable implementation candidate binding source revision/tree, dirty state, exact build hashes, app IDs, adapters, and implementer. Do not call a frozen handoff an implementation candidate.
+- Work through every generated cell work order. Establish and compare one representative end-to-end slice before spreading a component/layout pattern across the app; do not defer all visual checks until the end. A slice passing does not waive the rest of the matrix.
+- Trace every required semantic surface/state/target to the exact fidelity cell, approved frame, interaction, handoff entry, component/design/code mapping, and environment. Keep the same product semantics across platforms; use each platform's approved frame rather than inventing independent designs.
+- Build every required target, then register one immutable implementation candidate binding the plan/design asset roots, source revision/tree, dirty state, exact build hashes, app IDs, adapters, and implementer. Candidate replacement is rejected; after any code/build change, retain the old evidence and use a new run ID. Do not call a frozen handoff an implementation candidate.
 - Launch deterministic fixtures and emit capture bundles for every cell; capture does not decide pass. The fidelity engine must compute screenshots, semantic trees, geometry, tokens/content/assets, interactions, focus, motion, and accessibility against the approved references.
+- Run `python3 ../../scripts/ui_os.py fidelity-check <repo> --run <run-id> --json`. Open the generated HTML comparison report and inspect approved/captured/difference pairs plus exact lane/JSON Pointer deltas. Fix implementation, register a new candidate and recompute until every required cell/lane passes or an exact blocker is reported. The diagnostic command intentionally exits nonzero while authority is absent, even if comparison passes; do not retry endlessly against that unchanged infrastructure blocker.
 - For any deliberate departure, stop. Record it as a proposal, update editable design, obtain user selection and independent design review, freeze a new package/fidelity contract, and register a new candidate. Never silently make implementation drift the baseline.
 
 ## Integrity boundary

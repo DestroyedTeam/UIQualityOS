@@ -12,12 +12,16 @@
     "implementer_principal",
     "registered_at",
     "source",
-    "targets"
+    "targets",
+    "implementation_plan_sha256",
+    "design_asset_root_sha256"
   ],
   "properties": {
     "schema_version": {
-      "const": "uios.implementation-candidate/v0.5"
+      "const": "uios.implementation-candidate/v0.5.1"
     },
+    "implementation_plan_sha256": {"$ref": "#/$defs/hash"},
+    "design_asset_root_sha256": {"$ref": "#/$defs/hash"},
     "run_id": {
       "$ref": "#/$defs/id"
     },

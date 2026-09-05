@@ -31,7 +31,14 @@ Every Standard/Deep cell is release-blocking and requires all ten lanes unless a
 
 ## Implementation candidate
 
-The implementer registers an immutable candidate before capture. It binds the active design/fidelity hashes to:
+First derive immutable per-cell work orders with `implementation-plan`; read
+`implementation-loop.md` for the pre-coding checks, exact asset reuse, repair
+cycle and diagnostic report. The plan binds the complete approved design-file
+root, not just a summary or an implementer-authored checklist.
+
+The implementer registers an immutable candidate before capture. New candidate
+records use `uios.implementation-candidate/v0.5.1` and bind the plan hash and
+complete design asset root along with the active design/fidelity hashes to:
 
 - source revision and clean/dirty state;
 - source-tree digest;
@@ -41,6 +48,12 @@ The implementer registers an immutable candidate before capture. It binds the ac
 - a root-attested implementer identity.
 
 The implementing agent cannot change the design, comparison policy, reference, verifier, or baseline. A deliberate design departure stops implementation: create a proposed deviation, round-trip it into editable design, obtain user selection and independent design review, freeze a new package/contract, then register a new candidate. A deviation log is an audit trail, not permission to ignore the current contract.
+
+Registration refuses to replace an existing candidate. Changed source/build
+bytes require a new run ID and fresh captures/review. Registration, capture
+and verification recompute the plan projection and protected design-file root;
+even a newly issued design lock/review with unchanged fidelity bytes invalidates
+an older plan. Historical planless candidates cannot be retrofitted silently.
 
 ## Runtime capture and comparison
 
@@ -119,13 +132,16 @@ Run the core from the plugin's `scripts/fidelity.py`; paths below are
 placeholders, not shell strings embedded in evidence:
 
 ```text
+implementation-plan <repo> --run <new-run> --json
+implementation-plan <repo> --run <new-run> --check --json
 verify-contract <repo> --json
-init <repo> --run-id <run>
+init <repo> --run-id <new-run>
 register-candidate <repo> --run <run> --implementer <subject> \
   --implementer-attestation <signed-principal.json> \
   --build <target=path> --app-id <target=id> --adapter <target=enrollment-id>
 capture <repo> --run <run> --bundle <cell-invocation.json>
 verify <repo> --run <run> --json
+drift-report <repo> --run <run> --json
 review-receipt <repo> --run <run> --reviewer <subject> --verdict pass \
   --attestation <externally-signed-review.json> --json
 human-receipt <repo> --run <run> --reviewer <subject> --note <note> \
@@ -143,6 +159,13 @@ provisional comparison report: `activate` and `release-check` must fail. Once
 that broker exists, run `scripts/ui_os.py release-check <repo> --require-human
 --json`; activation itself still leaves editable verdict fields
 pending/blocked.
+
+`ui_os.py fidelity-check <repo> --run <run> --json` exposes the same recomputed
+cell-level diagnostic report before a run is active. It includes approved /
+captured / difference image pairs and bounded JSON Pointer deltas rather than
+only mismatching hashes. It cannot activate a run, issue an approval or claim
+release; a diagnostic report and even a provisional comparison pass exit
+nonzero until machine authority exists.
 
 The machine-local threat boundary is explicit: hashes, immutable roots, fixed adapter commands, signatures, OS provenance, and role separation prevent accidental/self-reported conformance and product-local evidence forgery. No local tool can remain independent from an attacker who controls the OS, UIOS plugin bytes, approved public root, and all private signing devices; that case requires an external CI/device farm or remote attestation authority.
 

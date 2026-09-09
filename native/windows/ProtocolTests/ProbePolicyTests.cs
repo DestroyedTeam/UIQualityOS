@@ -27,6 +27,8 @@ internal static class ProbePolicyTests
         List<string> Reasons(string name = "Fixture", bool button = true, bool offscreen = false, int pid = 64, int? session = 1, TrayPolicy.Box? bounds = null) => TrayPolicy.BaseRejections("Fixture", name, button, offscreen, pid, session, 64, 1, bounds ?? hit, icon);
         Check(Reasons().Count == 0, "exact fixture identity rejected");
         Check(Reasons(name: "fixture").Contains("name_not_exact"), "case folded name accepted");
+        Check(Reasons(name: " Fixture").SequenceEqual(new[] { "name_not_exact" }), "leading U+0020 was trimmed");
+        Check(TrayPolicy.BaseRejections(" Fixture", " Fixture", true, false, 64, 1, 64, 1, hit, icon).Count == 0, "literal observed name cannot be bound exactly");
         Check(Reasons(button: false).Contains("control_type_not_button"), "Pane substituted for Button");
         Check(Reasons(offscreen: true).Contains("offscreen"), "offscreen identity accepted");
         Check(Reasons(pid: 65).Contains("uia_pid_not_actual_shell"), "same-name non-shell accepted");

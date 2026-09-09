@@ -1,4 +1,4 @@
-# Windows native evidence workbench (v0.10.1)
+# Windows native evidence workbench (v0.10.2)
 
 This is executable acquisition and comparison infrastructure, **not a formal
 all-lane release broker**. It fills previously missing Windows shell UIA, Compose
@@ -172,6 +172,50 @@ fake portable verification. Keep old error/timeout files intact. Use a new short
 Windows output directory when path length matters, without changing frozen or
 packaged input bytes.
 
+## v0.10.2: diagnostic lifecycle and literal native names
+
+A returned v0.10.1 trace established that the intended tray Button was reached,
+with the actual shell PID/session and exactly matching GetRect bounds. Its name
+had a leading `U+0020`; `name_not_exact` was the sole base-filter rejection.
+There is **no** trim, alias, fuzzy matching or automatic selector rewrite in this
+patch. A new raw request may bind the exact observed native string (including
+whitespace) while keeping frozen semantic IDs/runtime locators unchanged. That
+native label remains distinct from user-facing product copy or design approval.
+`diagnose` now displays codepoints for candidates rejected only by name.
+
+The real crash occurred after capture/diagnostic writing: opening
+`diagnostics.jsonl` through `File.ReadAllBytes` while its writer was still open
+caused a Windows sharing violation. Sharing compatibility is bidirectional;
+increasing only the writer's sharing flags is not a lifecycle fix. `Seal()` now
+flushes and **closes** the writer before hashing, for both success and failure,
+is idempotent, and rejects later journal writes. The production `ProbeRunner`
+preserves the original exception, records secondary reporting/closing failures
+separately, and uses create-new `error.json` (or `error-reporting-failed.json`
+when the primary report path is blocked) without overwriting evidence. If the
+filesystem cannot persist any report, the process still returns nonzero rather
+than an unhandled CLR exception.
+
+A late terminal-output error may occur after the journal was sealed. Therefore
+`diagnose` also checks request-bound terminal reports and the existence/binding
+of `observation.json`; `capture.ready` and PNGs alone do not mean the producer
+completed. Terminal failure/timeout overrides a ready diagnostic prefix.
+
+A cheap **filesystem-only** regression is available before opening any product:
+
+```text
+UIOSProbe.exe --self-test-io --output <new-short-fixture-directory>
+```
+
+This creates isolated fixture subdirectories and `self-test.json`: close-before-
+hash success, original capture error, failure after sealing, secondary context
+failure, blocked error-report path, preserved bytes/digest and no-overwrite. It
+uses the same production diagnostic writer/runner, no UI API, app launch, input,
+clipboard, registry, private key or permission changes. A successful fixture
+must exit 0 and keep `native_ui_tested=false` and all release flags false. It is
+not a producer campaign or substitute for the product's separate serial native
+capture. Follow it with a **fresh** request using current PID/HWND and the exact
+observed label; preserve earlier error/ready-without-manifest evidence.
+
 ## Remaining formal closure — do not collapse these into one “missing root”
 
 1. **Reviewed native measurement mapping**: the old reference may describe an
@@ -215,4 +259,5 @@ Build only (no GUI): `build_windows_authority.py --tool probe --runtime <rid>
 [OpenJDK ABI definitions](https://github.com/openjdk/jdk21u/blob/master/src/jdk.accessibility/windows/native/include/bridge/AccessBridgePackages.h),
 [notification icon rectangle](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyicongetrect),
 [GUID lookup ignores HWND/ID](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyiconidentifier),
-[UIA search scope and raw subtree walking](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/obtaining-ui-automation-elements).
+[UIA search scope and raw subtree walking](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/obtaining-ui-automation-elements),
+[Windows file sharing compatibility](https://learn.microsoft.com/zh-cn/windows/win32/api/fileapi/nf-fileapi-createfilew).

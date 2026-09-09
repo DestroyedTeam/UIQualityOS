@@ -578,9 +578,73 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertFalse(self.read()["producer_completion_reported"])
         self.append("capture.ready", {"frames": 1})
         self.assertTrue(self.read()["capture_ready_reported"])
+        self.assertFalse(self.read()["producer_completion_reported"])
         self.assertFalse(self.read()["machine_parity_passed"])
         self.append("diagnostics.truncated", {"reason": "budget"})
         self.assertFalse(self.read()["producer_completion_reported"])
+
+    def test_terminal_error_after_sealed_ready_log_overrides_completion(self):
+        self.append("capture.ready", {"frames": 3})
+        self.read()
+        digest = F.sha_file(self.args.diagnostics)
+        observed = {
+            "schema_version": "uios.windows-probe-observation/v0.10",
+            "request": self.request,
+            "request_sha256": F.sha_json(self.request),
+            "diagnostics_sha256": digest,
+            "release_authoritative": False,
+            "machine_parity_passed": False,
+            "release_eligible": False,
+        }
+        (self.root / "observation.json").write_bytes(F.canonical_bytes(observed))
+        self.assertTrue(self.read()["producer_completion_reported"])
+        error = {
+            "schema_version": "uios.probe-failure/v0.10.2",
+            "status": "failed",
+            "context": {"request_sha256": F.sha_json(self.request)},
+            "diagnostics_sha256": digest,
+            "primary_error": {
+                "type": "IOException",
+                "message": "original output error",
+            },
+            "release_authoritative": False,
+            "machine_parity_passed": False,
+            "release_eligible": False,
+        }
+        (self.root / "error.json").write_bytes(F.canonical_bytes(error))
+        result = self.read()
+        self.assertTrue(result["producer_failure_reported"])
+        self.assertFalse(result["producer_completion_reported"])
+        self.assertEqual(
+            result["terminal_errors"][0]["report"]["primary_error"]["message"],
+            "original output error",
+        )
+        error["context"]["request_sha256"] = "b" * 64
+        (self.root / "error.json").write_bytes(F.canonical_bytes(error))
+        with self.assertRaisesRegex(ValueError, "different request"):
+            self.read()
+        error["context"]["request_sha256"] = F.sha_json(self.request)
+        error["diagnostics_sha256"] = "c" * 64
+        (self.root / "error.json").write_bytes(F.canonical_bytes(error))
+        with self.assertRaisesRegex(ValueError, "digest differs"):
+            self.read()
+
+    def test_leading_whitespace_is_explained_but_never_normalized(self):
+        self.append("uia.search_begin", {"expected_name": "Fixture"})
+        self.append(
+            "uia.candidate",
+            {
+                "name": " Fixture",
+                "path": "test.1",
+                "rejection_reasons": ["name_not_exact"],
+            },
+        )
+        result = self.read()
+        mismatch = result["name_only_mismatches"][0]
+        self.assertEqual(mismatch["actual_name"], " Fixture")
+        self.assertEqual(mismatch["actual_name_codepoints_prefix"][0], "U+0020")
+        self.assertEqual(mismatch["expected_name"], "Fixture")
+        self.assertFalse(result["producer_completion_reported"])
 
     def test_rejects_changed_request_reordered_records_and_fake_approval(self):
         self.rows[0]["details"]["request_sha256"] = "e" * 64

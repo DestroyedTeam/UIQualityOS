@@ -9,22 +9,33 @@ internal static class Program
     // No launch, input injection, clipboard write, registry write or elevation.
     static int Main(string[] args)
     {
-        if (args.Length != 4 || args[0] != "--request" || args[2] != "--output") return 2;
-        var output = Path.GetFullPath(args[3]); if (Directory.Exists(output) || File.Exists(output)) return 2;
+        try { return Run(args); }
+        catch { return 2; } // Bad paths/initialization cannot become an unhandled CLR crash.
+    }
+    static int Run(string[] args)
+    {
+        bool ioTest = args.Length == 3 && args[0] == "--self-test-io" && args[1] == "--output";
+        if (!ioTest && (args.Length != 4 || args[0] != "--request" || args[2] != "--output")) return 2;
+        var output = Path.GetFullPath(args[^1]); if (Directory.Exists(output) || File.Exists(output)) return 2;
         Directory.CreateDirectory(output);
-        using var diagnostics = new ProbeDiagnostics(output);
-        using var watchdog = new Timer(_ => { try { Canonical.SaveNew(Path.Combine(output, "timeout.json"), new JsonObject { ["status"] = "timeout", ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_may_be_partial"] = true, ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false }); } finally { Environment.Exit(124); } }, null, 30000, Timeout.Infinite);
-        try
+        using var watchdog = new Timer(_ =>
         {
-            var request = Canonical.Load(args[1]);
-            diagnostics.Write("request.bound", new JsonObject { ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)), ["run_id"] = request["run_id"]?.DeepClone(), ["cell_id"] = request["cell_id"]?.DeepClone(), ["pid"] = request["pid"]?.DeepClone(), ["hwnd"] = request["hwnd"]?.DeepClone(), ["provider"] = request["provider"]?.DeepClone() });
-            Capture(request, output, diagnostics); return 0;
-        }
-        catch (Exception e)
+            try { Canonical.SaveNew(Path.Combine(output, "timeout.json"), new JsonObject { ["status"] = "timeout", ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_may_be_partial"] = true, ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false }); }
+            catch { } finally { Environment.Exit(124); }
+        }, null, 30000, Timeout.Infinite);
+        string? requestSha = null;
+        return ProbeRunner.Execute(output, diagnostics =>
         {
-            var failure = ProbeDiagnostics.Error(e); if (OperatingSystem.IsWindows()) failure["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64(); diagnostics.Write("probe.failed", failure);
-            Canonical.SaveNew(Path.Combine(output, "error.json"), new JsonObject { ["status"] = "failed", ["error"] = e.GetType().Name + ": " + e.Message, ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = Canonical.Sha(File.ReadAllBytes(Path.Combine(output, ProbeDiagnostics.Filename))), ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false }); return 1;
-        }
+            if (ioTest)
+            {
+                diagnostics.Write("fixture.self_test.begin", new JsonObject { ["fixture_only"] = true });
+                var result = ProbeIoSelfTest.Run(output); result["diagnostics_sha256"] = diagnostics.Seal();
+                Canonical.SaveNew(Path.Combine(output, "self-test.json"), result); return;
+            }
+            var request = Canonical.Load(args[1]); requestSha = Canonical.Sha(Canonical.Bytes(request));
+            diagnostics.Write("request.bound", new JsonObject { ["request_sha256"] = requestSha, ["run_id"] = request["run_id"]?.DeepClone(), ["cell_id"] = request["cell_id"]?.DeepClone(), ["pid"] = request["pid"]?.DeepClone(), ["hwnd"] = request["hwnd"]?.DeepClone(), ["provider"] = request["provider"]?.DeepClone() });
+            Capture(request, output, diagnostics);
+        }, () => new JsonObject { ["request_sha256"] = requestSha, ["foreground_hwnd"] = OperatingSystem.IsWindows() ? Desktop.GetForegroundWindow().ToInt64() : null });
     }
     internal static string SafeFile(string root, string rel)
     {
@@ -122,7 +133,7 @@ internal static class Program
                 ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
                 ["acquisition"] = "normal-user, windowless, readonly native UIA/JAB/Win32/GDI; no input, clipboard, launch or privilege changes",
                 ["process_binding_scope"] = "live PID/start-time/executable path plus read-locked on-disk package; already-loaded JVM classes/resources and memory integrity are not attested",
-                ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = Canonical.Sha(File.ReadAllBytes(Path.Combine(output, ProbeDiagnostics.Filename))),
+                ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = diagnostics.Seal(),
                 ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
             };
             Canonical.SaveNew(Path.Combine(output, "observation.json"), result);

@@ -188,7 +188,8 @@ def diagnose(args):
             value[k] = v
         return value
 
-    lines = path.read_bytes().splitlines()
+    raw_diagnostics = path.read_bytes()
+    lines = raw_diagnostics.splitlines()
     if not 1 <= len(lines) <= 769:
         raise ValueError("diagnostic record budget exceeded or empty")
     records = []
@@ -222,14 +223,97 @@ def diagnose(args):
     for r in records:
         for reason in r["details"].get("rejection_reasons", []):
             reasons[reason] = reasons.get(reason, 0) + 1
+    digest = hashlib.sha256(raw_diagnostics).hexdigest()
+    terminal_errors = []
+    for filename in ("error.json", "error-reporting-failed.json"):
+        terminal_path = path.parent / filename
+        if not terminal_path.exists():
+            continue
+        terminal = load(terminal_path)
+        if any(
+            terminal.get(k) is not False
+            for k in (
+                "release_authoritative",
+                "machine_parity_passed",
+                "release_eligible",
+            )
+        ):
+            raise ValueError("terminal error cannot assert formal acceptance")
+        if terminal.get(
+            "schema_version"
+        ) == "uios.probe-failure/v0.10.2" and terminal.get("context", {}).get(
+            "request_sha256"
+        ) != f.sha_json(request):
+            raise ValueError("terminal error belongs to a different request")
+        if (
+            terminal.get("diagnostics_sha256") is not None
+            and terminal["diagnostics_sha256"] != digest
+        ):
+            raise ValueError("terminal error diagnostic digest differs")
+        terminal_errors.append({"path": filename, "report": terminal})
+    timeout_present = (path.parent / "timeout.json").exists()
+    observation_path = path.parent / "observation.json"
+    observation_bound = False
+    if observation_path.exists():
+        observed = load(observation_path)
+        if (
+            observed.get("schema_version") != "uios.windows-probe-observation/v0.10"
+            or observed.get("request_sha256") != f.sha_json(request)
+            or observed.get("request") != request
+        ):
+            raise ValueError("observation manifest belongs to a different request")
+        if observed.get("diagnostics_sha256") != digest or any(
+            observed.get(k) is not False
+            for k in (
+                "release_authoritative",
+                "machine_parity_passed",
+                "release_eligible",
+            )
+        ):
+            raise ValueError(
+                "observation diagnostic binding or raw-only status differs"
+            )
+        observation_bound = True
+    expected_name = None
+    name_mismatches = []
+    for r in records:
+        details = r["details"]
+        if r["stage"] == "uia.search_begin":
+            expected_name = details.get("expected_name")
+        if (
+            r["stage"] == "uia.candidate"
+            and details.get("rejection_reasons") == ["name_not_exact"]
+            and len(name_mismatches) < 20
+        ):
+            actual = details.get("name", "")
+            name_mismatches.append(
+                {
+                    "expected_name": expected_name,
+                    "actual_name": actual,
+                    "actual_name_length": len(actual),
+                    "actual_name_codepoints_prefix": [
+                        f"U+{ord(c):04X}" for c in actual[:64]
+                    ],
+                    "path": details.get("path"),
+                    "matching_was_not_normalized": True,
+                }
+            )
+    producer_failed = (
+        "probe.failed" in stages or bool(terminal_errors) or timeout_present
+    )
     return {
         "diagnostic_records_valid": True,
         "records": len(records),
         "capture_ready_reported": "capture.ready" in stages,
-        "producer_failure_reported": "probe.failed" in stages,
+        "producer_failure_reported": producer_failed,
+        "terminal_errors": terminal_errors,
+        "timeout_present": timeout_present,
+        "observation_manifest_bound": observation_bound,
+        "name_only_mismatches": name_mismatches,
         "diagnostics_truncated": "diagnostics.truncated" in stages,
         "producer_completion_reported": "capture.ready" in stages
-        and "probe.failed" not in stages
+        and observation_bound
+        and not producer_failed
         and "diagnostics.truncated" not in stages,
         "native_rectangles": [
             r["details"]

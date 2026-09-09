@@ -11,6 +11,7 @@ try{Canonical.Keys(new JsonObject{["pass"]=true},"signed");throw new Exception("
 var folder=Path.Combine(Path.GetTempPath(),"uios-protocol-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
 try{
     int probeChecks=ProbePolicyTests.Run(folder);
+    var ioResult=ProbeIoSelfTest.Run(folder);probeChecks+=ioResult["checks_passed"]!.GetValue<int>();
     var package=Path.Combine(folder,"package");Directory.CreateDirectory(Path.Combine(package,"nested"));File.WriteAllText(Path.Combine(package,"nested","app.exe"),"fixture");
     if(!PackageFiles.List(package).SetEquals(new[]{"nested/app.exe"}))throw new Exception("package inventory differs");
     try{PackageFiles.List(package,1);throw new Exception("unbounded package enumeration");}catch(IOException){}

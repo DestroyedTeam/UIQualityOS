@@ -17,6 +17,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--runtime", choices=["win-x64", "win-arm64"], required=True)
+    parser.add_argument("--tool", choices=["authority", "probe"], default="authority")
     args = parser.parse_args()
     output = args.output.resolve()
     if output.exists():
@@ -25,7 +26,14 @@ def main():
         [
             "dotnet",
             "publish",
-            str(ROOT / "native/windows/Authority/UIOSAuthority.csproj"),
+            str(
+                ROOT
+                / (
+                    "native/windows/Authority/UIOSAuthority.csproj"
+                    if args.tool == "authority"
+                    else "native/windows/Probe/UIOSProbe.csproj"
+                )
+            ),
             "-c",
             "Release",
             "-r",
@@ -51,7 +59,9 @@ def main():
         if p.is_file()
     ]
     value = {
-        "schema_version": "uios.authority-package/v0.9",
+        "schema_version": "uios.authority-package/v0.9"
+        if args.tool == "authority"
+        else "uios.probe-package/v0.10",
         "runtime": args.runtime,
         "files": entries,
     }
@@ -67,6 +77,7 @@ def main():
             {
                 "package": str(output),
                 "runtime": args.runtime,
+                "tool": args.tool,
                 "manifest_sha256": hashlib.sha256(raw).hexdigest(),
                 "files": len(entries),
                 "windows_runtime_tested": False,

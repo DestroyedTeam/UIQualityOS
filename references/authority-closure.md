@@ -6,6 +6,11 @@ replace `implementation-loop.md` or turn a local observation into a release.
 
 ## Delivered scope versus remaining work
 
+For the additional v0.10 **normal-user, unsigned** Explorer UIA / Compose JAB
+workbench and exact raw-frame comparison, see `windows-native-evidence.md`.
+Those executable probes do not extend this v0.9 protected signer's capture
+scope or create a release-authoritative all-lane broker.
+
 | Facility | v0.9 status |
 | --- | --- |
 | Immutable design → plan → candidate → cell/lane comparison | Existing mandatory chain, unchanged |

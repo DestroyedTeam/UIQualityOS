@@ -15,6 +15,11 @@ Operate in an isolated agent/context whenever possible. Do not edit product code
 
 ## Verify
 
+Use `../../references/windows-native-evidence.md` for the v0.10 executable
+Explorer UIA / Compose JAB workbench, native sampling, compiled-symbol parsing
+and raw pixel comparison. Reject provider substitution, ambiguous selectors,
+unknown environment values and unauthenticated promotion to formal release.
+
 When authority or capability closure is involved, read
 `../../references/authority-closure.md`. Verify external role enrollment and the
 same exact roots; the v0.9 signed Windows observation remains raw-only. Distinguish

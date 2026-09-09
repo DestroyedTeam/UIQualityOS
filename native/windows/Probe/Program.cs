@@ -1,0 +1,118 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Security.Principal;
+using System.Text.Json.Nodes;
+
+internal static class Program
+{
+    // WinExe intentionally creates no console and never foregrounds a window.
+    // No launch, input injection, clipboard write, registry write or elevation.
+    static int Main(string[] args)
+    {
+        if (args.Length != 4 || args[0] != "--request" || args[2] != "--output") return 2;
+        var output = Path.GetFullPath(args[3]); if (Directory.Exists(output) || File.Exists(output)) return 2;
+        Directory.CreateDirectory(output);
+        using var watchdog = new Timer(_ => { try { Canonical.SaveNew(Path.Combine(output, "timeout.json"), new JsonObject { ["status"] = "timeout", ["release_authoritative"] = false }); } finally { Environment.Exit(124); } }, null, 30000, Timeout.Infinite);
+        try { Capture(Canonical.Load(args[1]), output); return 0; }
+        catch (Exception e) { Canonical.SaveNew(Path.Combine(output, "error.json"), new JsonObject { ["status"] = "failed", ["error"] = e.GetType().Name + ": " + e.Message, ["release_authoritative"] = false }); return 1; }
+    }
+    internal static string SafeFile(string root, string rel)
+    {
+        if (Path.IsPathRooted(rel) || rel.Contains(':') || rel.Contains('\\') || rel.Split('/').Any(p => p is "" or "." or "..")) throw new IOException("unsafe build-relative file path");
+        string path = Path.Combine(root, rel); var current = new FileInfo(path).Directory;
+        while (current != null && current.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { if ((current.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("build contains reparse directory"); current = current.Parent; }
+        if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("build contains reparse file"); return path;
+    }
+    static void Capture(JsonObject request, string output)
+    {
+        if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
+        using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
+        Canonical.Keys(request, "schema_version", "run_id", "cell_id", "target", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "build_path", "executable_relative_path", "expected_files", "expected_file_set_sha256", "pid", "hwnd", "provider", "bridge_relative_path", "tray_identifier", "font_files", "samples", "interval_ms", "selectors", "selector_binding_sha256");
+        if (Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10" || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
+        foreach (var field in new[] { "contract_sha256", "implementation_plan_sha256", "nonce", "expected_file_set_sha256", "selector_binding_sha256" }) Canonical.Hash(Canonical.Text(request, field));
+        if (request["candidate_sha256"] != null) Canonical.Hash(Canonical.Text(request, "candidate_sha256"));
+        if (Canonical.Sha(Canonical.Bytes(request["selectors"]!)) != Canonical.Text(request, "selector_binding_sha256")) throw new IOException("selector map changed");
+        var provider = Canonical.Text(request, "provider"); if (provider is not ("uia" or "jab" or "tray")) throw new IOException("unsupported provider");
+        int samples = request["samples"]!.GetValue<int>(), interval = request["interval_ms"]!.GetValue<int>(); if (samples < 1 || samples > 20 || interval < 100 || interval > 1000 || samples * interval > 10000) throw new IOException("sampling budget exceeded");
+        var root = Path.GetFullPath(Canonical.Text(request, "build_path")); var files = request["expected_files"]!.AsArray(); var handles = new List<FileStream>();
+        if (files.Count < 1 || files.Count > 100000 || Canonical.Sha(Canonical.Bytes(files)) != Canonical.Text(request, "expected_file_set_sha256")) throw new IOException("invalid expected file set");
+        var measured = new JsonArray(); var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            foreach (var item in files)
+            {
+                var entry = item!.AsObject(); Canonical.Keys(entry, "path", "sha256", "size_bytes"); var rel = Canonical.Text(entry, "path"); if (!names.Add(rel)) throw new IOException("duplicate/case-alias file path");
+                var f = new FileStream(SafeFile(root, rel), FileMode.Open, FileAccess.Read, FileShare.Read); handles.Add(f);
+                var actual = new JsonObject { ["path"] = rel, ["sha256"] = Convert.ToHexString(SHA256.HashData(f)).ToLowerInvariant(), ["size_bytes"] = f.Length };
+                if (!JsonNode.DeepEquals(actual, entry)) throw new IOException("current package file bytes differ: " + rel); measured.Add(actual);
+            }
+            var diskNames = PackageFiles.List(root);
+            if (!names.SetEquals(diskNames)) throw new IOException("package has unlisted/missing files");
+            using var process = Process.GetProcessById(request["pid"]!.GetValue<int>()); var before = Desktop.ProcessIdentity(process);
+            if (!string.Equals(Canonical.Text(before, "executable_path"), SafeFile(root, Canonical.Text(request, "executable_relative_path")), StringComparison.OrdinalIgnoreCase)) throw new IOException("PID does not run measured package executable");
+            Desktop.Initialize(); Desktop.CheckDesktop(); var hwnd = new nint(request["hwnd"]!.GetValue<long>());
+            string? bridge = request["bridge_relative_path"]?.GetValue<string>();
+            if (bridge != null && !names.Contains(bridge)) throw new IOException("JAB DLL must belong to the measured build set");
+            using var jab = provider == "jab" ? new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))) : null;
+            var frames = new JsonArray(); var timer = Stopwatch.StartNew();
+            for (int i = 0; i < samples; i++)
+            {
+                nint host = hwnd; Desktop.Rect bounds; JsonObject tree; Func<Desktop.Rect> remeasure;
+                if (provider == "tray")
+                {
+                    var id = request["tray_identifier"]!.AsObject(); Canonical.Keys(id, "owner_hwnd", "uid", "guid", "name");
+                    nint owner; uint uid;
+                    if (id["owner_hwnd"] == null && id["uid"] == null && id["guid"] == null)
+                    {
+                        var found = new List<(nint Owner, uint Id, Desktop.Rect Bounds)>();
+                        foreach (var registration in Desktop.DiscoverTray(process.Id))
+                        {
+                            try { UiaReader.Tray(Canonical.Text(id, "name"), registration.Bounds); found.Add(registration); } catch (IOException) { }
+                        }
+                        if (found.Count != 1) throw new IOException("bounded tray discovery did not yield one OS registration + UIA match; provide exact owner/ID/GUID");
+                        (owner, uid, bounds) = found[0];
+                    }
+                    else { owner = new nint(id["owner_hwnd"]!.GetValue<long>()); uid = id["uid"]!.GetValue<uint>(); bounds = Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id); }
+                    (tree, host) = UiaReader.Tray(Canonical.Text(id, "name"), bounds); Desktop.ClearRectangle(host, bounds);
+                    tree["notification_owner_hwnd"] = owner.ToInt64(); tree["notification_uid"] = uid; tree["notification_guid"] = id["guid"]?.DeepClone();
+                    remeasure = () => Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id);
+                }
+                else { bounds = Desktop.Window(hwnd, process.Id); tree = provider == "jab" ? jab!.Read(hwnd) : UiaReader.Read(hwnd); remeasure = () => Desktop.Window(hwnd, process.Id); }
+                if (!bounds.Same(remeasure())) throw new IOException("window/icon rectangle changed while reading semantics");
+                Desktop.ClearRectangle(host, bounds); var frame = Desktop.Pixels(bounds); Desktop.ClearRectangle(host, bounds);
+                if (!bounds.Same(remeasure())) throw new IOException("window/icon rectangle changed while sampling pixels");
+                if (Canonical.Sha(Canonical.Bytes(Desktop.ProcessIdentity(process))) != Canonical.Sha(Canonical.Bytes(before))) throw new IOException("process identity changed during observation");
+                var name = $"frame-{i:D3}.png"; using (var f = new FileStream(Path.Combine(output, name), FileMode.CreateNew)) f.Write(frame);
+                frames.Add(new JsonObject { ["sample"] = i, ["elapsed_ms"] = timer.ElapsedMilliseconds, ["window_or_shell_host"] = host.ToInt64(), ["bounds"] = bounds.Json(), ["frame_path"] = name, ["frame_sha256"] = Canonical.Sha(frame), ["environment"] = Desktop.EnvironmentFacts(host), ["semantics"] = tree });
+                if (i + 1 < samples) Thread.Sleep(interval);
+            }
+            var fontFacts = new JsonArray();
+            foreach (var item in request["font_files"]!.AsArray())
+            {
+                if (fontFacts.Count >= 64) throw new IOException("font inventory exceeds 64-file budget");
+                var rel = item!.GetValue<string>(); JsonNode entry;
+                if (rel.StartsWith("os-fonts/", StringComparison.Ordinal))
+                {
+                    var fontPath = SafeFile(Environment.GetFolderPath(Environment.SpecialFolder.Fonts), rel[9..]);
+                    using var font = new FileStream(fontPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    if (font.Length > 64 * 1024 * 1024) throw new IOException("font file exceeds inventory size budget");
+                    entry = new JsonObject { ["path"] = rel, ["sha256"] = Convert.ToHexString(SHA256.HashData(font)).ToLowerInvariant(), ["size_bytes"] = font.Length };
+                }
+                else { if (!names.Contains(rel)) throw new IOException("font inventory must reference measured package or OS Fonts files"); entry = measured.First(v => Canonical.Text(v!.AsObject(), "path") == rel)!; }
+                fontFacts.Add(new JsonObject { ["file"] = entry.DeepClone(), ["runtime_glyph_binding_verified"] = false });
+            }
+            var result = new JsonObject
+            {
+                ["schema_version"] = "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
+                ["captured_at"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), ["observer_executable_sha256"] = Canonical.Sha(File.ReadAllBytes(Environment.ProcessPath!)), ["observer_assembly_sha256"] = Canonical.Sha(File.ReadAllBytes(typeof(Program).Assembly.Location)),
+                ["process"] = before, ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)), ["frames"] = frames, ["font_inventory"] = fontFacts,
+                ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
+                ["acquisition"] = "normal-user, windowless, readonly native UIA/JAB/Win32/GDI; no input, clipboard, launch or privilege changes",
+                ["process_binding_scope"] = "live PID/start-time/executable path plus read-locked on-disk package; already-loaded JVM classes/resources and memory integrity are not attested",
+                ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
+            };
+            Canonical.SaveNew(Path.Combine(output, "observation.json"), result);
+        }
+        finally { foreach (var f in handles) f.Dispose(); }
+    }
+}

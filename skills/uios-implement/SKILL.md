@@ -38,6 +38,12 @@ For a v0.7 implementation plan with `capability_stage`, follow `../../references
 
 ## Integrity boundary
 
+For missing Windows tray/JAB observations, native environment/packaged-font
+inventory, compiled JVM declarations or early exact-frame comparison, use
+`../../references/windows-native-evidence.md`. Run the windowless normal-user
+probe only in the product owner's authorized QA session; preserve its unsigned
+raw-only status. A new raw probe is not an all-lane production broker.
+
 For missing trust enrollment, owner-operated raw Windows acquisition, or reviewed
 closure of a frozen capability stage, read `../../references/authority-closure.md`.
 Create unsigned requests only; do not operate privileged signing, fabricate

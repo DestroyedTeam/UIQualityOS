@@ -296,7 +296,7 @@ def signing_request(args):
     }
 
 
-def native_request(args):
+def native_request_payload(args):
     f = module("fidelity")
     repo = f.repo_path(args.repo)
     plan, digest = f.ensure_implementation_plan(repo, args.run, check_only=True)
@@ -355,6 +355,11 @@ def native_request(args):
         "expected_files": files,
         "expected_file_set_sha256": f.sha_json(files),
     }
+    return request
+
+
+def native_request(args):
+    request = native_request_payload(args)
     return {
         "request": new_json(args.output, request),
         "expected_file_set_sha256": request["expected_file_set_sha256"],

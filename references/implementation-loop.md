@@ -38,6 +38,12 @@ Register the exact source/build candidate, capture deterministic states and run 
 
 ## 3. Inspect concrete differences and repair code
 
+For authorized Windows QA before formal infrastructure is ready,
+`windows-native-evidence.md` supplies a windowless read-only UIA/JAB/tray probe
+and `windows_evidence.py inspect/compare`. The latter reuses the frozen plan and
+pixel comparator without changing any reference, mask or threshold. Its raw
+diagnostic result never substitutes for the formal chain below.
+
 ```text
 ui_os.py fidelity-check <repo> --run <run-id> --json
 # Equivalent:

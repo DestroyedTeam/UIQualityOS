@@ -113,6 +113,151 @@ def validate_selectors(value, components=None):
             )
 
 
+def tray_request(args):
+    hints = getattr(args, "tray_uid", [])
+    if args.tray_name and args.tray_identifier:
+        raise ValueError("choose tray name discovery or exact identifier, not both")
+    if args.provider != "tray":
+        if args.tray_name or args.tray_identifier or hints:
+            raise ValueError("tray options require the tray provider")
+        return None
+    tray = (
+        load(args.tray_identifier)
+        if args.tray_identifier
+        else (
+            {"owner_hwnd": None, "uid": None, "guid": None, "name": args.tray_name}
+            if args.tray_name
+            else None
+        )
+    )
+    required = {"owner_hwnd", "uid", "guid", "name"}
+    if (
+        not isinstance(tray, dict)
+        or not required <= set(tray)
+        or not set(tray) <= required | {"discovery_uids"}
+        or not isinstance(tray["name"], str)
+        or not tray["name"]
+    ):
+        raise ValueError("tray needs an exact identifier or an explicit discovery name")
+    discovery = all(tray[k] is None for k in ("owner_hwnd", "uid", "guid"))
+    if hints:
+        if "discovery_uids" in tray:
+            raise ValueError("do not supply two discovery UID hint sources")
+        tray["discovery_uids"] = hints
+    if "discovery_uids" in tray:
+        ids = tray["discovery_uids"]
+        if (
+            not discovery
+            or not isinstance(ids, list)
+            or not 1 <= len(ids) <= 32
+            or any(type(v) is not int or not 0 <= v < 2**32 for v in ids)
+            or len(set(ids)) != len(ids)
+        ):
+            raise ValueError(
+                "discovery UID hints require 1-32 distinct uint32 values and no explicit HWND/UID/GUID"
+            )
+    if not discovery and (
+        type(tray["owner_hwnd"]) is not int
+        or tray["owner_hwnd"] <= 0
+        or type(tray["uid"]) is not int
+        or not 0 <= tray["uid"] < 2**32
+    ):
+        raise ValueError(
+            "tray requires the product-owned HWND and actual notification UID"
+        )
+    if tray["guid"] is not None and uuid.UUID(tray["guid"]).int != 0:
+        raise ValueError(
+            "nonzero tray GUID ignores HWND/uid in the OS API; ownership needs a separately qualified registration producer"
+        )
+    return tray
+
+
+def diagnose(args):
+    """Validate bounded raw diagnostics; never interpret them as UI acceptance."""
+    f = module("fidelity")
+    request = load(args.request)
+    path = Path(args.diagnostics)
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+        raise ValueError("bounded regular diagnostic JSONL required")
+
+    def pairs(items):
+        value = {}
+        for k, v in items:
+            if k in value:
+                raise ValueError("duplicate diagnostic JSON key")
+            value[k] = v
+        return value
+
+    lines = path.read_bytes().splitlines()
+    if not 1 <= len(lines) <= 769:
+        raise ValueError("diagnostic record budget exceeded or empty")
+    records = []
+    previous = -1
+    for index, line in enumerate(lines):
+        record = json.loads(line, object_pairs_hook=pairs)
+        if (
+            record.get("schema_version") != "uios.probe-diagnostic/v0.10.1"
+            or record.get("sequence") != index
+            or type(record.get("elapsed_ms")) is not int
+            or record["elapsed_ms"] < previous
+        ):
+            raise ValueError("unknown/reordered diagnostic records")
+        if any(
+            record.get(k) is not False
+            for k in (
+                "release_authoritative",
+                "machine_parity_passed",
+                "release_eligible",
+            )
+        ):
+            raise ValueError("diagnostics cannot assert formal acceptance")
+        previous = record["elapsed_ms"]
+        records.append(record)
+    if records[0].get("stage") != "request.bound" or records[0].get("details", {}).get(
+        "request_sha256"
+    ) != f.sha_json(request):
+        raise ValueError("diagnostics do not bind this exact request")
+    stages = [r["stage"] for r in records]
+    reasons = {}
+    for r in records:
+        for reason in r["details"].get("rejection_reasons", []):
+            reasons[reason] = reasons.get(reason, 0) + 1
+    return {
+        "diagnostic_records_valid": True,
+        "records": len(records),
+        "capture_ready_reported": "capture.ready" in stages,
+        "producer_failure_reported": "probe.failed" in stages,
+        "diagnostics_truncated": "diagnostics.truncated" in stages,
+        "producer_completion_reported": "capture.ready" in stages
+        and "probe.failed" not in stages
+        and "diagnostics.truncated" not in stages,
+        "native_rectangles": [
+            r["details"]
+            for r in records
+            if r["stage"] in {"tray.get_rect", "tray.discovery_get_rect"}
+        ],
+        "discovery": [
+            r["details"]
+            for r in records
+            if r["stage"] in {"tray.discovery_inventory", "tray.discovery_result"}
+        ],
+        "uia_search_results": [
+            r["details"] for r in records if r["stage"] == "uia.search_result"
+        ],
+        "rejection_reason_counts": reasons,
+        "errors": [
+            r["details"]
+            for r in records
+            if r["stage"] in {"probe.failed", "uia.node_error", "uia.root_error"}
+        ],
+        "last_stage": stages[-1],
+        "signature_verified": False,
+        "release_authoritative": False,
+        "machine_parity_passed": False,
+        "release_eligible": False,
+    }
+
+
 def prepare(args):
     f, a = module("fidelity"), module("authority")
     payload = a.native_request_payload(args)
@@ -142,44 +287,7 @@ def prepare(args):
         raise ValueError(
             "JAB needs the actual packaged bridge, not a guessed global DLL"
         )
-    tray = (
-        load(args.tray_identifier)
-        if args.tray_identifier
-        else (
-            {"owner_hwnd": None, "uid": None, "guid": None, "name": args.tray_name}
-            if args.tray_name
-            else None
-        )
-    )
-    discovery = (
-        isinstance(tray, dict)
-        and tray.get("owner_hwnd") is None
-        and tray.get("uid") is None
-        and tray.get("guid") is None
-    )
-    if args.provider == "tray" and (
-        not isinstance(tray, dict)
-        or set(tray) != {"owner_hwnd", "uid", "guid", "name"}
-        or not isinstance(tray["name"], str)
-        or not tray["name"]
-        or (
-            not discovery
-            and (
-                type(tray["owner_hwnd"]) is not int
-                or tray["owner_hwnd"] <= 0
-                or type(tray["uid"]) is not int
-                or not 0 <= tray["uid"] < 2**32
-            )
-        )
-    ):
-        raise ValueError(
-            "tray acquisition requires the product-owned HWND and actual notification ID/GUID, not just its tooltip"
-        )
-    if args.provider == "tray" and tray["guid"] is not None:
-        if uuid.UUID(tray["guid"]).int != 0:
-            raise ValueError(
-                "nonzero tray GUID ignores HWND/uid in the OS API; ownership needs a separately qualified registration producer"
-            )
+    tray = tray_request(args)
     if len(args.font_file) > 64 or any(
         p not in names
         and (
@@ -546,6 +654,13 @@ def main():
     a.add_argument("--bridge")
     a.add_argument("--tray-identifier")
     a.add_argument("--tray-name")
+    a.add_argument(
+        "--tray-uid",
+        type=int,
+        action="append",
+        default=[],
+        help="actual UID hint for name discovery; repeat at most 32 times",
+    )
     a.add_argument("--font-file", action="append", default=[])
     a.add_argument("--samples", type=int, default=1)
     a.add_argument("--interval-ms", type=int, default=200)
@@ -557,6 +672,9 @@ def main():
     visual.add_argument("--run", required=True)
     visual.add_argument("--request", required=True)
     visual.add_argument("--observation", required=True)
+    diagnostic = sub.add_parser("diagnose")
+    diagnostic.add_argument("--request", required=True)
+    diagnostic.add_argument("--diagnostics", required=True)
     c = sub.add_parser("jar-symbols")
     c.add_argument("--jar", required=True)
     c.add_argument("--sha256", required=True)
@@ -570,12 +688,15 @@ def main():
             "inspect": inspect,
             "compare": compare,
             "jar-symbols": jar_symbols,
+            "diagnose": diagnose,
         }[args.command](args)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return (
             1
             if result.get("raw_binding_checks_passed") is False
             or result.get("raw_visual_comparison_passed") is False
+            or result.get("producer_failure_reported") is True
+            or result.get("producer_completion_reported") is False
             or (
                 args.command == "jar-symbols"
                 and args.match

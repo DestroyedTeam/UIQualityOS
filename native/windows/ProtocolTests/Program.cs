@@ -10,6 +10,7 @@ try{Canonical.Bytes(new JsonObject{["x"]=1.2});throw new Exception("ambiguous fl
 try{Canonical.Keys(new JsonObject{["pass"]=true},"signed");throw new Exception("unknown key accepted");}catch(System.IO.InvalidDataException){}
 var folder=Path.Combine(Path.GetTempPath(),"uios-protocol-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
 try{
+    int probeChecks=ProbePolicyTests.Run(folder);
     var package=Path.Combine(folder,"package");Directory.CreateDirectory(Path.Combine(package,"nested"));File.WriteAllText(Path.Combine(package,"nested","app.exe"),"fixture");
     if(!PackageFiles.List(package).SetEquals(new[]{"nested/app.exe"}))throw new Exception("package inventory differs");
     try{PackageFiles.List(package,1);throw new Exception("unbounded package enumeration");}catch(IOException){}
@@ -21,6 +22,6 @@ try{
     File.WriteAllText(path,"{\"a\":1,\"a\":2}");try{Canonical.Load(path);throw new Exception("duplicate key accepted");}catch(InvalidDataException){}
     using var rsa=RSA.Create(2048);var msg=Canonical.Bytes(new JsonObject{["purpose"]="protocol-test",["payload"]=value.DeepClone()});
     var sig=rsa.SignData(msg,HashAlgorithmName.SHA256,RSASignaturePadding.Pkcs1);var p=rsa.ExportParameters(false);
-    var result=new JsonObject{["message_base64"]=Convert.ToBase64String(msg),["signature"]=Convert.ToHexString(sig).ToLowerInvariant(),["modulus_hex"]=Convert.ToHexString(p.Modulus!).ToLowerInvariant(),["exponent"]=65537,["checks_passed"]=10,["windows_os_tested"]=false};
+    var result=new JsonObject{["message_base64"]=Convert.ToBase64String(msg),["signature"]=Convert.ToHexString(sig).ToLowerInvariant(),["modulus_hex"]=Convert.ToHexString(p.Modulus!).ToLowerInvariant(),["exponent"]=65537,["checks_passed"]=10+probeChecks,["windows_os_tested"]=false};
     Console.WriteLine(result.ToJsonString());
 }finally{Directory.Delete(folder,true);}

@@ -1,4 +1,4 @@
-# Windows native evidence workbench (v0.10)
+# Windows native evidence workbench (v0.10.1)
 
 This is executable acquisition and comparison infrastructure, **not a formal
 all-lane release broker**. It fills previously missing Windows shell UIA, Compose
@@ -22,9 +22,12 @@ or user permission is modified by plugin installation.
   plus actual notification ID, intersect with exactly one button from the
   **actual shell PID**, and capture the native icon rectangle. Tooltip/name alone
   is not product ownership. Keep the UIA button bounds separate from icon bounds.
-  Optional discovery searches at most 16 product windows × IDs 0–31, including
-  message-only windows. Out-of-range/ambiguous numeric registrations need an
-  explicit identifier; never select the first named button. Nonzero GUIDs are
+  Optional discovery inventories at most 128 product windows (including IME and
+  message-only windows), then tests at most 32 explicit UID hints / 4096 OS
+  queries. Without hints the legacy ID set is only 0–31, not a claim of full
+  discovery. Use repeatable `--tray-uid <actual-id>` hints from the actual runtime
+  dependency/registration, or an explicit identifier; never guess ID 1000 from
+  a framework name or select the first named button. Nonzero GUIDs are
   rejected: Windows ignores HWND/ID for that lookup, so a caller-supplied GUID
   cannot establish product ownership without a separate registration producer.
 - **Environment**: OS DPI, locale, light/dark preferences, high contrast, text
@@ -85,7 +88,10 @@ python3 "<PLUGIN>/scripts/windows_evidence.py" prepare "<repo>" --run <implement
 ```
 
 For tray acquisition, use `--provider tray --hwnd 0 --tray-name "<actual name>"`
-to request bounded discovery, or `--tray-identifier <file>` containing
+to request bounded legacy discovery. Add `--tray-uid <actual-id>` when the
+notification ID is known but its live owner HWND needs discovery. The UID is
+not a pixel/identity waiver: every pair still needs OS registration and exact
+UIA binding. Alternatively use `--tray-identifier <file>` containing
 `owner_hwnd`, `uid`, `guid` (null or all-zero only), and `name`. Explicit owner HWND
 must belong to the measured product. The renderer shell HWND is measured
 separately and must not be substituted for the product owner HWND.
@@ -101,12 +107,15 @@ Start-Process -FilePath '<absolute-probe-package>\UIOSProbe.exe' -ArgumentList '
 Schedule this after the declared state is actually visible; do not open a new
 console over a transient shelf. The probe itself never changes focus. A timed-out
 provider emits `timeout.json` and exits 124; any error emits `error.json`, not a
-passing observation. Output folders are never overwritten. Protect raw traces
+passing observation. Both paths retain a bounded, flushed `diagnostics.jsonl`
+with exact request hash and native failure stages; `error.json` hashes that
+file. Output folders are never overwritten. Protect raw traces
 like other QA artifacts; they can contain the app's accessible text.
 
 3. Back on the implementation/verification host, inspect and optionally compare:
 
 ```text
+python3 "<PLUGIN>/scripts/windows_evidence.py" diagnose --request "<original-request.json>" --diagnostics "<output-dir>/diagnostics.jsonl"
 python3 "<PLUGIN>/scripts/windows_evidence.py" inspect --request "<original-request.json>" --observation "<output-dir>/observation.json"
 python3 "<PLUGIN>/scripts/windows_evidence.py" compare "<repo>" --run <implementation-run> --request "<original-request.json>" --observation "<output-dir>/observation.json"
 python3 "<PLUGIN>/scripts/windows_evidence.py" jar-symbols --jar "<actual-app.jar>" --sha256 <measured-jar-sha256> --query TrayView
@@ -119,6 +128,49 @@ zero/multiple declarations. A zero exit is only that command's **raw** result;
 `signature_verified`, `machine_parity_passed`, `release_authoritative` and
 `release_eligible` remain false. No capture is imported into a frozen run or
 formal release by these commands.
+
+## Native failure diagnosis and v0.10.1 boundary
+
+The reported 19-window JVM exceeded v0.10.0's 16-window inventory cap before
+notification matching; its reported UID 1000 was also outside the default 0–31
+set. The bounded inventory and explicit UID-hint path address those source-level
+limitations. They do **not** relax product HWND ownership, name equality,
+Button type, visibility, shell PID/session, complete icon-rectangle containment,
+unique match or any design threshold.
+
+The second reported failure (OS GetRect success but no unique UIA button) does
+not yet have a reproduced native root cause. v0.10.1 replaces the opaque global
+`FindAll` prefilter with `RawViewWalker` under **OS-measured, visible shell HWNDs
+overlapping the icon**. This is a scoped provider-acquisition correction, not a
+claim that the actual guest mismatch has already been fixed. The native ancestor
+must also belong to the real shell in the current session. An incomplete search,
+ambiguous match or unreadable candidate remains a failure even after one match.
+
+Diagnostic stages expose: product window class/visibility/PID; attempted UID
+set and OS HRESULT counts; successful GetRect's actual physical rectangle;
+measured shell roots; visited-node/name/Button/containment/match counts; native
+UIA name, control type, PID/session, exact rectangle strings; inspected ancestor
+chain or explicit not-inspected reason; every candidate rejection reason; and
+foreground HWND before/after failure when available. No diagnostic value is
+copied from a desired design assertion or used as an approval.
+
+Bounds: 32 overlapping shell roots, 2000 UIA nodes, depth 40, 8 seconds per UIA
+search; 256 detailed candidates per search; 768 diagnostic records plus one
+truncation marker and 4 MiB total. The existing 30-second process watchdog
+remains. Root-entry records flush before entering a potentially blocking UIA
+provider; a timeout
+can leave a partial but useful prefix. `diagnose` validates the stream/request
+binding and summarizes failures; a failed/incomplete producer exits nonzero.
+A reported ready state is still unsigned and never grants release.
+
+For serial revalidation, generate a **new request with the current live PID and
+current HWNDs after every JVM restart**. Do not reuse historical PID/HWND examples.
+When receipt verification depends on the original host's local attestation key,
+prepare on that already authorized host using the exact guest package and
+unchanged frozen inputs, then transfer the request; do not copy private keys or
+fake portable verification. Keep old error/timeout files intact. Use a new short
+Windows output directory when path length matters, without changing frozen or
+packaged input bytes.
 
 ## Remaining formal closure — do not collapse these into one “missing root”
 
@@ -162,4 +214,5 @@ Build only (no GUI): `build_windows_authority.py --tool probe --runtime <rid>
 [JAB API](https://docs.oracle.com/en/java/javase/21/access/java-access-bridge-api.html),
 [OpenJDK ABI definitions](https://github.com/openjdk/jdk21u/blob/master/src/jdk.accessibility/windows/native/include/bridge/AccessBridgePackages.h),
 [notification icon rectangle](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-shell_notifyicongetrect),
-[GUID lookup ignores HWND/ID](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyiconidentifier).
+[GUID lookup ignores HWND/ID](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyiconidentifier),
+[UIA search scope and raw subtree walking](https://learn.microsoft.com/en-us/dotnet/framework/ui-automation/obtaining-ui-automation-elements).

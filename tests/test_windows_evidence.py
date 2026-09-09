@@ -350,6 +350,45 @@ class ObservationTests(unittest.TestCase):
 
 
 class PrepareTests(unittest.TestCase):
+    def test_discovery_uid_hints_preserve_actual_ids_without_guessing(self):
+        args = SimpleNamespace(
+            provider="tray", tray_name="Fixture", tray_identifier=None, tray_uid=[1000]
+        )
+        self.assertEqual(
+            W.tray_request(args),
+            {
+                "owner_hwnd": None,
+                "uid": None,
+                "guid": None,
+                "name": "Fixture",
+                "discovery_uids": [1000],
+            },
+        )
+        for ids in ([True], [-1], [2**32], [1000, 1000], list(range(33))):
+            with self.subTest(ids=ids), self.assertRaises(ValueError):
+                W.tray_request(SimpleNamespace(**dict(vars(args), tray_uid=ids)))
+        self.assertNotIn(
+            "discovery_uids",
+            W.tray_request(SimpleNamespace(**dict(vars(args), tray_uid=[]))),
+        )
+        with self.assertRaisesRegex(ValueError, "tray provider"):
+            W.tray_request(SimpleNamespace(**dict(vars(args), provider="jab")))
+
+    def test_explicit_identifier_cannot_be_combined_with_discovery_hints(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "tray.json"
+            path.write_text(
+                json.dumps(
+                    {"owner_hwnd": 123, "uid": 1000, "guid": None, "name": "Fixture"}
+                )
+            )
+            args = SimpleNamespace(
+                provider="tray", tray_name=None, tray_identifier=path, tray_uid=[]
+            )
+            self.assertEqual(W.tray_request(args)["uid"], 1000)
+            with self.assertRaisesRegex(ValueError, "no explicit"):
+                W.tray_request(SimpleNamespace(**dict(vars(args), tray_uid=[1000])))
+
     def test_prepare_uses_immutable_work_order_and_preserves_legacy_payload(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td).resolve()
@@ -461,6 +500,108 @@ class PrepareTests(unittest.TestCase):
                 args.tray_identifier = tray_path
                 with self.assertRaisesRegex(ValueError, "GUID ignores HWND"):
                     W.prepare(args)
+
+
+class DiagnosticsTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.request = {
+            "schema_version": "uios.windows-probe-request/v0.10",
+            "pid": 4108,
+        }
+        self.args = SimpleNamespace(
+            request=self.root / "request.json",
+            diagnostics=self.root / "diagnostics.jsonl",
+        )
+        self.args.request.write_bytes(F.canonical_bytes(self.request))
+        self.rows = []
+        self.append("request.bound", {"request_sha256": F.sha_json(self.request)})
+
+    def append(self, stage, details):
+        self.rows.append(
+            {
+                "schema_version": "uios.probe-diagnostic/v0.10.1",
+                "sequence": len(self.rows),
+                "elapsed_ms": len(self.rows) * 100,
+                "stage": stage,
+                "details": details,
+                "release_authoritative": False,
+                "machine_parity_passed": False,
+                "release_eligible": False,
+            }
+        )
+
+    def read(self):
+        self.args.diagnostics.write_bytes(
+            b"".join(F.canonical_bytes(r) for r in self.rows)
+        )
+        return W.diagnose(self.args)
+
+    def test_failed_probe_preserves_native_rect_and_filter_reasons(self):
+        self.append(
+            "tray.get_rect",
+            {
+                "owner_hwnd": 123,
+                "uid": 1000,
+                "rect": {"x": 100, "y": 100, "width": 16, "height": 16},
+                "hresult": 0,
+            },
+        )
+        self.append(
+            "uia.candidate",
+            {
+                "name": "Fixture",
+                "rejection_reasons": ["uia_rectangle_does_not_contain_native_icon"],
+            },
+        )
+        self.append(
+            "uia.search_result",
+            {"complete": True, "exact_matches": 0, "exact_name_hits": 1},
+        )
+        self.append(
+            "probe.failed", {"type": "TrayMatchException", "message": "zero hits"}
+        )
+        value = self.read()
+        self.assertTrue(value["producer_failure_reported"])
+        self.assertFalse(value["producer_completion_reported"])
+        self.assertEqual(value["native_rectangles"][0]["uid"], 1000)
+        self.assertEqual(
+            value["rejection_reason_counts"],
+            {"uia_rectangle_does_not_contain_native_icon": 1},
+        )
+        self.assertFalse(value["release_eligible"])
+        self.assertFalse(value["signature_verified"])
+
+    def test_incomplete_truncated_or_ready_diagnostics_never_grant_acceptance(self):
+        self.assertFalse(self.read()["producer_completion_reported"])
+        self.append("capture.ready", {"frames": 1})
+        self.assertTrue(self.read()["capture_ready_reported"])
+        self.assertFalse(self.read()["machine_parity_passed"])
+        self.append("diagnostics.truncated", {"reason": "budget"})
+        self.assertFalse(self.read()["producer_completion_reported"])
+
+    def test_rejects_changed_request_reordered_records_and_fake_approval(self):
+        self.rows[0]["details"]["request_sha256"] = "e" * 64
+        with self.assertRaisesRegex(ValueError, "exact request"):
+            self.read()
+        self.rows[0]["details"]["request_sha256"] = F.sha_json(self.request)
+        self.rows[0]["sequence"] = 1
+        with self.assertRaisesRegex(ValueError, "reordered"):
+            self.read()
+        self.rows[0]["sequence"] = 0
+        self.rows[0]["release_authoritative"] = True
+        with self.assertRaisesRegex(ValueError, "formal"):
+            self.read()
+
+    def test_duplicate_diagnostic_keys_and_empty_stream_reject(self):
+        self.args.diagnostics.write_bytes(b'{"sequence":0,"sequence":1}\n')
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            W.diagnose(self.args)
+        self.args.diagnostics.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "empty"):
+            W.diagnose(self.args)
 
 
 if __name__ == "__main__":

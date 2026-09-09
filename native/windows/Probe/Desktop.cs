@@ -27,6 +27,7 @@ internal static class Desktop
     [DllImport("user32.dll")] internal static extern nint GetShellWindow();
     [DllImport("user32.dll")] internal static extern nint GetAncestor(nint h, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern nint FindWindowExW(nint parent, nint after, string? cls, string? title);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(nint h, StringBuilder text, int count);
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(nint h, out Rect r);
     [DllImport("user32.dll")] internal static extern bool IsWindowVisible(nint h);
     [DllImport("user32.dll")] internal static extern bool IsIconic(nint h);
@@ -73,36 +74,78 @@ internal static class Desktop
         if (owner != pid || !GetWindowRect(hwnd, out var r) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) throw new IOException("wrong-owner/nonvisible window");
         ClearRectangle(hwnd, r); return r;
     }
-    internal static Rect Tray(nint owner, uint uid, Guid guid, int productPid)
+    internal static Rect Tray(nint owner, uint uid, Guid guid, int productPid, ProbeDiagnostics? diagnostics = null)
     {
         // For nonzero GUID, Shell ignores owner/uid. A supplied product HWND
         // therefore cannot establish ownership of that GUID's icon.
         if (guid != Guid.Empty) throw new IOException("GUID-only tray ownership needs a separately qualified registration producer; this probe supports owner HWND + uid only");
         GetWindowThreadProcessId(owner, out var actual);
+        diagnostics?.Write("tray.owner", new JsonObject { ["requested_pid"] = productPid, ["owner"] = WindowFacts(owner), ["uid"] = uid, ["guid"] = guid.ToString() });
         if (owner == 0 || actual != productPid) throw new IOException("tray registration owner HWND must belong to the measured product PID");
         var id = new IconIdentifier { size = (uint)Marshal.SizeOf<IconIdentifier>(), owner = owner, uid = uid, guid = guid };
-        if (Shell_NotifyIconGetRect(ref id, out var r) != 0) throw new IOException("OS did not resolve this product-owned notification identifier");
+        var hr = Shell_NotifyIconGetRect(ref id, out var r);
+        diagnostics?.Write("tray.get_rect", new JsonObject { ["owner_hwnd"] = owner.ToInt64(), ["uid"] = uid, ["hresult"] = hr, ["rect"] = hr == 0 ? r.Json() : null });
+        if (hr != 0) throw new IOException("OS did not resolve this product-owned notification identifier");
         return r;
     }
-    internal static List<(nint Owner, uint Id, Rect Bounds)> DiscoverTray(int pid)
+    internal static JsonObject WindowFacts(nint h)
     {
-        // Read-only bounded discovery of notification IDs. Unknown GUID-only or
-        // out-of-range registrations remain unresolved, never guessed.
-        var windows = new HashSet<nint>();
-        EnumWindows((h, _) => { GetWindowThreadProcessId(h, out var owner); if (owner == pid) windows.Add(h); return windows.Count <= 16; }, 0);
-        nint cursor = 0;
-        for (int n = 0; n < 512 && windows.Count <= 16; n++)
+        var cls = new StringBuilder(256); bool named = GetClassNameW(h, cls, cls.Capacity) != 0;
+        GetWindowThreadProcessId(h, out var pid); bool bounds = GetWindowRect(h, out var rect);
+        return new() { ["hwnd"] = h.ToInt64(), ["pid"] = pid, ["class_name"] = named ? cls.ToString() : null, ["visible"] = IsWindowVisible(h), ["minimized"] = IsIconic(h), ["rect"] = bounds ? rect.Json() : null, ["dpi"] = GetDpiForWindow(h) };
+    }
+    internal static List<nint> ShellRoots(int pid, Rect icon, ProbeDiagnostics diagnostics)
+    {
+        var roots = new List<nint>(); bool overflow = false;
+        bool enumerated = EnumWindows((h, _) =>
         {
-            cursor = FindWindowExW(new nint(-3), cursor, null, null); if (cursor == 0) break;
+            GetWindowThreadProcessId(h, out var owner);
+            if (owner == pid && IsWindowVisible(h) && !IsIconic(h) && GetWindowRect(h, out var r) && r.L < icon.R && r.R > icon.L && r.T < icon.B && r.B > icon.T)
+            {
+                diagnostics.Write("uia.shell_root", WindowFacts(h));
+                roots.Add(h); if (roots.Count > 32) { overflow = true; return false; }
+            }
+            return true;
+        }, 0);
+        if (overflow) throw new IOException("overlapping shell root inventory exceeds 32-window budget");
+        if (!enumerated) throw new IOException("native shell window enumeration failed");
+        return roots;
+    }
+    internal static List<(nint Owner, uint Id, Rect Bounds)> DiscoverTray(int pid, uint[] ids, ProbeDiagnostics diagnostics)
+    {
+        // Include IME/helper windows without misclassifying them as icons. No
+        // hardcoded framework class or UID 1000: explicit hints remain OS-tested.
+        var windows = new HashSet<nint>();
+        bool enumerated = EnumWindows((h, _) => { GetWindowThreadProcessId(h, out var owner); if (owner == pid) windows.Add(h); return windows.Count <= 128; }, 0);
+        nint cursor = 0; bool messageComplete = false;
+        for (int n = 0; n < 4096 && windows.Count <= 128; n++)
+        {
+            cursor = FindWindowExW(new nint(-3), cursor, null, null); if (cursor == 0) { messageComplete = true; break; }
             GetWindowThreadProcessId(cursor, out var owner); if (owner == pid) windows.Add(cursor);
         }
-        if (windows.Count > 16) throw new IOException("tray owner discovery exceeds 16-window budget; provide the actual identifier");
+        diagnostics.Write("tray.discovery_inventory", new JsonObject { ["product_pid"] = pid, ["product_windows"] = windows.Count, ["top_level_enumeration_complete"] = enumerated, ["message_window_enumeration_complete"] = messageComplete, ["max_windows"] = 128, ["max_os_queries"] = 4096, ["uid_hints"] = new JsonArray(ids.Select(v => JsonValue.Create(v)).ToArray()) });
+        foreach (var h in windows.Take(128)) diagnostics.Write("tray.product_window", WindowFacts(h));
+        if (!enumerated || !messageComplete) throw new IOException("bounded native window inventory incomplete; supply an exact identifier");
+        var pairs = TrayPolicy.DiscoveryPairs(windows.Select(h => h.ToInt64()), ids);
         var found = new List<(nint, uint, Rect)>();
-        foreach (var h in windows) for (uint id = 0; id < 32; id++)
+        foreach (var group in pairs.GroupBy(p => p.Owner))
         {
-            var key = new IconIdentifier { size = (uint)Marshal.SizeOf<IconIdentifier>(), owner = h, uid = id };
-            if (Shell_NotifyIconGetRect(ref key, out var r) == 0 && r.Width > 0 && r.Height > 0) found.Add((h, id, r));
+            var failures = new Dictionary<int, int>();
+            foreach (var pair in group)
+            {
+                var key = new IconIdentifier { size = (uint)Marshal.SizeOf<IconIdentifier>(), owner = new nint(pair.Owner), uid = pair.Id };
+                int hr = Shell_NotifyIconGetRect(ref key, out var r);
+                if (hr == 0 && r.Width > 0 && r.Height > 0)
+                {
+                    diagnostics.Write("tray.discovery_get_rect", new JsonObject { ["owner_hwnd"] = pair.Owner, ["uid"] = pair.Id, ["hresult"] = hr, ["rect"] = r.Json() });
+                    found.Add((new nint(pair.Owner), pair.Id, r));
+                    if (found.Count > 64) throw new IOException("discovery exceeds 64 successful registrations; provide exact identifier");
+                }
+                else failures[hr] = failures.GetValueOrDefault(hr) + 1;
+            }
+            diagnostics.Write("tray.discovery_queries", new JsonObject { ["owner_hwnd"] = group.Key, ["attempted"] = ids.Length, ["unsuccessful_hresult_counts"] = new JsonObject(failures.Select(p => new KeyValuePair<string, JsonNode?>(p.Key.ToString(System.Globalization.CultureInfo.InvariantCulture), JsonValue.Create(p.Value)))) });
         }
+        diagnostics.Write("tray.discovery_result", new JsonObject { ["os_registrations"] = found.Count, ["search_scope"] = "bounded supplied UID set only; not all possible notification IDs" });
         return found;
     }
     internal static void ClearRectangle(nint host, Rect r)

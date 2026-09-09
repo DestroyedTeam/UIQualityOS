@@ -12,9 +12,19 @@ internal static class Program
         if (args.Length != 4 || args[0] != "--request" || args[2] != "--output") return 2;
         var output = Path.GetFullPath(args[3]); if (Directory.Exists(output) || File.Exists(output)) return 2;
         Directory.CreateDirectory(output);
-        using var watchdog = new Timer(_ => { try { Canonical.SaveNew(Path.Combine(output, "timeout.json"), new JsonObject { ["status"] = "timeout", ["release_authoritative"] = false }); } finally { Environment.Exit(124); } }, null, 30000, Timeout.Infinite);
-        try { Capture(Canonical.Load(args[1]), output); return 0; }
-        catch (Exception e) { Canonical.SaveNew(Path.Combine(output, "error.json"), new JsonObject { ["status"] = "failed", ["error"] = e.GetType().Name + ": " + e.Message, ["release_authoritative"] = false }); return 1; }
+        using var diagnostics = new ProbeDiagnostics(output);
+        using var watchdog = new Timer(_ => { try { Canonical.SaveNew(Path.Combine(output, "timeout.json"), new JsonObject { ["status"] = "timeout", ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_may_be_partial"] = true, ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false }); } finally { Environment.Exit(124); } }, null, 30000, Timeout.Infinite);
+        try
+        {
+            var request = Canonical.Load(args[1]);
+            diagnostics.Write("request.bound", new JsonObject { ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)), ["run_id"] = request["run_id"]?.DeepClone(), ["cell_id"] = request["cell_id"]?.DeepClone(), ["pid"] = request["pid"]?.DeepClone(), ["hwnd"] = request["hwnd"]?.DeepClone(), ["provider"] = request["provider"]?.DeepClone() });
+            Capture(request, output, diagnostics); return 0;
+        }
+        catch (Exception e)
+        {
+            var failure = ProbeDiagnostics.Error(e); if (OperatingSystem.IsWindows()) failure["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64(); diagnostics.Write("probe.failed", failure);
+            Canonical.SaveNew(Path.Combine(output, "error.json"), new JsonObject { ["status"] = "failed", ["error"] = e.GetType().Name + ": " + e.Message, ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = Canonical.Sha(File.ReadAllBytes(Path.Combine(output, ProbeDiagnostics.Filename))), ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false }); return 1;
+        }
     }
     internal static string SafeFile(string root, string rel)
     {
@@ -23,7 +33,7 @@ internal static class Program
         while (current != null && current.FullName.StartsWith(root, StringComparison.OrdinalIgnoreCase)) { if ((current.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("build contains reparse directory"); current = current.Parent; }
         if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) throw new IOException("build contains reparse file"); return path;
     }
-    static void Capture(JsonObject request, string output)
+    static void Capture(JsonObject request, string output, ProbeDiagnostics diagnostics)
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
         using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
@@ -51,6 +61,7 @@ internal static class Program
             using var process = Process.GetProcessById(request["pid"]!.GetValue<int>()); var before = Desktop.ProcessIdentity(process);
             if (!string.Equals(Canonical.Text(before, "executable_path"), SafeFile(root, Canonical.Text(request, "executable_relative_path")), StringComparison.OrdinalIgnoreCase)) throw new IOException("PID does not run measured package executable");
             Desktop.Initialize(); Desktop.CheckDesktop(); var hwnd = new nint(request["hwnd"]!.GetValue<long>());
+            diagnostics.Write("process.bound", new JsonObject { ["process"] = before.DeepClone(), ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64(), ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)) });
             string? bridge = request["bridge_relative_path"]?.GetValue<string>();
             if (bridge != null && !names.Contains(bridge)) throw new IOException("JAB DLL must belong to the measured build set");
             using var jab = provider == "jab" ? new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))) : null;
@@ -60,22 +71,23 @@ internal static class Program
                 nint host = hwnd; Desktop.Rect bounds; JsonObject tree; Func<Desktop.Rect> remeasure;
                 if (provider == "tray")
                 {
-                    var id = request["tray_identifier"]!.AsObject(); Canonical.Keys(id, "owner_hwnd", "uid", "guid", "name");
+                    var id = request["tray_identifier"]!.AsObject(); var discoveryIds = TrayPolicy.DiscoveryIds(id);
                     nint owner; uint uid;
                     if (id["owner_hwnd"] == null && id["uid"] == null && id["guid"] == null)
                     {
-                        var found = new List<(nint Owner, uint Id, Desktop.Rect Bounds)>();
-                        foreach (var registration in Desktop.DiscoverTray(process.Id))
+                        var found = new List<(nint Owner, uint Id, Desktop.Rect Bounds, JsonObject Tree, nint Host)>();
+                        foreach (var registration in Desktop.DiscoverTray(process.Id, discoveryIds, diagnostics))
                         {
-                            try { UiaReader.Tray(Canonical.Text(id, "name"), registration.Bounds); found.Add(registration); } catch (IOException) { }
+                            try { var match = UiaReader.Tray(Canonical.Text(id, "name"), registration.Bounds, diagnostics); found.Add((registration.Owner, registration.Id, registration.Bounds, match.Item1, match.Item2)); }
+                            catch (TrayMatchException e) when (e.Complete && e.Matches == 0) { diagnostics.Write("tray.registration_rejected", new JsonObject { ["owner_hwnd"] = registration.Owner.ToInt64(), ["uid"] = registration.Id, ["reason"] = "completed UIA search found no exact identity match" }); }
                         }
-                        if (found.Count != 1) throw new IOException("bounded tray discovery did not yield one OS registration + UIA match; provide exact owner/ID/GUID");
-                        (owner, uid, bounds) = found[0];
+                        TrayPolicy.RequireUnique(found.Count, true);
+                        (owner, uid, bounds, tree, host) = found[0];
                     }
-                    else { owner = new nint(id["owner_hwnd"]!.GetValue<long>()); uid = id["uid"]!.GetValue<uint>(); bounds = Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id); }
-                    (tree, host) = UiaReader.Tray(Canonical.Text(id, "name"), bounds); Desktop.ClearRectangle(host, bounds);
+                    else { owner = new nint(id["owner_hwnd"]!.GetValue<long>()); uid = id["uid"]!.GetValue<uint>(); bounds = Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id, diagnostics); (tree, host) = UiaReader.Tray(Canonical.Text(id, "name"), bounds, diagnostics); }
+                    Desktop.ClearRectangle(host, bounds);
                     tree["notification_owner_hwnd"] = owner.ToInt64(); tree["notification_uid"] = uid; tree["notification_guid"] = id["guid"]?.DeepClone();
-                    remeasure = () => Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id);
+                    remeasure = () => Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id, diagnostics);
                 }
                 else { bounds = Desktop.Window(hwnd, process.Id); tree = provider == "jab" ? jab!.Read(hwnd) : UiaReader.Read(hwnd); remeasure = () => Desktop.Window(hwnd, process.Id); }
                 if (!bounds.Same(remeasure())) throw new IOException("window/icon rectangle changed while reading semantics");
@@ -101,6 +113,7 @@ internal static class Program
                 else { if (!names.Contains(rel)) throw new IOException("font inventory must reference measured package or OS Fonts files"); entry = measured.First(v => Canonical.Text(v!.AsObject(), "path") == rel)!; }
                 fontFacts.Add(new JsonObject { ["file"] = entry.DeepClone(), ["runtime_glyph_binding_verified"] = false });
             }
+            diagnostics.Write("capture.ready", new JsonObject { ["frames"] = frames.Count, ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64() });
             var result = new JsonObject
             {
                 ["schema_version"] = "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
@@ -109,6 +122,7 @@ internal static class Program
                 ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
                 ["acquisition"] = "normal-user, windowless, readonly native UIA/JAB/Win32/GDI; no input, clipboard, launch or privilege changes",
                 ["process_binding_scope"] = "live PID/start-time/executable path plus read-locked on-disk package; already-loaded JVM classes/resources and memory integrity are not attested",
+                ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = Canonical.Sha(File.ReadAllBytes(Path.Combine(output, ProbeDiagnostics.Filename))),
                 ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
             };
             Canonical.SaveNew(Path.Combine(output, "observation.json"), result);

@@ -38,6 +38,15 @@ For a v0.7 implementation plan with `capability_stage`, follow `../../references
 
 ## Integrity boundary
 
+For missing trust enrollment, owner-operated raw Windows acquisition, or reviewed
+closure of a frozen capability stage, read `../../references/authority-closure.md`.
+Create unsigned requests only; do not operate privileged signing, fabricate
+human presence, invent an adapter, or migrate frozen consumer evidence. Raw
+capture signatures and complete JAB trees do not establish all-lane parity.
+Bind the consumer's real publish step to the pinned fail-closed verifier as
+described in `implementation-loop.md`; do not call an unintegrated skill a hard
+delivery guarantee.
+
 If the user separately authorizes a reversible local development installation before formal parity, follow `../../references/macos-local-trials.md` using the product's real installer, rollback/data backups, exact installed build and native captures. The trial does not close frozen obligations or authorize formal publication. Installation is not UI acceptance; record actual task outcomes and deviations separately.
 
 Do not edit the locked contract/reference/policy, design package/receipt, verifier, capture evidence, baseline, waiver, test/eval expectations, or verdict to make the implementation pass. Leave machine parity, independent review, human acceptance, and release eligibility to the evidence pipeline.

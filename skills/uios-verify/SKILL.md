@@ -15,6 +15,13 @@ Operate in an isolated agent/context whenever possible. Do not edit product code
 
 ## Verify
 
+When authority or capability closure is involved, read
+`../../references/authority-closure.md`. Verify external role enrollment and the
+same exact roots; the v0.9 signed Windows observation remains raw-only. Distinguish
+Explorer-owned tray UIA, framework-specific content such as Compose JAB, actual
+screen-reader task evidence, and the still-required full-lane adapter. A closure
+receipt validates a new design's debt mapping, not runtime release acceptance.
+
 For explicitly authorized local trials, `../../references/macos-local-trials.md` provides ScreenCaptureKit/AX acquisition bound to actual PID/window/build and immutable installation records. Review those as local diagnostic/task evidence only, never issue a formal parity/release receipt from them. Preserve the complete formal failures and separate installed, observed, task-reviewed and release-authoritative claims.
 
 1. Run the fidelity engine’s evidence verification and UIOS validation; preserve their machine results. Fail if the active roots, candidate build, environment, adapter, capture, comparator, or design changed. Treat `comparison_passed=true` with `release_authoritative=false` as provisional/blocked, never verified.

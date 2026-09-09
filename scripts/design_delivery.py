@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import mimetypes
 import os
@@ -18,6 +19,7 @@ import re
 import shutil
 import stat
 import sys
+import types
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
@@ -3360,23 +3362,20 @@ def validate_package(
     errors: list[str] = []
     package_targets = delivery_targets(context, extension_valid=extension_valid)
     package_target_set = set(package_targets)
+    package_keys = {
+        "schema_version", "run_id", "mode", "bindings", "status", "coverage", "artifacts",
+    }
+    if isinstance(value, dict) and value.get("schema_version") == "uios.design-package/v0.9":
+        package_keys.add("capability_closure")
     if not exact_keys(
         value,
-        {
-            "schema_version",
-            "run_id",
-            "mode",
-            "bindings",
-            "status",
-            "coverage",
-            "artifacts",
-        },
+        package_keys,
         "package",
         errors,
     ):
         return errors
-    if value.get("schema_version") != "uios.design-package/v0.4":
-        errors.append("package.schema_version must be uios.design-package/v0.4")
+    if value.get("schema_version") not in {"uios.design-package/v0.4", "uios.design-package/v0.9"}:
+        errors.append("package.schema_version must be uios.design-package/v0.4 or v0.9")
     if value.get("run_id") != context.get("run_id") or value.get("mode") != context.get(
         "mode"
     ):
@@ -3860,6 +3859,14 @@ def validate_run(
             extension_valid=extension_valid,
         )
     )
+    if package.get("schema_version") == "uios.design-package/v0.9":
+        spec = importlib.util.spec_from_file_location("uios_design_closure", PLUGIN_ROOT / "scripts/capability_closure.py")
+        closure = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(closure)
+        errors.extend(closure.validate(
+            types.SimpleNamespace(**globals()), repo, run, context, style_fit, package,
+            _validation_stack + (run_id,),
+        ))
     frozen = False
     lock_path = run / "direction-lock.json"
     if lock_path.exists():

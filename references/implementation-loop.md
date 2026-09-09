@@ -74,7 +74,23 @@ Do not conflate these states:
 | Missing/failed cell or lane | Implementation is not conformant or not demonstrated |
 | Full release chain passed | Exact candidate accepted within the frozen contract and environment |
 
-UIOS currently ships no release-authoritative OS capture broker. Therefore its present adapters cannot establish the final release state. This update improves implementation discipline and repair evidence; it does not silently remove that blocker or guarantee that an agent outside this workflow cannot ignore it.
+UIOS currently ships no **complete all-lane release-authoritative OS capture broker**. The v0.9 protected owner tool and Windows raw observation do not change this boundary; see `authority-closure.md` for installation, enrollment, native acquisition and reviewed debt closure. Present raw collectors cannot establish the final release state. Do not silently remove that blocker or claim that an agent outside this workflow cannot ignore it.
+
+### Make delivery depend on the gate, not on an agent's final message
+
+Wire `ui_os.py release-check <repo> --require-human --json` into the product's
+existing publish/distribution job as a required step before publication. Pin the
+reviewed plugin/verifier version independently of the implementation branch and
+preserve its nonzero exit status; never use `|| true`, `continue-on-error`, an
+optional manual checklist, or a self-reported score. Keep ordinary compilation
+available for the compare/repair loop; a build is not an accepted delivery.
+
+This integration must be made explicitly in each consuming project's existing
+release pipeline; installing a skill cannot force arbitrary external build jobs
+or stop a model from ignoring the skill. Report `delivery_gate_integration=pending`
+until the real publish path has demonstrated both a failing rejection and a
+passing authorized candidate. Do not install speculative CI files or manipulate
+another project's pipeline from plugin maintenance.
 
 ## Existing-run upgrade
 

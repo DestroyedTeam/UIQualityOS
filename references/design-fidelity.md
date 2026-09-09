@@ -117,12 +117,12 @@ All adapters implement the same capture protocol and normalized facts; they do n
 - Web: Playwright screenshots, ARIA snapshots, deterministic viewport/theme/locale/clock, interaction traces, and an accessibility scanner.
 - Apple: XCUITest launch fixtures, screenshots/element snapshots, focus/input traces, and accessibility audit.
 - Android: Compose/View semantics, device screenshots, deterministic test clock/fixtures, interaction and accessibility evidence.
-- Windows: UI Automation/WinApp inspection, screenshots, invoke/focus traces, Narrator/accessibility evidence.
+- Windows: UI Automation/WinApp inspection and, where required by the framework, Java Access Bridge; screenshots, invoke/focus traces, screen-reader task evidence. Explorer-owned tray UIA and app-owned Compose JAB are separate provenance claims; see `authority-closure.md`.
 - Qt/Linux: QTest/QAccessible plus window capture or Squish visual/interaction verification.
 
 An adapter may be implemented later, but a required release cell cannot silently skip until it exists.
 
-The v0.5 reference implementation intentionally ships **no**
+The current reference implementation ships **no complete all-lane**
 release-authoritative OS capture broker yet. Existing macOS and generic adapter
 policies can produce provisional, signed comparison evidence, but an adapter
 still selects its screenshot input; therefore `release_authoritative` and
@@ -130,7 +130,10 @@ still selects its screenshot input; therefore `release_authoritative` and
 active binding. Web, Windows, Linux, Android, iOS, and macOS each need a trusted
 process/window/device/browser capture broker before release can succeed. Do
 not describe protocol support or `comparison_passed` as production runtime
-attestation support.
+attestation support. v0.9 adds public authority setup, protected Windows owner
+signing and raw native observation components; these are cross-compiled, not
+Windows-runtime validated or formal adapter enrollment. They do not change any
+of the release conditions above.
 
 ## Reference CLI sequence
 
@@ -159,8 +162,9 @@ activate <repo> --run <run> --review-receipt <receipt> \
 Invoke `capture` once for every contract cell, then re-run `verify`. The
 production trust root is provisioned at the platform system path by an
 administrator/user-presence flow; enrollments and signing keys remain outside
-the agent's write domain. UIOS intentionally has no command that creates its
-own release authority. Until a target OS broker is installed, stop after the
+the agent's write domain. `authority-closure.md` supplies explicit owner-run
+setup and signed-request commands, never an agent-operated shortcut to release
+authority. Until a complete target OS broker is installed, stop after the
 provisional comparison report: `activate` and `release-check` must fail. Once
 that broker exists, run `scripts/ui_os.py release-check <repo> --require-human
 --json`; activation itself still leaves editable verdict fields

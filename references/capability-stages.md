@@ -60,3 +60,12 @@ A separately user-authorized, reversible local trial can proceed without closing
 The comparator retains raw observations for diagnosis, but an unresolved native obligation forces its affected lane(s) to unsupported/unverified. Reference fallbacks block visual, geometry, token and asset parity. No all-pass adapter payload, unrelated target's pass, human override, average score or functioning keyboard can compensate. Both delivery and product release remain false independently of the OS capture broker blocker.
 
 A frozen stage never auto-closes. Resolve its obligations with actual target evidence, re-render/review native reference differences, obtain selection for material changes, and freeze a new complete design plus new implementation candidate. Do not change frozen hashes, broaden pixel tolerances, delete obligations in place, or use a staged parent for reduced-budget inheritance to erase its debt. Until capability closure is explicitly reviewed, that parent cannot authorize a debt-free reduced-budget extension. Release still requires the full normal runtime evidence chain.
+
+For the guarded v0.9 route, read `authority-closure.md` and use
+`capability_closure.py begin → prepare-review → attach-receipt`. It preserves the
+frozen staged parent, creates an unauthorized successor with all obligations
+still present, requires root-enrolled independent resolution of every obligation,
+and then requires the ordinary complete new design selection/review/freeze.
+Dropping cells/lanes, changing comparison policies, switching a cell's policy or
+self-approving the closure is rejected. This route supplies neither missing native
+capabilities nor formal capture authority; real target evidence must precede closure.

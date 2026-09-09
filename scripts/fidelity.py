@@ -1214,6 +1214,12 @@ def build_implementation_plan(repo: Path, run_id: str) -> tuple[dict[str, Any], 
         ),
     }
     protected_files = []
+    package = read_json(design_run / "package.json", label="design package", anchor=repo)
+    closure = package.get("capability_closure")
+    if isinstance(closure, dict):
+        ref = closure.get("resolution_receipt_ref")
+        cas_read(design_run, ref, "capability closure receipt")
+        protected.add(design_run / ref["path"])
     if stage is not None:
         for item in stage["design_assessments"] + stage["runtime_obligations"]:
             for ref in item["evidence_refs"]:
@@ -1748,6 +1754,14 @@ def pinned_trust_root(expected_sha256: Any) -> tuple[dict[str, Any], Path]:
             raise FidelityError(
                 "production release trust cannot run as uid 0 without an external user-presence broker"
             )
+        if sys.platform == "win32":
+            spec = importlib.util.spec_from_file_location("uios_system_trust", PLUGIN_ROOT / "scripts/trust_store.py")
+            module = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(module)
+            try:
+                return module.read_root(expected_sha256)
+            except (OSError, ValueError) as exc:
+                raise FidelityError(str(exc)) from exc
         if sys.platform == "darwin":
             configured = Path(
                 "/Library/Application Support/UI Quality OS/trust-root.json"

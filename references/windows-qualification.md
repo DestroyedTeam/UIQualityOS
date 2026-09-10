@@ -1,4 +1,4 @@
-# Windows producer qualification workbench (v0.11/v0.12)
+# Windows producer qualification workbench (v0.11/v0.12/v0.13)
 
 This is executable acquisition/qualification infrastructure, **not a completed
 all-lane release broker**. It does not enroll a role, install a root, accept a
@@ -29,6 +29,12 @@ The next opt-in v0.12 candidate adds JAB text/selection and virtual-focus endpoi
 queries, bounded dense frame acquisition, runtime preflight, and a working raw
 ten-lane coordinator interface. See `windows-measurement-broker.md`; do not
 replace the installed stable tool or an in-flight campaign's exact pins.
+
+v0.13 additionally implements distinct DXGI output-present acquisition and a
+strict original-byte inspector. See `windows-presentation.md`; it keeps stale
+first-frame/pointer/timeout evidence instead of treating a foreground HWND as
+product paint proof. It is a separately pinned candidate, not an installed or
+Windows-qualified successor. The serial operator owns native execution.
 
 ## Implemented in this increment
 
@@ -67,7 +73,7 @@ replace the installed stable tool or an in-flight campaign's exact pins.
 | content | v0.12 JAB TextInfo/Range/Selection raw UTF-16, separate from names | Real JAB content qualification, UIA TextPattern, rendered content/locale parity |
 | assets | Read-locked package file set | Prove the live renderer used each bound asset/font, not merely that it shipped |
 | interaction | Passive raw OS event records | Qualified invoked-action → observed-outcome trace for each frozen transition; no event-to-action inference |
-| motion | v0.12 original dense PNG sequence and actual acquisition cadence | Compositor presentation timing and easing/interruption/settle/reduced-motion campaign |
+| motion | v0.12 dense GDI acquisition; v0.13 raw DXGI output-present QPC and original ROI sequence | Native qualification plus product-paint correlation and easing/interruption/settle/reduced-motion producers/campaign |
 | accessibility | Raw UIA/JAB, OS contrast facts | Actual approved screen-reader/version/task execution and observable results; keyboard/contrast is not AT |
 | focus | Product Win32 events; v0.12 JAB virtual-focus endpoints and isSameObject tree binding | Continuous traversal, task correlation, origin restoration; Explorer focus separately attributed |
 | compiled/runtime mapping | `jar-symbols --match` verifies a real JVM declaration and exact JAR | Unique component↔declared-symbol↔loaded bytecode/rendered-instance provenance; no source extension-name guessing |

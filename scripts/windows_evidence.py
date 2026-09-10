@@ -44,6 +44,8 @@ ENV_KEYS = {
 
 def observation_schema(request):
     version = request.get("schema_version")
+    if "presentation_capture" in request and version != "uios.windows-probe-request/v0.13":
+        raise ValueError("presentation requires an explicit v0.13 request")
     if "motion_capture" in request and version != "uios.windows-probe-request/v0.12":
         raise ValueError("dense motion requires an explicit v0.12 request")
     if version == "uios.windows-probe-request/v0.10":
@@ -55,12 +57,12 @@ def observation_schema(request):
         if type(duration) is not int or not 1000 <= duration <= 10000:
             raise ValueError("passive event duration must be 1000-10000 ms")
         return "uios.windows-probe-observation/v0.11"
-    if version == "uios.windows-probe-request/v0.12":
-        module("windows_motion").validate_spec(request)
+    if version in {"uios.windows-probe-request/v0.12", "uios.windows-probe-request/v0.13"}:
+        module("windows_motion" if version.endswith("/v0.12") else "windows_presentation").validate_spec(request)
         if "event_duration_ms" not in request or (request["event_duration_ms"] is not None and
             (type(request["event_duration_ms"]) is not int or not 1000 <= request["event_duration_ms"] <= 10000)):
-            raise ValueError("v0.12 passive event duration must be null or 1000-10000 ms")
-        return "uios.windows-probe-observation/v0.12"
+            raise ValueError("v0.12/v0.13 passive event duration must be null or 1000-10000 ms")
+        return version.replace("-request/", "-observation/")
     raise ValueError("unknown native probe request")
 
 
@@ -352,6 +354,7 @@ def diagnose(args):
         observation_bound = True
         inspect_events(request, observed, path.parent)
         module("windows_motion").inspect(request, observed, path.parent, module("fidelity"))
+        module("windows_presentation").inspect(request, observed, path.parent, module("fidelity"), module("windows_motion").validate_png)
     expected_name = None
     name_mismatches = []
     for r in records:
@@ -483,6 +486,11 @@ def prepare(args):
         payload.update(schema_version="uios.windows-probe-request/v0.12", event_duration_ms=getattr(args, "event_duration_ms", None),
                        motion_capture={"target_fps": args.motion_fps, "duration_ms": args.motion_duration_ms})
         observation_schema(payload)
+    if getattr(args, "presentation_duration_ms", None) is not None or getattr(args, "presentation_max_frames", None) is not None:
+        payload.update(schema_version="uios.windows-probe-request/v0.13", event_duration_ms=getattr(args, "event_duration_ms", None),
+                       presentation_capture={"duration_ms": getattr(args, "presentation_duration_ms", None),
+                                             "max_frames": 301 if getattr(args, "presentation_max_frames", None) is None else args.presentation_max_frames})
+        observation_schema(payload)
     return {
         "request": a.new_json(args.output, payload),
         "work_order_sha256": order["work_order_sha256"],
@@ -526,6 +534,7 @@ def inspect(args):
     folder = Path(args.observation).resolve().parent
     events = inspect_events(request, observed, folder)
     motion = module("windows_motion").inspect(request, observed, folder, f)
+    presentation = module("windows_presentation").inspect(request, observed, folder, f, module("windows_motion").validate_png)
     last_ms = -1
     for index, frame in enumerate(frames):
         if (
@@ -601,6 +610,7 @@ def inspect(args):
         "compiled_symbol_runtime_binding_verified": False,
         "passive_event_trace": events,
         "dense_motion_trace": motion,
+        "output_presentation_trace": presentation,
         "signature_verified": False,
         "release_authoritative": False,
         "machine_parity_passed": False,
@@ -839,6 +849,8 @@ def main():
     a.add_argument("--event-duration-ms", type=int, help="optional passive WinEvent window, 1000-10000 ms; no input/task acceptance")
     a.add_argument("--motion-fps", type=int, choices=[30, 60], help="opt-in dense original-size capture; requires --samples 1 and --motion-duration-ms")
     a.add_argument("--motion-duration-ms", type=int, help="dense capture window 1000-5000 ms; no input injection")
+    a.add_argument("--presentation-duration-ms", type=int, help="opt-in distinct DXGI output-present capture, 1000-5000 ms; requires one semantic snapshot and no GDI-motion flags")
+    a.add_argument("--presentation-max-frames", type=int, help="DXGI PNG budget 1-301, default 301; exhausting it before the full window is a failure")
     b = sub.add_parser("inspect")
     b.add_argument("--request", required=True)
     b.add_argument("--observation", required=True)

@@ -124,6 +124,7 @@ def derive(source, case, nonce):
         value["tray_identifier"]["name"] += " [UIOS negative identity]"
     elif case == "passive-events":
         value.pop("motion_capture", None)
+        value.pop("presentation_capture", None)
         value.update(schema_version="uios.windows-probe-request/v0.11", event_duration_ms=5000, samples=1)
     return value
 
@@ -304,7 +305,8 @@ def inspect_case(args):
     entries = collection.get("files", [])
     request_limit = load(safe_path(args.suite) / case["request"])
     motion_count = evidence_module().module("windows_motion").validate_spec(request_limit) if request_limit.get("schema_version") == "uios.windows-probe-request/v0.12" else 0
-    if collection.get("schema_version") != "uios.qualification-collection/v0.11" or not 1 <= len(entries) <= 64 + motion_count or any(collection.get(k) is not False for k in FLAGS):
+    present_count = evidence_module().module("windows_presentation").validate_spec(request_limit) if request_limit.get("schema_version") == "uios.windows-probe-request/v0.13" else 0
+    if collection.get("schema_version") != "uios.qualification-collection/v0.11" or not 1 <= len(entries) <= 64 + motion_count + present_count or any(collection.get(k) is not False for k in FLAGS):
         raise ValueError("invalid collection manifest")
     seen = set()
     for e in entries:
@@ -366,6 +368,13 @@ def inspect_case(args):
     passed = False
     detail = None
     if args.case in {"baseline", "passive-events"}:
+        if not (output / "observed/observation.json").exists():
+            # An expected-positive producer may fail, e.g. DXGI access lost or
+            # an exhausted pixel budget. Keep the original failure consumable;
+            # do not replace it with FileNotFoundError or a negative-case pass.
+            return {"case_id": args.case, "raw_case_behavior_matched": False, "native_exit_code": receipt["exit_code"],
+                    "failure_classification": "native_observation_unavailable", "detail": d,
+                    "independent_qualification": "pending", "all_lane_broker_qualified": False, **FLAGS}
         observed = load(output / "observed/observation.json")
         hashes = {e["path"]: e["sha256"] for e in manifest["files"]}
         if observed.get("observer_executable_sha256") != hashes["UIOSProbe.exe"] or observed.get("observer_assembly_sha256") != hashes["UIOSProbe.dll"]:

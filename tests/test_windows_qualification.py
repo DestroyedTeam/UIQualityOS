@@ -181,6 +181,16 @@ class QualificationTests(unittest.TestCase):
             Q.run_case(SimpleNamespace(output=self.root / "never-created"))
         self.assertFalse((self.root / "never-created").exists())
 
+    def test_expected_positive_native_failure_preserves_original_error_not_missing_file(self):
+        Q.prepare(self.args)
+        failed = self.negative_fixture("baseline", {"type": "COMException", "message": "fixture DXGI access lost", "hresult": -2005270490})
+        result = Q.inspect_case(failed)
+        self.assertFalse(result["raw_case_behavior_matched"])
+        self.assertEqual(result["failure_classification"], "native_observation_unavailable")
+        self.assertTrue(result["detail"]["producer_failure_reported"])
+        self.assertIn("fixture DXGI access lost", str(result["detail"]["terminal_errors"]))
+        self.assertFalse(result["release_eligible"])
+
 
 if __name__ == "__main__":
     unittest.main()

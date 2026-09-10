@@ -1,7 +1,7 @@
 {
   "name": "ui-quality-os",
-  "version": "0.12.0-rc.1+codex.20260910040502",
-  "description": "Candidate: JAB text/selection and virtual-focus endpoints, dense original Windows frames, runtime preflight and a pinned ten-lane raw coordinator. New producers are cross-compiled/host-tested, not Windows-qualified, a protected broker or release authority.",
+  "version": "0.13.0-rc.1+codex.20260910083402",
+  "description": "Candidate: native DXGI output-present timeline, original measured-ROI frames, stale/pointer/timeout classification and strict pinned raw broker inspection. Cross-built and host-tested only; not Windows-qualified, installed, product-paint proof or release authority.",
   "author": {
     "name": "Local developer"
   },

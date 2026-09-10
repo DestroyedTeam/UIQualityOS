@@ -5,6 +5,11 @@ all-lane release broker**. It fills previously missing Windows shell UIA, Compos
 JAB and compiled-declaration acquisition. No product, frozen run, VM, signing key
 or user permission is modified by plugin installation.
 
+For the separate v0.13 DXGI output-present candidate and the GDI stale-first-frame
+problem, read `windows-presentation.md`. It adds native timestamped acquisition,
+not product paint proof or completed Windows qualification. Keep the initial GDI
+snapshot, output timeline, renderer causality and formal release verdict distinct.
+
 ## What is now implemented
 
 - `assets/probes/win-x64/UIOSProbe.exe` and `win-arm64/UIOSProbe.exe`: a .NET 8

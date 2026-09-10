@@ -174,6 +174,19 @@ internal static class Desktop
         }
         finally { if (previous != 0) SelectObject(mem, previous); if (bmp != 0) DeleteObject(bmp); if (mem != 0) DeleteDC(mem); if (dc != 0) ReleaseDC(0, dc); }
     }
+    internal static byte[] PresentationPng(byte[] bgr, int width, int height)
+    {
+        // DXGI B8G8R8A8_UNORM desktop alpha is not a product opacity measure.
+        // Preserve the B/G/R bytes and encode RGB without compositing a cursor.
+        var image = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr32, null, bgr, checked(width * 4));
+        var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(image));
+        using var stream = new MemoryStream(); encoder.Save(stream); return stream.ToArray();
+    }
+    internal static JsonObject PresentationForeground()
+    {
+        var hwnd = GetForegroundWindow(); GetWindowThreadProcessId(hwnd, out uint pid);
+        return new JsonObject { ["hwnd"] = hwnd.ToInt64(), ["pid"] = pid };
+    }
     internal static JsonObject EnvironmentFacts(nint hwnd)
     {
         var high = new HighContrast { size = (uint)Marshal.SizeOf<HighContrast>() };

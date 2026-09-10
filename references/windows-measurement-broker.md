@@ -1,4 +1,4 @@
-# Windows raw measurement coordinator (v0.12 candidate)
+# Windows raw measurement coordinator (v0.12/v0.13 candidates)
 
 This increment contains executable producers and orchestration, not an owner
 checklist. It is still **not** the protected OS release broker. No signing role,
@@ -7,6 +7,14 @@ VM is changed by preparing this tool. A successful raw result cannot satisfy the
 core's v0.5 attested-capture requirement or remove its current release rejection.
 
 ## Actual new producers
+
+**Distinct DXGI output-present timeline (v0.13):** see
+`windows-presentation.md`. `--presentation-duration-ms` selects a native
+Desktop Duplication backend, not GDI with renamed timestamps. It retains first
+frames, timeouts, QPC present/mouse times, original measured-ROI pixels and native
+update metadata; the inspector recomputes freshness classes without asserting
+product paint. It uses a separate v0.13 request/job/projection. Changed binaries
+are not qualified by the earlier 0.11 campaign or by host tests.
 
 **JAB text and virtual focus:** the packaged bridge is queried through
 `getAccessibleTextInfo`, `getAccessibleTextRange`,
@@ -64,11 +72,11 @@ bindings). `collect` actually invokes that pinned EXE via the read-locked,
 non-elevated runtime-preflight runner; there is no arbitrary command hook or
 caller-supplied pass field. It preserves `native/` raw collection and writes a
 separate `broker-measurements.json`. `inspect` rechecks original package/request/
-collection/producers/PNG/diagnostic/event/motion bindings, recomputes all lane
+collection/producers/PNG/diagnostic/event/motion/presentation bindings, recomputes all lane
 projections, and rejects an edited stored projection. Missing or partial raw
 facts cannot be compensated by other lanes. Collection is not a task driver.
 
-The `uios.windows-lane-measurements/v0.12` API always emits visual, geometry,
+The `uios.windows-lane-measurements/v0.12` (or presentation-enabled `/v0.13`) API always emits visual, geometry,
 semantic, tokens, content, assets, interaction, motion, accessibility and focus.
 Each field has original-file SHA and JSON-pointer provenance. Actual acquired
 fields are in `measurements`; non-substituting facts such as OS colors, action
@@ -88,9 +96,10 @@ traversal. The core capture/release checker is intentionally unchanged.
 2. **Task/AT observation:** implement continuous virtual-focus and actual
    invoked-action/outcome correlation, plus NVDA speech/task evidence; add UIA
    TextPattern when the target needs it. No handwritten task-pass boolean.
-3. **Presentation/motion analysis:** compositor-frame timing, duration/easing,
-   interruption and reduced-motion scenario measurements; dense GDI data is a
-   raw input, not this completed producer.
+3. **Presentation/motion analysis:** v0.13 implements raw DXGI output-present QPC
+   acquisition, still awaiting native qualification. Product-paint causality,
+   duration/easing, interruption and reduced-motion scenario producers remain
+   missing; neither dense GDI nor an output timestamp is their substitute.
 4. **Protected broker:** isolate the measured coordinator/IPC and signer custody,
    bind producer/runtime/cell roots, then integrate the v0.5 adapter transport
    with independently enrolled roles. Never wrap the current caller-writable
@@ -101,7 +110,7 @@ traversal. The core capture/release checker is intentionally unchanged.
    review exact binaries, not source build output. Then run every frozen product
    cell/lane and verify actual publish-path rejection.
 
-Steps 1–4 need code. Step 5 needs original native execution and independent
+Steps 1–4 still need code beyond the raw producers described above. Step 5 needs original native execution and independent
 review; none is satisfied by root installation or an owner checkbox. Changes in
 product design still require a new legal design/review/freeze, not edits to old
 capability debt or a new baseline copied from runtime.

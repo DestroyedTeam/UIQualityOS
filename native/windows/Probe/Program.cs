@@ -48,15 +48,18 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
         using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
+        bool presentationRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.13";
         bool motionRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.12";
-        bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11" || motionRequest;
+        bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11" || motionRequest || presentationRequest;
         var keys = new List<string> { "schema_version", "run_id", "cell_id", "target", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "build_path", "executable_relative_path", "expected_files", "expected_file_set_sha256", "pid", "hwnd", "provider", "bridge_relative_path", "tray_identifier", "font_files", "samples", "interval_ms", "selectors", "selector_binding_sha256" };
         if (eventRequest) keys.Add("event_duration_ms");
         if (motionRequest) keys.Add("motion_capture");
+        if (presentationRequest) keys.Add("presentation_capture");
         Canonical.Keys(request, keys.ToArray());
         if ((!eventRequest && Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10") || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
         int eventDuration = eventRequest && request["event_duration_ms"] != null ? request["event_duration_ms"]!.GetValue<int>() : 0;
-        if (eventRequest && !(motionRequest && request["event_duration_ms"] == null) && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
+        if (eventRequest && !((motionRequest || presentationRequest) && request["event_duration_ms"] == null) && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
+        if (presentationRequest) PresentationPolicy.Spec(request);
         if (motionRequest)
         {
             var spec = request["motion_capture"]!.AsObject(); Canonical.Keys(spec, "target_fps", "duration_ms");
@@ -137,6 +140,19 @@ internal static class Program
                     Desktop.CheckDesktop();
                     if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("motion process identity changed");
                 }, diagnostics);
+            JsonObject? presentationRecord = null;
+            if (presentationRequest)
+            {
+                var roi = new DxgiInterop.Rect { L = motionBounds.L, T = motionBounds.T, R = motionBounds.R, B = motionBounds.B };
+                presentationRecord = PresentationSampler.Capture(request, output, process.Id, motionHost.ToInt64(), motionBounds.Json(),
+                    () => new DesktopDuplication(roi), () =>
+                    {
+                        Desktop.CheckDesktop();
+                        if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("presentation process identity changed");
+                        if (!motionBounds.Same(motionRemeasure!())) throw new IOException("presentation target rectangle changed");
+                        Desktop.ClearRectangle(motionHost, motionBounds);
+                    }, Desktop.PresentationForeground, Desktop.PresentationPng, diagnostics);
+            }
             var fontFacts = new JsonArray();
             foreach (var item in request["font_files"]!.AsArray())
             {
@@ -159,17 +175,18 @@ internal static class Program
             diagnostics.Write("capture.ready", new JsonObject { ["frames"] = frames.Count, ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64() });
             var result = new JsonObject
             {
-                ["schema_version"] = motionRequest ? "uios.windows-probe-observation/v0.12" : eventRequest ? "uios.windows-probe-observation/v0.11" : "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
+                ["schema_version"] = presentationRequest ? "uios.windows-probe-observation/v0.13" : motionRequest ? "uios.windows-probe-observation/v0.12" : eventRequest ? "uios.windows-probe-observation/v0.11" : "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
                 ["captured_at"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), ["observer_executable_sha256"] = Canonical.Sha(File.ReadAllBytes(Environment.ProcessPath!)), ["observer_assembly_sha256"] = Canonical.Sha(File.ReadAllBytes(typeof(Program).Assembly.Location)),
                 ["process"] = before, ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)), ["frames"] = frames, ["font_inventory"] = fontFacts,
                 ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
-                ["acquisition"] = "normal-user, windowless, readonly native UIA/JAB/Win32/GDI; no input, clipboard, launch or privilege changes",
+                ["acquisition"] = "normal-user, windowless, readonly native UIA/JAB/Win32/GDI" + (presentationRequest ? " plus distinct DXGI output-present acquisition" : "") + "; no input, clipboard, launch or privilege changes",
                 ["process_binding_scope"] = "live PID/start-time/executable path plus read-locked on-disk package; already-loaded JVM classes/resources and memory integrity are not attested",
                 ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = diagnostics.Seal(),
                 ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
             };
             if (eventRecord != null) result["passive_events"] = eventRecord;
             if (motionRecord != null) result["motion_capture"] = motionRecord;
+            if (presentationRecord != null) result["presentation_capture"] = presentationRecord;
             Canonical.SaveNew(Path.Combine(output, "observation.json"), result);
         }
         finally { foreach (var f in handles) f.Dispose(); }

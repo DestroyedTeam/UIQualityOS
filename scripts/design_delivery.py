@@ -10,6 +10,7 @@ not become permissive when the optional ``jsonschema`` package is absent.
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import importlib.util
 import json
@@ -3859,6 +3860,8 @@ def validate_run(
             extension_valid=extension_valid,
         )
     )
+    if extension_valid:
+        errors.extend(validate_staged_extension_contract(repo, run, context, package))
     if package.get("schema_version") == "uios.design-package/v0.9":
         spec = importlib.util.spec_from_file_location("uios_design_closure", PLUGIN_ROOT / "scripts/capability_closure.py")
         closure = importlib.util.module_from_spec(spec)
@@ -4151,6 +4154,78 @@ def validate_lock(
     return errors
 
 
+def staged_inheritance_errors(parent_context, parent_fit, context, fit):
+    """An approved direction may be reused; unresolved facts may not be erased."""
+    old = parent_fit.get("capability_stage")
+    if not isinstance(old, dict):
+        return []
+    errors = []
+    new = fit.get("capability_stage")
+    if fit.get("schema_version") != "uios.style-fit/v0.5" or not isinstance(new, dict):
+        return ["staged extension must remain implementation_only; use independently signed capability closure to resolve debt"]
+    if context.get("targets") != parent_context.get("targets"):
+        errors.append("staged extension must preserve original product target order")
+    if delivery_targets(context) != delivery_targets(parent_context):
+        errors.append("staged extension cannot drop/change original delivery targets")
+    if context.get("delivery_scope", {}).get("deferred_targets", []) != parent_context.get("delivery_scope", {}).get("deferred_targets", []):
+        errors.append("staged extension must preserve original deferred targets and reasons")
+    for key in ("schema_version", "scope", "project_targets", "implementation_targets", "release_policy"):
+        if new.get(key) != old.get(key):
+            errors.append(f"staged extension inherited {key} changed")
+    items = new.get("runtime_obligations", [])
+    by_id = {o.get("id"): o for o in items if isinstance(o, dict)} if isinstance(items, list) else {}
+    for obligation in old.get("runtime_obligations", []):
+        if by_id.get(obligation["id"]) != obligation:
+            errors.append(f"staged extension must retain exact original obligation {obligation['id']} and its evidence")
+    debt_gates = {o["gate"] for o in old.get("runtime_obligations", [])}
+    new_gates = {g.get("id"): g for g in fit.get("hard_gates", []) if isinstance(g, dict)}
+    for gate in parent_fit.get("hard_gates", []):
+        if gate["id"] in debt_gates and new_gates.get(gate["id"]) != gate:
+            errors.append(f"staged extension must retain original hard gate observation {gate['id']}")
+    return errors
+
+
+def staged_contract_delta(old, new):
+    errors = []
+    if new.get("release_policy") != old.get("release_policy"):
+        errors.append("staged extension cannot change exact trust root or release policy")
+    if new.get("comparison_policies") != old.get("comparison_policies"):
+        errors.append("staged extension cannot change original comparison policies/masks/tolerances")
+    def cells(contract):
+        return {tuple(c[k] for k in ("target", "surface", "state", "environment_id")): c for c in contract["cells"]}
+    old_cells, new_cells = cells(old), cells(new)
+    if not old_cells.keys() <= new_cells.keys():
+        errors.append("staged extension cannot omit a parent target/surface/state/environment cell")
+    for cid in old_cells.keys() & new_cells.keys():
+        if (set(old_cells[cid]["required_lanes"]) != set(new_cells[cid]["required_lanes"])
+            or old_cells[cid].get("comparison_policy_id") != new_cells[cid].get("comparison_policy_id")):
+            errors.append("staged extension cannot weaken parent cell lanes or comparison policy")
+    return errors
+
+
+def validate_staged_extension_contract(repo, run, context, package):
+    """Final design gate, not authoring preflight: allow attaching new artifacts first."""
+    try:
+        parent = run_path(repo, context["direction_extension"]["parent"]["run_id"])
+        fit = read_json(parent / "style-fit.json", anchor=repo)
+        if not isinstance(fit.get("capability_stage"), dict):
+            return []
+        parent_package = read_json(parent / "package.json", anchor=repo)
+        def contract(root, value):
+            matches = [a for a in value["artifacts"] if a.get("kind") == "fidelity_contract"]
+            if len(matches) != 1:
+                raise DeliveryError("staged extension requires exactly one parent and successor fidelity contract")
+            artifact = matches[0]
+            path = root / artifact["path"]
+            ensure_internal_file(repo, path)
+            if sha_file(path) != artifact["sha256"]:
+                raise DeliveryError("staged extension fidelity contract digest changed")
+            return read_json(path, anchor=repo)
+        return staged_contract_delta(contract(parent, parent_package), contract(run, package))
+    except (DeliveryError, KeyError, TypeError, ValueError, OSError) as exc:
+        return [f"staged extension contract inheritance: {exc}"]
+
+
 def validate_direction_extension(
     repo: Path,
     run: Path,
@@ -4232,12 +4307,6 @@ def validate_direction_extension(
             )
         return errors, summary
 
-    if parent_summary.get("implementation_scope") == "implementation_only":
-        errors.append(
-            "a staged parent cannot erase inherited capability debt through reduced-budget inheritance; resolve and independently review a new complete design baseline first"
-        )
-        return errors, summary
-
     (
         parent_run,
         _parent_project,
@@ -4247,6 +4316,7 @@ def validate_direction_extension(
         parent_style_fit,
         parent_package,
     ) = parent_docs
+    errors.extend(staged_inheritance_errors(parent_context, parent_style_fit, context, style_fit))
     if parent_context.get("mode") != context.get("mode"):
         errors.append(
             "approved direction extension must preserve the frozen parent mode; mode downgrade is forbidden"
@@ -5230,6 +5300,20 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
         parent_style_fit,
         parent_package,
     ) = parent_docs
+    inherited_stage = parent_style_fit.get("capability_stage")
+    if isinstance(inherited_stage, dict):
+        # New draft only. Parent/source remain untouched, including original
+        # failures. Existing authored staged debt is validated, never replaced.
+        if style_fit.get("capability_stage") is None:
+            style_fit["schema_version"] = "uios.style-fit/v0.5"
+            style_fit["capability_stage"] = copy.deepcopy(inherited_stage)
+            debt_gates = {o["gate"] for o in inherited_stage["runtime_obligations"]}
+            inherited_gates = {g["id"]: g for g in parent_style_fit["hard_gates"] if g["id"] in debt_gates}
+            style_fit["hard_gates"] = [copy.deepcopy(inherited_gates.get(g["id"], g)) for g in style_fit["hard_gates"]]
+        draft_context = dict(context, delivery_scope=scope, direction_extension={"strategy": "approved_direction_extension"}, schema_version="uios.design-context/v0.5")
+        inheritance_errors = staged_inheritance_errors(parent_context, parent_style_fit, draft_context, style_fit)
+        if inheritance_errors:
+            raise DeliveryError("cannot migrate staged direction extension:\n- " + "\n- ".join(inheritance_errors))
     if context.get("mode") != parent_context.get("mode"):
         raise DeliveryError(
             "source draft mode must exactly match the frozen parent; mode downgrade is forbidden"
@@ -5267,6 +5351,16 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
             shutil.rmtree(receipts)
         receipts.mkdir()
         (new_run / "direction-lock.json").unlink(missing_ok=True)
+        if isinstance(inherited_stage, dict):
+            for item in inherited_stage["runtime_obligations"] + inherited_stage["design_assessments"]:
+                for ref in item["evidence_refs"]:
+                    ref_errors = []
+                    source = validate_cas_ref(repo, parent_run, ref, "inherited stage evidence", ref_errors)
+                    if ref_errors or source is None:
+                        raise DeliveryError("cannot inherit invalid parent stage evidence")
+                    rel, digest, size = cas_copy(repo, new_run, source)
+                    if (rel, digest, size) != (ref["path"], ref["sha256"], ref["size_bytes"]):
+                        raise DeliveryError("inherited stage evidence identity changed")
 
         approval_ref = cas_ref(
             repo,

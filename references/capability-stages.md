@@ -55,6 +55,48 @@ Report `implementation_scope=implementation_only`, the exact obligation list, an
 
 ## Closure stays non-compensating
 
+### Approved staged-to-staged extensions (v0.10.3)
+
+An `implementation_only` frozen parent may supply an already approved direction
+for another **implementation-only** extension. This fixes the former mismatch
+where `migrate-extension` created a draft that `select` then rejected solely for
+having a staged parent. It does not close any capability obligation.
+
+Use an ordinary new mutable draft as `--from-run`, the actual reviewed frozen
+stage as `--parent-run`, and the existing `migrate-extension` command with exact
+current human approval evidence and `uios.extension-scope/v0.1`. Do not feed a
+frozen run to `clone-draft`, or reuse an already migrated extension as the source.
+The migration adds the parent's complete stage, its CAS evidence and original
+unresolved gate records to the **new** draft when no stage was authored there.
+If the source already has a stage, incompatible or missing inherited debt rejects
+before creating the destination; it is never silently replaced.
+
+Required invariants:
+
+- Preserve exact product target order, current delivery targets, and previously
+  deferred targets **and reasons**. This route cannot newly defer away debt.
+  A parent already scoped to Windows may retain Windows delivery with macOS/Linux
+  deferred. A parent delivering all targets cannot narrow itself by this patch.
+- Keep every original runtime obligation byte-equivalent as structured data,
+  including its status, target, owner, time and CAS references; new obligations
+  may be added. Keep original unresolved hard-gate observations. New design-side
+  assessments must be refreshed against the actual changed artifacts.
+- Final package validation retains the exact parent trust root/release policy,
+  comparison policies, every parent target/surface/state/environment cell and all
+  its required lanes. New states may be added; approved successor references may
+  change through design review, never by modifying the frozen parent or rescaling
+  observations. Glyph-space and shell-hit-rectangle references remain distinct.
+- Current scope approval, unchanged direction signature, research, changed-state
+  UI/prototype/handoff artifacts, explicit selection, new independent design
+  review with `--scope implementation_only` and exact stage hash remain required.
+  The reduced budget only avoids re-exploring an already selected visual language.
+
+`sync`, `attach` and `select` perform inheritance/authoring checks; they can run
+before the new fidelity contract is attached. `validate`, `submit`, review and
+freeze additionally enforce the complete contract lineage. Neither migration nor
+selection grants implementation authorization; both delivery and product release
+remain false after a staged freeze. This is not a debt-free closure route.
+
 A separately user-authorized, reversible local trial can proceed without closing formal obligations: use `macos-local-trials.md`. Keep the trial's actual build/install/capture records separate, and disclose deviations rather than calling it accepted parity or product release.
 
 The comparator retains raw observations for diagnosis, but an unresolved native obligation forces its affected lane(s) to unsupported/unverified. Reference fallbacks block visual, geometry, token and asset parity. No all-pass adapter payload, unrelated target's pass, human override, average score or functioning keyboard can compensate. Both delivery and product release remain false independently of the OS capture broker blocker.

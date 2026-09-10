@@ -1,7 +1,7 @@
 {
   "name": "ui-quality-os",
-  "version": "0.11.0-rc.1+codex.20260910023113",
-  "description": "Candidate: inherited-total staged design coverage, passive Windows foreground/focus and system-color facts, plus exact-package serial native qualification. Cross-compiled and host-tested only; not a qualified all-lane broker or release authority.",
+  "version": "0.12.0-rc.1+codex.20260910040502",
+  "description": "Candidate: JAB text/selection and virtual-focus endpoints, dense original Windows frames, runtime preflight and a pinned ten-lane raw coordinator. New producers are cross-compiled/host-tested, not Windows-qualified, a protected broker or release authority.",
   "author": {
     "name": "Local developer"
   },

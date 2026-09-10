@@ -1,4 +1,4 @@
-# Windows producer qualification workbench (v0.11)
+# Windows producer qualification workbench (v0.11/v0.12)
 
 This is executable acquisition/qualification infrastructure, **not a completed
 all-lane release broker**. It does not enroll a role, install a root, accept a
@@ -9,6 +9,26 @@ The first transport bundle is `0.11.0-rc.1`, an **opt-in candidate**. It include
 the 0.10.4 delta/total hotfix but is kept separate from the installed 0.10.4
 package so an in-progress native campaign keeps its exact binary identity.
 Neither preparing the archive nor passing host tests marks it Windows-qualified.
+
+### Actual v0.11 evidence reviewed on 2026-09-10
+
+The returned native campaign used the x64 probe/JVM on Windows ARM64. The pinned
+0.11 scripts were extracted from the original archive, not replaced by new source.
+All 119 transported files matched their manifest bytes and sizes. Baseline,
+stale-file, wrong-name and passive-events met their respective fixed raw oracles;
+the original missing-hostfxr round did **not**. The passive trace observed 5036 ms,
+zero callbacks, and successful hook cleanup. This qualifies only the reviewed
+fixed raw-case behavior, not nonempty callbacks, JAB, native ARM64 probe, AT, full
+fidelity, protected custody or release. The independently reviewed x64 manifest
+is `e1e73345803d2ef5f1c656c3969e99d4d13c8b73f8535587baa404ca05f6b68e`;
+EXE `bff1c229a9cc3437cf7d78d039c93db4088d28c3e0d831965ccd5ab0ff0962d4`.
+The separate receipt retains the failed round and its original stderr. These
+facts do not qualify changed v0.12 binaries.
+
+The next opt-in v0.12 candidate adds JAB text/selection and virtual-focus endpoint
+queries, bounded dense frame acquisition, runtime preflight, and a working raw
+ten-lane coordinator interface. See `windows-measurement-broker.md`; do not
+replace the installed stable tool or an in-flight campaign's exact pins.
 
 ## Implemented in this increment
 
@@ -44,14 +64,14 @@ Neither preparing the archive nor passing host tests marks it Windows-qualified.
 | geometry | Native HWND/notification physical bounds; UIA/JAB bounds | Reviewed glyph/content/hit-target/native-DPI mapping; no automatic crops/scales |
 | semantic | Exact Explorer UIA selector or actual JAB tree | Design-role/action/component normalization bound to the live state and real provider |
 | tokens | Some JAB text attributes; OS system colors | Actual renderer-used token/paint values; source assertions are not measurements |
-| content | Raw provider names | Complete scoped rendered content, locale, truncation/empty/error state evidence |
+| content | v0.12 JAB TextInfo/Range/Selection raw UTF-16, separate from names | Real JAB content qualification, UIA TextPattern, rendered content/locale parity |
 | assets | Read-locked package file set | Prove the live renderer used each bound asset/font, not merely that it shipped |
 | interaction | Passive raw OS event records | Qualified invoked-action → observed-outcome trace for each frozen transition; no event-to-action inference |
-| motion | Sparse timestamped frames | Frame-rate/easing/interruption/settle/reduced-motion campaign; sparse frames cannot substitute |
+| motion | v0.12 original dense PNG sequence and actual acquisition cadence | Compositor presentation timing and easing/interruption/settle/reduced-motion campaign |
 | accessibility | Raw UIA/JAB, OS contrast facts | Actual approved screen-reader/version/task execution and observable results; keyboard/contrast is not AT |
-| focus | Product Win32 focus events and foreground metadata | Virtual Compose/JAB component focus, traversal completeness, origin restoration; Explorer tray focus separately attributed |
+| focus | Product Win32 events; v0.12 JAB virtual-focus endpoints and isSameObject tree binding | Continuous traversal, task correlation, origin restoration; Explorer focus separately attributed |
 | compiled/runtime mapping | `jar-symbols --match` verifies a real JVM declaration and exact JAR | Unique component↔declared-symbol↔loaded bytecode/rendered-instance provenance; no source extension-name guessing |
-| broker / enrollment | Existing v0.9 raw signer protocol, v0.10/v0.11 unsigned workbench | Protected measured producer orchestration/IPC/isolation, all-lane adapter integration, negative native qualification and independent enrollment |
+| broker / enrollment | v0.12 pinned executable coordinator and ten-lane raw projection, plus existing raw signer protocol | Protected IPC/isolation, remaining measured producers, attested adapter integration, native qualification and independent enrollment |
 
 None of the unfinished producers are completed by installing a root. The current
 core's formal capture rejection remains unchanged. An unsigned `inspect` success
@@ -70,6 +90,23 @@ path, e.g. `C:\Temp\uios011`. Do not overwrite an earlier package/results folder
 The examples below are PowerShell; `PY` is the actual installed Python 3.12+
 executable. No execution-policy change, admin console, product replacement or
 private-key transfer is needed. Set `PKG` to the matching architecture only.
+
+For v0.12, run `windows_qualification.py preflight --package $PKG
+--manifest-sha256 $PIN` first. It reads the pinned runtimeconfig and existing
+architecture-matched Core + Desktop framework files; it never installs a runtime
+or launches a probe. Optional `--dotnet-root` chooses one exact existing root with
+no fallback. Otherwise discovery checks architecture-specific environment,
+Windows registered locations, and the x64 subdirectory used on ARM64 Windows.
+The inventory is not proof that the CLR starts or of protected runtime custody.
+
+`run` repeats preflight and applies `DOTNET_DISABLE_GUI_ERRORS=1`, architecture-
+specific `DOTNET_ROOT`, and same-minor stable `LatestPatch` **only to its child**.
+It removes inherited .NET startup-hook/profiler/override variables; product and
+operator environments are untouched. Missing prerequisites produce a bound
+`runtime-preflight.json` and native-exit sentinel 78 without launching the probe;
+`inspect` returns nonzero, never an expected stale-file/wrong-name pass. A failed
+apphost after a successful inventory remains a startup failure with original
+stderr. GUI suppression itself still requires qualification on the new launcher.
 
 ```powershell
 $UIOS = 'C:\Temp\uios011'
@@ -155,3 +192,5 @@ those originals without entering the VM; never edit or regenerate the raw files.
 Primary API checks (2026-09-10): [WinEvent registration and message loop](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwineventhook),
 [same-thread hook removal](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-unhookwinevent),
 [system color values and Windows contrast pairings](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getsyscolor).
+Runtime checks: [architecture-specific roots and GUI error suppression](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-environment-variables),
+[Windows ARM64/x64 installation layout](https://learn.microsoft.com/en-us/dotnet/core/install/windows).

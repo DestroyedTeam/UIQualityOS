@@ -11,6 +11,7 @@ try{Canonical.Keys(new JsonObject{["pass"]=true},"signed");throw new Exception("
 var folder=Path.Combine(Path.GetTempPath(),"uios-protocol-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(folder);
 try{
     int probeChecks=ProbePolicyTests.Run(folder);
+    probeChecks += JabPolicyTests.Run() + MotionPolicyTests.Run();
     foreach(var (color,text) in new[]{(0u,"#000000"),(0x00332211u,"#112233"),(0x00FFFFFFu,"#ffffff")}){
         if(SystemColorFacts.Hex(color)!=text)throw new Exception("COLORREF channel decoding differs");probeChecks++;
     }

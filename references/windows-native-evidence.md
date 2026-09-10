@@ -11,7 +11,9 @@ or user permission is modified by plugin installation.
   **Desktop Runtime**, standard-user **WinExe** collector. It creates no console,
   does not foreground a window, launch an app, inject input, write the clipboard,
   toggle JAB, change settings or elevate. All native behavior still needs guest
-  qualification; cross-compilation is not runtime acceptance.
+  qualification; cross-compilation is not runtime acceptance. The .NET apphost
+  can show a missing-runtime dialog before this native code starts; prefer the
+  preflight/child-only GUI suppression runner in `windows-qualification.md`.
 - **App UIA**: bounded raw tree, native role/name, pattern availability, bounds,
   focused/focusable/enabled/visible state. No `Invoke` or `SetFocus` is imported.
 - **Compose JAB**: load the exact DLL from the measured package; 64-bit JDK 9+
@@ -220,6 +222,8 @@ observed label; preserve earlier error/ready-without-manifest evidence.
 
 For the v0.11 passive event producer, observed Windows system colors and exact
 package-bound serial qualification workbench, read `windows-qualification.md`.
+For v0.12 JAB text/focus endpoints, dense frames and the raw ten-lane coordinator,
+read `windows-measurement-broker.md`; its native qualification is separate.
 That executable increment retains all raw-only flags and does not close the
 remaining formal facilities below.
 

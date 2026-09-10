@@ -67,7 +67,9 @@ def load(path):
                 raise ValueError("duplicate JSON key")
             obj[k] = v
         return obj
-    return json.loads(read(path), object_pairs_hook=pairs)
+    def constant(value):
+        raise ValueError("non-finite JSON number: " + value)
+    return json.loads(read(path), object_pairs_hook=pairs, parse_constant=constant)
 
 
 def save(path, value):
@@ -121,6 +123,7 @@ def derive(source, case, nonce):
             raise ValueError("wrong-name case is specific to Explorer notification identity")
         value["tray_identifier"]["name"] += " [UIOS negative identity]"
     elif case == "passive-events":
+        value.pop("motion_capture", None)
         value.update(schema_version="uios.windows-probe-request/v0.11", event_duration_ms=5000, samples=1)
     return value
 
@@ -146,6 +149,8 @@ def prepare(args):
     # Never generate inside the tool package; source and product bytes are inputs.
     if output == safe_path(args.package) or safe_path(args.package) in output.parents:
         raise ValueError("qualification output must be outside probe package")
+    if source.get("build_path") and (output == safe_path(source["build_path"]) or safe_path(source["build_path"]) in output.parents):
+        raise ValueError("qualification output must be outside product build")
     output.mkdir(parents=True, exist_ok=False)
     save(output / "source-request.json", source)
     cases = []
@@ -214,6 +219,19 @@ def foreground():
     return user.GetForegroundWindow() or 0
 
 
+def runtime_preflight(args):
+    manifest = package_check(args.package, args.manifest_sha256)
+    runtime = evidence_module().module("windows_runtime")
+    io = SimpleNamespace(safe_path=safe_path, read=read, load=load, digest=digest)
+    return runtime.preflight(args.package, manifest["runtime"], io, getattr(args, "dotnet_root", None))
+
+
+def collect_manifest(output):
+    files = [{"path": p.relative_to(output).as_posix(), "sha256": digest(read(p)), "size_bytes": p.stat().st_size}
+             for p in sorted(output.rglob("*")) if p.is_file()]
+    save(output / "collection.json", {"schema_version": "uios.qualification-collection/v0.11", "files": files, **FLAGS})
+
+
 def run_case(args):
     if os.name != "nt":
         raise ValueError("native execution requires Windows; host inspection is separate")
@@ -226,39 +244,56 @@ def run_case(args):
     output = safe_path(args.output)
     if safe_path(args.package) == output or safe_path(args.package) in output.parents:
         raise ValueError("output must be outside probe package")
+    request = load(safe_path(args.suite) / case["request"])
+    if request.get("build_path") and (output == safe_path(request["build_path"]) or safe_path(request["build_path"]) in output.parents):
+        raise ValueError("qualification output must be outside product build")
     output.mkdir(parents=True, exist_ok=False)
     # Copy exact derived input to each independent run; never modify suite source.
-    request = load(safe_path(args.suite) / case["request"])
     save(output / "request.json", request)
     observation = output / "observed"
     with package_locks(args.package, manifest):
         package_check(args.package, args.manifest_sha256)
+        prerequisites = runtime_preflight(args)
+        save(output / "runtime-preflight.json", prerequisites)
         time.sleep(delay / 1000)
         before = foreground()
         started = time.monotonic()
         timed_out = False
+        launch_error = None
         with (output / "stdout.bin").open("xb") as stdout, (output / "stderr.bin").open("xb") as stderr:
-            try:
-                result = subprocess.run([str(safe_path(args.package) / "UIOSProbe.exe"), "--request", str(output / "request.json"), "--output", str(observation)],
-                                        stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr,
-                                        timeout=35, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
-                code = result.returncode
-            except subprocess.TimeoutExpired:
-                # subprocess kills only its own probe child, never the product.
-                code = 124
-                timed_out = True
+            if not prerequisites["available"]:
+                code = 78  # prerequisite blocked, never a successful negative oracle
+            else:
+                environment = evidence_module().module("windows_runtime").child_environment(prerequisites["selected"]["root"], manifest["runtime"])
+                try:
+                    result = subprocess.run([str(safe_path(args.package) / "UIOSProbe.exe"), "--request", str(output / "request.json"), "--output", str(observation)],
+                                            stdin=subprocess.DEVNULL, stdout=stdout, stderr=stderr, cwd=str(safe_path(args.package)),
+                                            env=environment, timeout=35, creationflags=subprocess.CREATE_NO_WINDOW, check=False)
+                    code = result.returncode
+                except subprocess.TimeoutExpired:
+                    # subprocess kills only its own probe child, never the product.
+                    code = 124
+                    timed_out = True
+                except OSError as error:
+                    # Process creation failed (e.g. unsupported OS architecture).
+                    # Keep this distinct from a native producer's exit code 1.
+                    code = 125
+                    launch_error = {"type": type(error).__name__, "message": str(error),
+                                    "errno": error.errno, "winerror": getattr(error, "winerror", None)}
+                    save(output / "launch-error.json", launch_error)
         after = foreground()
         package_check(args.package, args.manifest_sha256)
-    receipt = {"schema_version": "uios.windows-qualification-run/v0.11", "case_id": args.case,
+    receipt = {"schema_version": "uios.windows-qualification-run/v0.12", "case_id": args.case,
                "suite_sha256": digest(canonical(suite)), "request_sha256": digest(canonical(request)),
                "probe_manifest_sha256": args.manifest_sha256, "exit_code": code,
                "start_delay_ms": delay,
                "elapsed_ms": int((time.monotonic() - started) * 1000), "runner_timeout": timed_out,
+               "runtime_preflight_sha256": digest(canonical(prerequisites)), "probe_launch_attempted": prerequisites["available"],
+               "launch_error_sha256": None if launch_error is None else digest(canonical(launch_error)),
+               "child_gui_errors_disabled": True,
                "foreground_before": before, "foreground_after": after, **FLAGS}
     save(output / "run.json", receipt)
-    files = [{"path": p.relative_to(output).as_posix(), "sha256": digest(read(p)), "size_bytes": p.stat().st_size}
-             for p in sorted(output.rglob("*")) if p.is_file()]
-    save(output / "collection.json", {"schema_version": "uios.qualification-collection/v0.11", "files": files, **FLAGS})
+    collect_manifest(output)
     return {"output": str(output), "native_exit_code": code, "oracle_pending": True, **FLAGS}
 
 
@@ -267,7 +302,9 @@ def inspect_case(args):
     output = safe_path(args.output)
     collection = load(output / "collection.json")
     entries = collection.get("files", [])
-    if collection.get("schema_version") != "uios.qualification-collection/v0.11" or not 1 <= len(entries) <= 64 or any(collection.get(k) is not False for k in FLAGS):
+    request_limit = load(safe_path(args.suite) / case["request"])
+    motion_count = evidence_module().module("windows_motion").validate_spec(request_limit) if request_limit.get("schema_version") == "uios.windows-probe-request/v0.12" else 0
+    if collection.get("schema_version") != "uios.qualification-collection/v0.11" or not 1 <= len(entries) <= 64 + motion_count or any(collection.get(k) is not False for k in FLAGS):
         raise ValueError("invalid collection manifest")
     seen = set()
     for e in entries:
@@ -288,11 +325,42 @@ def inspect_case(args):
         or type(receipt.get("runner_timeout")) is not bool
         or any(type(receipt.get(k)) is not int or receipt[k] < 0 for k in ("foreground_before", "foreground_after"))):
         raise ValueError("malformed native run timing/exit/foreground facts")
-    if (receipt.get("schema_version") != "uios.windows-qualification-run/v0.11" or receipt.get("case_id") != args.case
+    if (receipt.get("schema_version") not in {"uios.windows-qualification-run/v0.11", "uios.windows-qualification-run/v0.12"} or receipt.get("case_id") != args.case
         or receipt.get("suite_sha256") != digest(canonical(suite)) or receipt.get("request_sha256") != case["request_sha256"]
         or receipt.get("probe_manifest_sha256") != args.manifest_sha256
         or digest(canonical(request)) != case["request_sha256"] or any(receipt.get(k) is not False for k in FLAGS)):
         raise ValueError("native run binding differs")
+    if receipt["schema_version"].endswith("/v0.12"):
+        prerequisites = load(output / "runtime-preflight.json")
+        if (receipt.get("runtime_preflight_sha256") != digest(canonical(prerequisites))
+            or prerequisites.get("schema_version") != "uios.windows-runtime-preflight/v0.12"
+            or prerequisites.get("runtime") != manifest["runtime"]
+            or type(prerequisites.get("available")) is not bool
+            or type(receipt.get("probe_launch_attempted")) is not bool
+            or receipt["probe_launch_attempted"] is not prerequisites["available"]
+            or receipt.get("child_gui_errors_disabled") is not True
+            or any(prerequisites.get(k) is not False for k in ("runtime_start_verified", "runtime_integrity_attested", "probe_launched"))):
+            raise ValueError("runtime preflight/launch binding differs")
+        if receipt.get("launch_error_sha256") is not None:
+            if (receipt["exit_code"] != 125 or receipt["runner_timeout"] or not receipt["probe_launch_attempted"]
+                or (output / "observed").exists()
+                or receipt["launch_error_sha256"] != digest(canonical(load(output / "launch-error.json")))):
+                raise ValueError("launch-error receipt binding differs")
+        elif (output / "launch-error.json").exists():
+            raise ValueError("unbound process-launch error")
+        if not prerequisites["available"]:
+            if receipt["exit_code"] != 78 or receipt["runner_timeout"] or (output / "observed").exists():
+                raise ValueError("blocked prerequisite cannot contain a native observation")
+            return {"case_id": args.case, "raw_case_behavior_matched": False, "native_exit_code": receipt["exit_code"],
+                    "failure_classification": "runtime_prerequisite_blocked", "probe_launched": False,
+                    "independent_qualification": "pending", "all_lane_broker_qualified": False, **FLAGS}
+    if not (output / "observed/diagnostics.jsonl").exists():
+        # Preserve host startup failures, including the old GUI apphost failure.
+        # A missing-runtime failure is never the expected stale/wrong-name failure.
+        return {"case_id": args.case, "raw_case_behavior_matched": False, "native_exit_code": receipt["exit_code"],
+                "failure_classification": "native_probe_not_started_or_diagnostics_missing",
+                "stderr_sha256": digest(read(output / "stderr.bin")), "runner_timeout": receipt["runner_timeout"],
+                "independent_qualification": "pending", "all_lane_broker_qualified": False, **FLAGS}
     w = evidence_module()
     d = w.diagnose(SimpleNamespace(request=output / "request.json", diagnostics=output / "observed/diagnostics.jsonl"))
     passed = False
@@ -324,23 +392,26 @@ def inspect_case(args):
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     sub = p.add_subparsers(dest="command", required=True)
-    for name in ("prepare", "run", "inspect"):
+    for name in ("prepare", "run", "inspect", "preflight"):
         c = sub.add_parser(name)
         c.add_argument("--package", required=True)
         c.add_argument("--manifest-sha256", required=True)
-        c.add_argument("--output", required=True)
+        if name != "preflight":
+            c.add_argument("--output", required=True)
         if name == "prepare":
             c.add_argument("--request", required=True)
-        else:
+        elif name != "preflight":
             c.add_argument("--suite", required=True)
             c.add_argument("--case", choices=sorted(CASES), required=True)
         if name == "run":
             c.add_argument("--start-delay-ms", type=int, default=3000, help="time for operator to foreground the authorized state; no input is injected")
+        if name in {"run", "preflight"}:
+            c.add_argument("--dotnet-root", help="explicit existing architecture-matched runtime; no fallback or installation")
     args = p.parse_args()
     try:
-        result = {"prepare": prepare, "run": run_case, "inspect": inspect_case}[args.command](args)
+        result = {"prepare": prepare, "run": run_case, "inspect": inspect_case, "preflight": runtime_preflight}[args.command](args)
         print(json.dumps(result, ensure_ascii=False, indent=2))
-        return int(result.get("raw_case_behavior_matched") is False or result.get("native_exit_code") == 124)
+        return int(result.get("raw_case_behavior_matched") is False or result.get("available") is False or result.get("native_exit_code") in {78, 124, 125})
     except Exception as e:
         print(json.dumps({"error": str(e), **FLAGS}))
         return 1

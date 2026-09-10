@@ -44,6 +44,8 @@ ENV_KEYS = {
 
 def observation_schema(request):
     version = request.get("schema_version")
+    if "motion_capture" in request and version != "uios.windows-probe-request/v0.12":
+        raise ValueError("dense motion requires an explicit v0.12 request")
     if version == "uios.windows-probe-request/v0.10":
         if "event_duration_ms" in request:
             raise ValueError("legacy request cannot request passive events")
@@ -53,6 +55,12 @@ def observation_schema(request):
         if type(duration) is not int or not 1000 <= duration <= 10000:
             raise ValueError("passive event duration must be 1000-10000 ms")
         return "uios.windows-probe-observation/v0.11"
+    if version == "uios.windows-probe-request/v0.12":
+        module("windows_motion").validate_spec(request)
+        if "event_duration_ms" not in request or (request["event_duration_ms"] is not None and
+            (type(request["event_duration_ms"]) is not int or not 1000 <= request["event_duration_ms"] <= 10000)):
+            raise ValueError("v0.12 passive event duration must be null or 1000-10000 ms")
+        return "uios.windows-probe-observation/v0.12"
     raise ValueError("unknown native probe request")
 
 
@@ -60,7 +68,7 @@ def inspect_events(request, observed, folder):
     """Validate captured event bytes, not task completion or semantic focus parity."""
     f = module("fidelity")
     expected = observation_schema(request)
-    if expected.endswith("/v0.10"):
+    if expected.endswith("/v0.10") or request.get("event_duration_ms") is None:
         if "passive_events" in observed:
             raise ValueError("unsolicited passive event claim")
         return None
@@ -343,6 +351,7 @@ def diagnose(args):
             )
         observation_bound = True
         inspect_events(request, observed, path.parent)
+        module("windows_motion").inspect(request, observed, path.parent, module("fidelity"))
     expected_name = None
     name_mismatches = []
     for r in records:
@@ -470,6 +479,10 @@ def prepare(args):
     if getattr(args, "event_duration_ms", None) is not None:
         payload.update(schema_version="uios.windows-probe-request/v0.11", event_duration_ms=args.event_duration_ms)
         observation_schema(payload)
+    if getattr(args, "motion_fps", None) is not None or getattr(args, "motion_duration_ms", None) is not None:
+        payload.update(schema_version="uios.windows-probe-request/v0.12", event_duration_ms=getattr(args, "event_duration_ms", None),
+                       motion_capture={"target_fps": args.motion_fps, "duration_ms": args.motion_duration_ms})
+        observation_schema(payload)
     return {
         "request": a.new_json(args.output, payload),
         "work_order_sha256": order["work_order_sha256"],
@@ -512,6 +525,7 @@ def inspect(args):
     failures, results = [], []
     folder = Path(args.observation).resolve().parent
     events = inspect_events(request, observed, folder)
+    motion = module("windows_motion").inspect(request, observed, folder, f)
     last_ms = -1
     for index, frame in enumerate(frames):
         if (
@@ -571,12 +585,12 @@ def inspect(args):
         "geometry": "OS icon rectangle and UIA/JAB hit bounds are distinct; explicit design-space mapping required",
         "semantic": "exact raw provider selectors checked; app-action and design-role normalization still requires reviewed mapping",
         "tokens": "JAB may report text attributes; arbitrary design tokens/viewBox/radius are not inferred",
-        "content": "raw provider names; app locale and rendered full text need scoped checks",
+        "content": "JAB text/range/selection may be captured separately from names; app locale and rendered text parity remain unverified",
         "assets": "package bytes alone do not prove rendered asset use; native render/reference mapping required",
         "interaction": "readonly observation is not an invoked action/outcome trace",
-        "motion": "timestamped sampled frames are not a 60fps/interruption/easing/reduced-motion campaign",
+        "motion": "optional original-size dense acquisition measures actual cadence, not compositor presentation/easing/interruption/reduced-motion acceptance",
         "accessibility": "native UIA/JAB is not a completed screen-reader/task/contrast audit",
-        "focus": "sampled focused state/HWND is not complete traversal or origin-focus restoration",
+        "focus": "optional JAB virtual-focus endpoints and Win32 events are not continuous semantic traversal or origin-focus restoration",
     }
     return {
         "raw_binding_checks_passed": not failures,
@@ -586,6 +600,7 @@ def inspect(args):
         "physical_font_binding_verified": False,
         "compiled_symbol_runtime_binding_verified": False,
         "passive_event_trace": events,
+        "dense_motion_trace": motion,
         "signature_verified": False,
         "release_authoritative": False,
         "machine_parity_passed": False,
@@ -822,6 +837,8 @@ def main():
     a.add_argument("--samples", type=int, default=1)
     a.add_argument("--interval-ms", type=int, default=200)
     a.add_argument("--event-duration-ms", type=int, help="optional passive WinEvent window, 1000-10000 ms; no input/task acceptance")
+    a.add_argument("--motion-fps", type=int, choices=[30, 60], help="opt-in dense original-size capture; requires --samples 1 and --motion-duration-ms")
+    a.add_argument("--motion-duration-ms", type=int, help="dense capture window 1000-5000 ms; no input injection")
     b = sub.add_parser("inspect")
     b.add_argument("--request", required=True)
     b.add_argument("--observation", required=True)

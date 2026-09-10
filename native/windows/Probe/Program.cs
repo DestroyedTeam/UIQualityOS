@@ -48,13 +48,21 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
         using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
-        bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11";
+        bool motionRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.12";
+        bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11" || motionRequest;
         var keys = new List<string> { "schema_version", "run_id", "cell_id", "target", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "build_path", "executable_relative_path", "expected_files", "expected_file_set_sha256", "pid", "hwnd", "provider", "bridge_relative_path", "tray_identifier", "font_files", "samples", "interval_ms", "selectors", "selector_binding_sha256" };
         if (eventRequest) keys.Add("event_duration_ms");
+        if (motionRequest) keys.Add("motion_capture");
         Canonical.Keys(request, keys.ToArray());
         if ((!eventRequest && Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10") || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
-        int eventDuration = eventRequest ? request["event_duration_ms"]!.GetValue<int>() : 0;
-        if (eventRequest && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
+        int eventDuration = eventRequest && request["event_duration_ms"] != null ? request["event_duration_ms"]!.GetValue<int>() : 0;
+        if (eventRequest && !(motionRequest && request["event_duration_ms"] == null) && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
+        if (motionRequest)
+        {
+            var spec = request["motion_capture"]!.AsObject(); Canonical.Keys(spec, "target_fps", "duration_ms");
+            MotionPolicy.FrameBudget(spec["target_fps"]!.GetValue<int>(), spec["duration_ms"]!.GetValue<int>());
+            if (request["samples"]!.GetValue<int>() != 1) throw new IOException("dense motion capture needs one separate semantic snapshot");
+        }
         foreach (var field in new[] { "contract_sha256", "implementation_plan_sha256", "nonce", "expected_file_set_sha256", "selector_binding_sha256" }) Canonical.Hash(Canonical.Text(request, field));
         if (request["candidate_sha256"] != null) Canonical.Hash(Canonical.Text(request, "candidate_sha256"));
         if (Canonical.Sha(Canonical.Bytes(request["selectors"]!)) != Canonical.Text(request, "selector_binding_sha256")) throw new IOException("selector map changed");
@@ -78,12 +86,13 @@ internal static class Program
             if (!string.Equals(Canonical.Text(before, "executable_path"), SafeFile(root, Canonical.Text(request, "executable_relative_path")), StringComparison.OrdinalIgnoreCase)) throw new IOException("PID does not run measured package executable");
             Desktop.Initialize(); Desktop.CheckDesktop(); var hwnd = new nint(request["hwnd"]!.GetValue<long>());
             diagnostics.Write("process.bound", new JsonObject { ["process"] = before.DeepClone(), ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64(), ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)) });
-            using var events = eventRequest ? new PassiveEvents(process.Id, eventDuration, output, Canonical.Sha(Canonical.Bytes(request))) : null;
+            using var events = eventDuration != 0 ? new PassiveEvents(process.Id, eventDuration, output, Canonical.Sha(Canonical.Bytes(request))) : null;
             if (events != null) diagnostics.Write("events.started", new JsonObject { ["duration_ms"] = eventDuration, ["input_injected"] = false });
             string? bridge = request["bridge_relative_path"]?.GetValue<string>();
             if (bridge != null && !names.Contains(bridge)) throw new IOException("JAB DLL must belong to the measured build set");
             using var jab = provider == "jab" ? new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))) : null;
             var frames = new JsonArray(); var timer = Stopwatch.StartNew();
+            nint motionHost = 0; Desktop.Rect motionBounds = default; Func<Desktop.Rect>? motionRemeasure = null;
             for (int i = 0; i < samples; i++)
             {
                 nint host = hwnd; Desktop.Rect bounds; JsonObject tree; Func<Desktop.Rect> remeasure;
@@ -106,8 +115,13 @@ internal static class Program
                     Desktop.ClearRectangle(host, bounds);
                     tree["notification_owner_hwnd"] = owner.ToInt64(); tree["notification_uid"] = uid; tree["notification_guid"] = id["guid"]?.DeepClone();
                     remeasure = () => Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id, diagnostics);
+                    // Same native ownership/rectangle checks, without durable
+                    // per-frame journal writes. Two rechecks * two records *
+                    // 301 frames would exhaust the bounded diagnostic journal.
+                    motionRemeasure = () => Desktop.Tray(owner, uid, id["guid"] == null ? Guid.Empty : Guid.Parse(Canonical.Text(id, "guid")), process.Id);
                 }
-                else { bounds = Desktop.Window(hwnd, process.Id); tree = provider == "jab" ? jab!.Read(hwnd) : UiaReader.Read(hwnd); remeasure = () => Desktop.Window(hwnd, process.Id); }
+                else { bounds = Desktop.Window(hwnd, process.Id); tree = provider == "jab" ? jab!.Read(hwnd) : UiaReader.Read(hwnd); remeasure = () => Desktop.Window(hwnd, process.Id); motionRemeasure = remeasure; }
+                motionHost = host; motionBounds = bounds;
                 if (!bounds.Same(remeasure())) throw new IOException("window/icon rectangle changed while reading semantics");
                 Desktop.ClearRectangle(host, bounds); var frame = Desktop.Pixels(bounds); Desktop.ClearRectangle(host, bounds);
                 if (!bounds.Same(remeasure())) throw new IOException("window/icon rectangle changed while sampling pixels");
@@ -116,6 +130,13 @@ internal static class Program
                 frames.Add(new JsonObject { ["sample"] = i, ["elapsed_ms"] = timer.ElapsedMilliseconds, ["window_or_shell_host"] = host.ToInt64(), ["bounds"] = bounds.Json(), ["frame_path"] = name, ["frame_sha256"] = Canonical.Sha(frame), ["environment"] = Desktop.EnvironmentFacts(host), ["semantics"] = tree });
                 if (i + 1 < samples) Thread.Sleep(interval);
             }
+            JsonObject? motionRecord = null;
+            if (motionRequest)
+                motionRecord = MotionSampler.Capture(request, output, process.Id, motionHost, motionBounds, motionRemeasure!, () =>
+                {
+                    Desktop.CheckDesktop();
+                    if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("motion process identity changed");
+                }, diagnostics);
             var fontFacts = new JsonArray();
             foreach (var item in request["font_files"]!.AsArray())
             {
@@ -138,7 +159,7 @@ internal static class Program
             diagnostics.Write("capture.ready", new JsonObject { ["frames"] = frames.Count, ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64() });
             var result = new JsonObject
             {
-                ["schema_version"] = eventRequest ? "uios.windows-probe-observation/v0.11" : "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
+                ["schema_version"] = motionRequest ? "uios.windows-probe-observation/v0.12" : eventRequest ? "uios.windows-probe-observation/v0.11" : "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
                 ["captured_at"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), ["observer_executable_sha256"] = Canonical.Sha(File.ReadAllBytes(Environment.ProcessPath!)), ["observer_assembly_sha256"] = Canonical.Sha(File.ReadAllBytes(typeof(Program).Assembly.Location)),
                 ["process"] = before, ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)), ["frames"] = frames, ["font_inventory"] = fontFacts,
                 ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
@@ -148,6 +169,7 @@ internal static class Program
                 ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
             };
             if (eventRecord != null) result["passive_events"] = eventRecord;
+            if (motionRecord != null) result["motion_capture"] = motionRecord;
             Canonical.SaveNew(Path.Combine(output, "observation.json"), result);
         }
         finally { foreach (var f in handles) f.Dispose(); }

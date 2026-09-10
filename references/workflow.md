@@ -52,7 +52,7 @@ Standard/Deep implementation requires all of the following:
 - content-addressed package, DirectionLock, independent design-review receipt, and active project binding.
 - one executable fidelity contract whose cells exactly cover the package matrix and bind target-specific rendered references, all required comparison lanes, pinned environments, and strict release policy.
 
-For an approved-direction extension, this list still applies to every changed/new cell. The child matrix must exactly equal the audited affected matrix; unchanged evidence is referenced from the immutable parent instead of recopied. Project targets never shrink, shared-impact deltas cannot defer targets, and a scoped delivery cannot become a product-wide release claim.
+For an approved-direction extension, this list still applies to every changed/new cell. New v0.2 migrations separate the approved delta from the inherited total: child package/fidelity coverage is the frozen parent's current-delivery cells union changed/new cells. Eligible unchanged attachments and nested CAS are copied exactly, with immutable parent pins; their baselines/assertions cannot drift. Old design evidence does not authorize new runtime acceptance. Legacy frozen v0.1 extensions keep their original delta-only semantics. Project targets never shrink, shared-impact deltas cannot defer targets, and a scoped delivery cannot become a product-wide release claim.
 
 Micro requires an annotated editable high-fidelity before/after state and interaction delta. Mechanical reuses the current contract.
 

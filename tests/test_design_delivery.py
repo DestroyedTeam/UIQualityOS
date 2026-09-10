@@ -394,17 +394,15 @@ class DesignDeliveryTests(unittest.TestCase):
             "candidates": [candidate],
         }
         parent_package = {
-            "artifacts": [
-                {
-                    "id": "parent-settings-ready",
-                    "sha256": "a" * 64,
-                    "targets": ["macos"],
-                    "surfaces": ["settings"],
-                    "states": ["ready"],
-                    "flows": [],
-                }
-            ]
+            "coverage": {"key_flows": [], "prototype_flows": [],
+                         "target_state_matrix": [{"target": "macos", "surface": "settings", "states": ["ready"]}]},
+            "artifacts": [self.store_artifact(
+                parent_run, artifact_id="parent-settings-ready", group="visual", kind="high_fidelity_source",
+                payload=b'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="white"/><text x="10" y="20">Settings</text></svg>',
+                media_type="image/svg+xml", targets=["macos"], surfaces=["settings"], states=["ready"],
+            )],
         }
+        (parent_run / "package.json").write_text(json.dumps(parent_package))
         lock = {
             "frozen_at": "2026-01-01T00:00:00Z",
             "bindings": {"design_review_sha256": "b" * 64},
@@ -489,7 +487,7 @@ class DesignDeliveryTests(unittest.TestCase):
             "reuse": [
                 {
                     "artifact_id": "parent-settings-ready",
-                    "sha256": "a" * 64,
+                    "sha256": parent_package["artifacts"][0]["sha256"],
                     "targets": ["macos"],
                     "surfaces": ["settings"],
                     "states": ["ready"],
@@ -788,8 +786,10 @@ class DesignDeliveryTests(unittest.TestCase):
         self.assertEqual(context["delivery_scope"]["delivery_targets"], ["macos"])
         self.assertEqual(
             package["coverage"]["target_state_matrix"],
-            context["delivery_scope"]["affected_matrix"],
+            parent_docs[-1]["coverage"]["target_state_matrix"] + context["delivery_scope"]["affected_matrix"],
         )
+        self.assertEqual(context["direction_extension"]["schema_version"], "uios.approved-direction-extension/v0.2")
+        self.assertIn(parent_docs[-1]["artifacts"][0], package["artifacts"])
         self.assertFalse((migrated / "direction-lock.json").exists())
 
     def test_builtin_taxonomy_has_executable_grammars_and_templates(self) -> None:

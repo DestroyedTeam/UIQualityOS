@@ -1,4 +1,4 @@
-# Design Delivery Contract v0.7
+# Design Delivery Contract v0.10.4
 
 Material UI work is not ready for implementation when only prose, low-fidelity wireframes, or isolated screenshots exist. Use `scripts/design_delivery.py` and the schemas under `schemas/` to create a content-addressed, reviewable design run.
 
@@ -39,8 +39,29 @@ Migration clones the draft and leaves the source run byte-for-byte unchanged. Th
 - `context.targets` remains the complete product support contract;
 - `delivery_scope.delivery_targets` is the exact target set receiving new design, implementation, and fidelity evidence now;
 - every omitted product target appears in `deferred_targets` with a substantive reason and is explicitly **not claimed**;
-- `cross_target_impact=shared` requires every project target; a subset is allowed only for a reviewed `target_isolated` delta;
-- the incremental package and fidelity matrix must exactly equal `affected_matrix`; child artifacts may describe only changed/new cells, while unchanged cells remain content-addressed parent references.
+- `cross_target_impact=shared` requires every project target in both delivery scope and delta; a reviewed `target_isolated` delta may touch only one target without deleting other targets from total coverage;
+- **Delta:** `delivery_scope.affected_matrix` and `direction_extension.delta.affected_matrix` contain only changed/new cells, not unchanged parent cells. `affected_flows` likewise names the current change;
+- **Inherited total:** new migrations emit `uios.approved-direction-extension/v0.2`. `package.coverage.target_state_matrix` must equal the frozen parent's cells for the current delivery targets **union** the delta. Key flows retain parent flows plus delta flows, without duplicates. The successor fidelity contract must equal this **total**, not the delta;
+- migration copies every eligible unchanged state-scoped parent attachment and nested prototype CAS into the new run, retaining its exact ID, metadata and bytes. It does not copy the old run-bound fidelity contract. Conflicting draft attachment IDs reject rather than overwrite evidence;
+- new visual/interaction artifacts may describe only changed/new cells. Inherited attachments are allowed outside the delta only when they exactly match the pinned parent. The newly authored aggregate fidelity contract covers the total. Missing inherited attachments or undeclared replacements reject.
+
+For example, nine unchanged parent cells plus 27 new Windows states means
+`affected_matrix=27`, `package coverage=36`, `fidelity cells=36`. Do not put all 36
+in `affected_matrix` merely to keep the old nine: that declares them changed and
+correctly makes their artifacts ineligible for unchanged reuse. If an old cell
+really changes, include it in the delta, re-author its artifacts and obtain
+review; the union counts it only once. A wholly replaced parent still requires
+ordinary full exploration when no unchanged state-scoped artifacts remain.
+
+Rebind `design_run_id`, `context_sha256` and `design_artifacts_sha256` to the new
+run. These are content bindings, not immutable policy values. Keep the exact
+root and release rules, retained cell lanes/policies and environments. Unchanged
+cells retain their exact references, assertions and component mappings; changed
+cells require explicit delta approval and new design review. Legacy frozen
+v0.1 extensions retain their original delta-only interpretation; do not rewrite
+their schema or evidence to migrate them in place. Copied design evidence is not
+fresh runtime acceptance: the total matrix still requires the normal exact-build
+evidence chain before release.
 
 A verified direction-preserving extension uses the fixed `1 entry / 1 cluster / 1 layout / 1 rendered candidate` repeat-exploration budget. Current on-use research and independent research review still apply. New visual language, changed layout archetype, candidate signature drift, missing/stale parent/approval/reuse/scope evidence, or a mode change restores the ordinary full budget. It never waives high-fidelity editable designs, executable interaction, complete new-state handoff, ten-lane fidelity, hard gates, independent design review, human selection, runtime capture authority, or human acceptance.
 

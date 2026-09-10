@@ -31,7 +31,7 @@ The DesignPackage contains exactly one `fidelity_contract` handoff artifact usin
 - assertions for visual pixels, geometry, semantic hierarchy, tokens, content, assets, interaction, motion, accessibility, and focus;
 - pre-approved per-cell comparison policy and release policy.
 
-Every Standard/Deep cell is release-blocking and requires all ten lanes. The flattened DesignPackage target/state matrix must equal the fidelity-contract matrix and, for an approved-direction extension, the independently reviewed affected matrix. A generic frame cannot stand in for multiple targets or states.
+Every Standard/Deep cell is release-blocking and requires all ten lanes. The flattened DesignPackage target/state matrix must equal the fidelity-contract matrix. For a v0.2 approved-direction extension this is the independently checked **inherited parent union delta total**, not `affected_matrix` alone. Unchanged cells retain exact parent references/assertions; copied design files do not prove runtime acceptance. Legacy frozen v0.1 extensions retain delta-only coverage. A generic frame cannot stand in for multiple targets or states.
 
 ## Implementation candidate
 

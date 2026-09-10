@@ -144,6 +144,158 @@ class StagedExtensionTests(unittest.TestCase):
         package = artifact(self.run, new)
         self.assertTrue(D["validate_staged_extension_contract"](self.repo, self.run, self.context, package))
 
+    def test_target_isolated_delta_is_not_required_to_repeat_unchanged_targets(self):
+        scope = copy.deepcopy(self.context["delivery_scope"])
+        scope["affected_matrix"] = scope["affected_matrix"][:1]
+        check = D["validate_delivery_scope_structure"]
+        self.assertEqual(check(scope, self.pc["targets"], inherited_coverage=True), [])
+        self.assertTrue(check(scope, self.pc["targets"]))  # Legacy v0.1 unchanged.
+        scope["cross_target_impact"] = "shared"
+        self.assertTrue(check(scope, self.pc["targets"], inherited_coverage=True))
+        scope["cross_target_impact"] = "target_isolated"
+        scope["affected_matrix"] = []
+        self.assertTrue(check(scope, self.pc["targets"], inherited_coverage=True))
+
+    def test_nine_inherited_plus_twenty_seven_delta_cells_through_migration_and_fidelity(self):
+        # Real schemas/CAS/authoring/contract checks; only parent review authority
+        # is mocked. This test is not a product or Windows runtime acceptance.
+        templates = fx.DesignDeliveryTests()
+        templates.setUp()
+        self.addCleanup(templates.tearDown)
+        template_run, _, _, _, _, template_package, contract_template = templates.standard_fidelity_fixture()
+        png = (template_run / template_package["artifacts"][0]["path"]).read_bytes()
+        targets = ["macos", "windows", "linux-generic"]
+        project_path = self.repo / ".ui-os/project.json"
+        project = json.loads(project_path.read_text())
+        project["targets"] = targets
+        project_path.write_text(json.dumps(project))
+        source_context = json.loads((self.run / "context.json").read_text())
+        for context in (self.pc, source_context):
+            context["targets"] = targets
+            context["project"]["contract_fingerprint"] = D["project_fingerprint"](project)
+        (self.run / "context.json").write_text(json.dumps(source_context))
+        self.candidate["target_mappings"] = {t: {"platform_profile": f"native-{t}", "adaptations": [], "protected_intent": ["preserve the selected product direction"]} for t in targets}
+        self.candidate.update(display_name="Retained B", catalog_entry_ids=[], confidence=0.8, current_source_ids=[], historical_experience_ids=[], rationale="Native contrast extends the selected direction.", tradeoffs=["Runtime acceptance remains pending"], unknowns=[], why_fit="Preserves the approved task topology.", why_not="Not a new visual language.")
+        stage = self.pf["capability_stage"]
+        stage["project_targets"] = targets
+        stage["implementation_targets"] = targets
+        stage["design_assessments"][0]["targets"] = targets
+        stage["runtime_obligations"][0]["target"] = "windows"
+
+        old_matrix = [{"target": t, "surface": "tray-icon", "states": ["idle-light", "idle-dark", "high-contrast"]} for t in targets]
+        delta = [{"target": "windows", "surface": s, "states": states} for s, states in [
+            ("tray-icon", ["hc-dark-regression", "hc-light-regression", "hc-restore-regression"]),
+            ("management-window", ["hc-dark-initial", "hc-light-initial", "hc-palette-change", "hc-disable-restore-light", "hc-disable-restore-dark", "hc-disable-restore-system"]),
+            ("management-controls", ["hc-selected-navigation", "hc-keyboard-focus", "hc-disabled-controls", "hc-error-recovery", "hc-pairing-pin", "hc-device-status"]),
+            ("history-shelf", ["hc-dark-initial", "hc-light-initial", "hc-card-selected", "hc-keyboard-focus", "hc-empty", "hc-loading", "hc-palette-change", "hc-disable-restore"]),
+            ("history-context-menu", ["hc-open", "hc-keyboard-focus", "hc-disabled-action", "hc-plain-text-action"]),
+        ]]
+        parent_package = self.docs[-1]
+        parent_package["coverage"] = {"key_flows": ["tray-recall"], "prototype_flows": [], "target_state_matrix": old_matrix}
+        parent_package["artifacts"] = []
+        old = copy.deepcopy(contract_template)
+        old["design_run_id"] = "parent-run"
+        old["environments"] = [dict(copy.deepcopy(old["environments"][0]), id=f"env-{t}", target=t) for t in targets]
+        old["components"] = [dict(copy.deepcopy(old["components"][0]), target=t, design_node_id=f"design:{t}:primary-action", expected_code_symbol=f"{t}.PrimaryAction", runtime_locator=f"accessibility-id=action.{t}") for t in targets]
+        old["cells"] = []
+
+        def add_cells(root, package, contract, matrix):
+            for target, surface, state in sorted(D["flattened_matrix"](matrix)):
+                aid = f"preview-{target}-{surface}-{state}"
+                artifact = self.fixture.store_artifact(root, artifact_id=aid, group="visual", kind="rendered_preview", payload=png + aid.encode(), media_type="image/png", targets=[target], surfaces=[surface], states=[state])
+                package["artifacts"].append(artifact)
+                cell = copy.deepcopy(contract_template["cells"][0])
+                cell.update(target=target, surface=surface, state=state, environment_id=f"env-{target}", reference_artifact_id=aid)
+                cell["assertions"]["assets"][0].update(asset_id=aid, sha256=artifact["sha256"])
+                cell["assertions"]["interactions"][0]["result_state"] = state
+                contract["cells"].append(cell)
+
+        def bind_contract(root, package, context, contract):
+            contract["design_run_id"] = context["run_id"]
+            contract["release_policy"].update(context_sha256=D["sha_json"](context), design_artifacts_sha256=D["design_artifact_set_sha256"](package["artifacts"]))
+            artifact = self.fixture.store_artifact(root, artifact_id="fidelity-contract", group="handoff", kind="fidelity_contract", payload=json.dumps(contract).encode(), media_type="application/json", targets=targets)
+            package["artifacts"].append(artifact)
+            return artifact
+
+        add_cells(self.parent, parent_package, old, old_matrix)
+        bind_contract(self.parent, parent_package, self.pc, old)
+        (self.parent / "style-fit.json").write_text(json.dumps(self.pf))
+        (self.parent / "package.json").write_text(json.dumps(parent_package))
+        before_parent = D["tree_sha256"](self.parent)
+        before_source = D["tree_sha256"](self.run)
+        scope = {"schema_version": "uios.extension-scope/v0.1", "delta_id": "native-colors", "summary": "Add native Windows high-contrast states without changing the old designs.", "rationale": "System colors need additional target-isolated state designs and acceptance.", "classifications": ["state_extension", "platform_adaptation"], "visual_language_change": False, "layout_archetype_change": False,
+                 "delivery_targets": targets, "deferred_targets": [], "cross_target_impact": "target_isolated", "release_claim": "product_wide", "affected_flows": ["windows-contrast-preference-change"], "affected_matrix": delta}
+        scope_file = Path(self.fixture.temp.name) / "native-scope.json"
+        scope_file.write_text(json.dumps(scope))
+        approval = self.context["direction_extension"]["approval"]
+        args = SimpleNamespace(repo=str(self.repo), from_run="draft-run", new_run="hc-child", parent_run="parent-run", scope_file=str(scope_file), approval_evidence=str(self.run / approval["evidence_ref"]["path"]), selected_by=approval["selected_by"], approved_at=approval["approved_at"], approval_note=approval["approval_note"])
+        original = D["validate_run"]
+        def parent_only(repo, run, **kw):
+            return ([], {"frozen": True}, self.docs) if run == "parent-run" else original(repo, run, **kw)
+        with patch.dict(D["validate_direction_extension"].__globals__, {"validate_run": parent_only}):
+            self.assertEqual(D["cmd_migrate_extension"](args), 0)
+            child = self.run.parent / "hc-child"
+            context = json.loads((child / "context.json").read_text())
+            package = json.loads((child / "package.json").read_text())
+            fit = json.loads((child / "style-fit.json").read_text())
+            self.assertEqual(len(D["flattened_matrix"](context["delivery_scope"]["affected_matrix"])), 27)
+            self.assertEqual(len(D["flattened_matrix"](package["coverage"]["target_state_matrix"])), 36)
+            self.assertEqual(len(package["artifacts"]), 9)
+            self.assertEqual(fit["capability_stage"], stage)
+            self.assertTrue(D["capability_summary"](fit)["release_blockers"])
+            self.assertEqual(D["extension_package_inheritance"](self.repo, context, package)[0], [])
+            fit["candidates"] = [self.candidate]
+            (child / "style-fit.json").write_text(json.dumps(fit))
+            self.assertEqual(D["cmd_select"](SimpleNamespace(repo=str(self.repo), run="hc-child", candidate="direction-b", selected_by=approval["selected_by"], approval_note=approval["approval_note"])), 0)
+
+            new = copy.deepcopy(old)
+            add_cells(child, package, new, delta)
+            artifact = bind_contract(child, package, context, new)
+            self.assertEqual(D["validate_fidelity_contract"](new, context, package, artifact, self.repo, child, mode="deep", delivery_target_scope=targets), [])
+            self.assertEqual(D["validate_staged_extension_contract"](self.repo, child, context, package), [])
+            # New hashes bind the current run; the root/policy/cells do not drift.
+            self.assertNotEqual(new["release_policy"]["context_sha256"], old["release_policy"]["context_sha256"])
+            self.assertNotEqual(new["release_policy"]["design_artifacts_sha256"], old["release_policy"]["design_artifacts_sha256"])
+            for change in [
+                lambda p: p["coverage"].update(target_state_matrix=delta),
+                lambda p: p["artifacts"].pop(0),
+                lambda p: p["artifacts"][0].update(source_name="silently-replaced.png"),
+            ]:
+                bad = copy.deepcopy(package)
+                change(bad)
+                self.assertTrue(D["extension_package_inheritance"](self.repo, context, bad)[0])
+            for change in [
+                lambda c: c["cells"].pop(0),
+                lambda c: c["cells"][0]["assertions"]["semantic_nodes"][0].update(name="Rewritten to match implementation"),
+                lambda c: c["environments"][0].update(font_hash="b" * 64),
+                lambda c: c["release_policy"].update(attestation_trust_root_sha256="b" * 64),
+            ]:
+                bad = copy.deepcopy(new)
+                change(bad)
+                self.assertTrue(D["staged_contract_delta"](old, bad, affected_matrix=delta))
+            stale = copy.deepcopy(new)
+            stale["release_policy"].update(context_sha256=old["release_policy"]["context_sha256"], design_artifacts_sha256=old["release_policy"]["design_artifacts_sha256"])
+            self.assertTrue(D["validate_fidelity_contract"](stale, context, package, artifact, self.repo, child, mode="deep", delivery_target_scope=targets))
+
+            # Author the aggregate successor contract over TOTAL, but forbid a
+            # newly authored visual from replacing an undeclared inherited cell.
+            package["artifacts"].remove(artifact)
+            (child / "package.json").write_text(json.dumps(package))
+            D["cmd_sync"](SimpleNamespace(repo=str(self.repo), run="hc-child"))
+            attach = SimpleNamespace(repo=str(self.repo), run="hc-child", group="handoff", kind="fidelity_contract", file=str(child / artifact["path"]), artifact_id="new-contract", target=targets, surface=[], state=[], flow=package["coverage"]["key_flows"], media_type="application/json", prototype_manifest=None, executable=False, editable=False)
+            self.assertEqual(D["cmd_attach"](attach), 0)
+            _, _, taxonomy, context, catalog, fit, final_package = D["load_documents"](self.repo, "hc-child")
+            self.assertEqual(D["validate_package"](final_package, context, catalog, fit, taxonomy, self.repo, child, quality_gates=False, extension_valid=True), [])
+            attach.group, attach.kind, attach.artifact_id = "visual", "rendered_preview", "undeclared-replacement"
+            attach.target, attach.surface, attach.state = ["macos"], ["tray-icon"], ["idle-light"]
+            attach.flow = []
+            with self.assertRaisesRegex(D["DeliveryError"], "exceed approved delta"):
+                D["cmd_attach"](attach)
+            self.assertFalse((child / "direction-lock.json").exists())
+            self.assertFalse(list((child / "receipts").iterdir()))
+        self.assertEqual(D["tree_sha256"](self.parent), before_parent)
+        self.assertEqual(D["tree_sha256"](self.run), before_source)
+
 
 if __name__ == "__main__":
     unittest.main()

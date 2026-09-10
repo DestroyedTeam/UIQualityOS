@@ -283,6 +283,62 @@ def flattened_matrix(value: Any) -> set[tuple[str, str, str]]:
     }
 
 
+def inherits_parent_coverage(context: dict[str, Any]) -> bool:
+    """v0.1 frozen extensions retain their original delta-only semantics."""
+    return (is_approved_direction_extension(context)
+            and context.get("direction_extension", {}).get("schema_version")
+            == "uios.approved-direction-extension/v0.2")
+
+
+def inherited_extension_coverage(parent_package, scope):
+    """Derived total, never an authored replacement for the approved delta."""
+    parent = parent_package["coverage"]
+    matrix = {}
+    targets = set(scope["delivery_targets"])
+    for cell in parent["target_state_matrix"] + scope["affected_matrix"]:
+        if cell["target"] in targets:
+            states = matrix.setdefault((cell["target"], cell["surface"]), [])
+            states.extend(state for state in cell["states"] if state not in states)
+    return {
+        "key_flows": list(dict.fromkeys(parent["key_flows"] + scope["affected_flows"])),
+        # Authored executable coverage must be demonstrated again by artifacts.
+        "prototype_flows": [],
+        "target_state_matrix": [
+            {"target": target, "surface": surface, "states": states}
+            for (target, surface), states in matrix.items()
+        ],
+    }
+
+
+def extension_parent_package(repo, context):
+    """Use only after direction verification, and recheck the pinned bytes."""
+    ref = context["direction_extension"]["parent"]
+    parent = run_path(repo, ref["run_id"])
+    package = read_json(parent / "package.json", anchor=repo)
+    if sha_json(package) != ref["design_package_sha256"]:
+        raise DeliveryError("inherited parent design package hash is stale")
+    return package
+
+
+def extension_package_inheritance(repo, context, package):
+    """Validate the total union and all exact inherited attachment descriptors."""
+    parent = extension_parent_package(repo, context)
+    expected = inherited_extension_coverage(parent, context["delivery_scope"])
+    errors = []
+    coverage = package.get("coverage", {})
+    if coverage.get("key_flows") != expected["key_flows"]:
+        errors.append("inherited package key_flows must equal parent flows plus approved delta flows")
+    if flattened_matrix(coverage.get("target_state_matrix")) != flattened_matrix(expected["target_state_matrix"]):
+        errors.append("inherited package total coverage must equal parent cells union approved delta cells; affected_matrix is delta only")
+    reused_ids = {a["artifact_id"] for a in context["direction_extension"]["reuse"]}
+    inherited = {a["id"]: a for a in parent["artifacts"] if a["id"] in reused_ids}
+    actual = {a.get("id"): a for a in package.get("artifacts", []) if isinstance(a, dict)}
+    for aid, artifact in inherited.items():
+        if actual.get(aid) != artifact:
+            errors.append(f"inherited artifact {aid!r} must retain its exact frozen parent descriptor and bytes")
+    return errors, expected, inherited
+
+
 def direction_signature(candidate: Any) -> dict[str, Any]:
     """Project a candidate to the frozen cross-platform direction identity.
 
@@ -684,7 +740,7 @@ def validate_target_state_matrix(
         )
 
 
-def validate_delivery_scope_structure(value: Any, targets: list[str]) -> list[str]:
+def validate_delivery_scope_structure(value: Any, targets: list[str], *, inherited_coverage: bool = False) -> list[str]:
     errors: list[str] = []
     keys = {
         "kind",
@@ -749,8 +805,10 @@ def validate_delivery_scope_structure(value: Any, targets: list[str]) -> list[st
         "context.delivery_scope.affected_matrix",
         errors,
         allowed_targets=set(current),
-        require_target_coverage=set(current),
+        require_target_coverage=(None if inherited_coverage and value.get("cross_target_impact") == "target_isolated" else set(current)),
     )
+    if not flattened_matrix(value.get("affected_matrix")):
+        errors.append("context.delivery_scope.affected_matrix must declare changed/new cells")
     impact = value.get("cross_target_impact")
     if impact not in {"target_isolated", "shared"}:
         errors.append(
@@ -773,9 +831,9 @@ def validate_direction_extension_structure(value: Any) -> list[str]:
     keys = {"schema_version", "strategy", "parent", "delta", "approval", "reuse"}
     if not exact_keys(value, keys, "context.direction_extension", errors):
         return errors
-    if value.get("schema_version") != "uios.approved-direction-extension/v0.1":
+    if value.get("schema_version") not in {"uios.approved-direction-extension/v0.1", "uios.approved-direction-extension/v0.2"}:
         errors.append(
-            "context.direction_extension.schema_version must be uios.approved-direction-extension/v0.1"
+            "context.direction_extension.schema_version must be uios.approved-direction-extension/v0.1 or v0.2"
         )
     if value.get("strategy") != "approved_direction_extension":
         errors.append(
@@ -1003,7 +1061,7 @@ def validate_context(value: Any, project: dict[str, Any] | None = None) -> list[
             errors.append(
                 "approved direction extensions cannot downgrade material work to mechanical"
             )
-        errors.extend(validate_delivery_scope_structure(value.get("delivery_scope"), targets))
+        errors.extend(validate_delivery_scope_structure(value.get("delivery_scope"), targets, inherited_coverage=inherits_parent_coverage(value)))
         errors.extend(
             validate_direction_extension_structure(value.get("direction_extension"))
         )
@@ -3363,6 +3421,8 @@ def validate_package(
     errors: list[str] = []
     package_targets = delivery_targets(context, extension_valid=extension_valid)
     package_target_set = set(package_targets)
+    inherited_artifacts = {}
+    total_coverage = None
     package_keys = {
         "schema_version", "run_id", "mode", "bindings", "status", "coverage", "artifacts",
     }
@@ -3375,6 +3435,12 @@ def validate_package(
         errors,
     ):
         return errors
+    if extension_valid and inherits_parent_coverage(context):
+        try:
+            inheritance_errors, total_coverage, inherited_artifacts = extension_package_inheritance(repo, context, value)
+            errors.extend(inheritance_errors)
+        except (DeliveryError, KeyError, TypeError, ValueError, OSError) as exc:
+            errors.append(f"extension package inheritance: {exc}")
     if value.get("schema_version") not in {"uios.design-package/v0.4", "uios.design-package/v0.9"}:
         errors.append("package.schema_version must be uios.design-package/v0.4 or v0.9")
     if value.get("run_id") != context.get("run_id") or value.get("mode") != context.get(
@@ -3486,13 +3552,15 @@ def validate_package(
             errors.append(f"{label}.targets contains targets outside current delivery scope")
         if extension_valid:
             scope = context.get("delivery_scope", {})
-            affected_flows = set(scope.get("affected_flows", []))
+            inherited = inherited_artifacts.get(artifact.get("id")) == artifact
+            aggregate_contract = total_coverage is not None and kind == "fidelity_contract"
+            affected_flows = set((total_coverage if aggregate_contract else scope).get("key_flows" if aggregate_contract else "affected_flows", []))
             unknown_flows = sorted(set(artifact.get("flows", [])) - affected_flows)
-            if unknown_flows:
+            if unknown_flows and not inherited:
                 errors.append(
                     f"{label}.flows exceeds approved affected flows: {', '.join(unknown_flows)}"
                 )
-            affected_cells = flattened_matrix(scope.get("affected_matrix", []))
+            affected_cells = flattened_matrix((total_coverage if aggregate_contract else scope).get("target_state_matrix" if aggregate_contract else "affected_matrix", []))
             artifact_targets = artifact.get("targets", [])
             artifact_surfaces = artifact.get("surfaces", [])
             artifact_states = artifact.get("states", [])
@@ -3504,7 +3572,7 @@ def validate_package(
                     for state in artifact_states
                 }
                 outside = sorted(artifact_cells - affected_cells)
-                if outside:
+                if outside and not inherited:
                     errors.append(
                         f"{label} contains cells outside the approved delta: {outside}"
                     )
@@ -3698,7 +3766,7 @@ def validate_package(
                 errors.append(
                     "material design target-state matrix must cover every current delivery target"
                 )
-            if extension_valid:
+            if extension_valid and not inherits_parent_coverage(context):
                 scope = context.get("delivery_scope", {})
                 if key_flows != list(scope.get("affected_flows", [])):
                     errors.append(
@@ -4185,21 +4253,48 @@ def staged_inheritance_errors(parent_context, parent_fit, context, fit):
     return errors
 
 
-def staged_contract_delta(old, new):
+def staged_contract_delta(old, new, *, affected_matrix=None, target_scope=None):
     errors = []
-    if new.get("release_policy") != old.get("release_policy"):
+    # Successor bindings MUST change, and are checked against the actual child
+    # by validate_fidelity_contract. They are not a permission to change policy.
+    rebound = {"context_sha256", "design_artifacts_sha256"}
+    if target_scope is not None:
+        rebound.add("scope")  # Independently checked against audited targets.
+    def policy(value):
+        return {k: v for k, v in value.get("release_policy", {}).items() if k not in rebound}
+    if policy(new) != policy(old):
         errors.append("staged extension cannot change exact trust root or release policy")
-    if new.get("comparison_policies") != old.get("comparison_policies"):
-        errors.append("staged extension cannot change original comparison policies/masks/tolerances")
     def cells(contract):
-        return {tuple(c[k] for k in ("target", "surface", "state", "environment_id")): c for c in contract["cells"]}
+        return {tuple(c[k] for k in ("target", "surface", "state", "environment_id")): c for c in contract["cells"]
+                if target_scope is None or c["target"] in target_scope}
     old_cells, new_cells = cells(old), cells(new)
+    required_policies = {c["comparison_policy_id"] for c in old_cells.values()}
+    new_policies = {p["id"]: p for p in new.get("comparison_policies", [])}
+    for p in old.get("comparison_policies", []):
+        if p["id"] in required_policies and new_policies.get(p["id"]) != p:
+            errors.append("staged extension cannot change original comparison policies/masks/tolerances")
     if not old_cells.keys() <= new_cells.keys():
         errors.append("staged extension cannot omit a parent target/surface/state/environment cell")
+    changed = flattened_matrix(affected_matrix)
     for cid in old_cells.keys() & new_cells.keys():
         if (set(old_cells[cid]["required_lanes"]) != set(new_cells[cid]["required_lanes"])
-            or old_cells[cid].get("comparison_policy_id") != new_cells[cid].get("comparison_policy_id")):
+            or old_cells[cid].get("comparison_policy_id") != new_cells[cid].get("comparison_policy_id")
+            or old_cells[cid].get("criticality") != new_cells[cid].get("criticality")):
             errors.append("staged extension cannot weaken parent cell lanes or comparison policy")
+        if cid[:3] not in changed and old_cells[cid] != new_cells[cid]:
+            errors.append(f"unchanged inherited fidelity cell {cid} must preserve exact baseline and assertions; declare a real change in affected_matrix instead")
+    used_envs = {cid[3] for cid in old_cells}
+    new_envs = {e["id"]: e for e in new.get("environments", [])}
+    for env in old.get("environments", []):
+        if env["id"] in used_envs and new_envs.get(env["id"]) != env:
+            errors.append("inherited fidelity environment must remain exact; append a new environment instead of rewriting old evidence")
+    unchanged_nodes = {(cid[0], n["id"]) for cid, cell in old_cells.items() if cid[:3] not in changed
+                       for n in cell.get("assertions", {}).get("semantic_nodes", [])}
+    new_components = {(c["target"], c["semantic_id"]): c for c in new.get("components", [])}
+    for component in old.get("components", []):
+        key = component["target"], component["semantic_id"]
+        if key in unchanged_nodes and new_components.get(key) != component:
+            errors.append("unchanged inherited component mapping must remain exact")
     return errors
 
 
@@ -4208,7 +4303,7 @@ def validate_staged_extension_contract(repo, run, context, package):
     try:
         parent = run_path(repo, context["direction_extension"]["parent"]["run_id"])
         fit = read_json(parent / "style-fit.json", anchor=repo)
-        if not isinstance(fit.get("capability_stage"), dict):
+        if not isinstance(fit.get("capability_stage"), dict) and not inherits_parent_coverage(context):
             return []
         parent_package = read_json(parent / "package.json", anchor=repo)
         def contract(root, value):
@@ -4221,7 +4316,11 @@ def validate_staged_extension_contract(repo, run, context, package):
             if sha_file(path) != artifact["sha256"]:
                 raise DeliveryError("staged extension fidelity contract digest changed")
             return read_json(path, anchor=repo)
-        return staged_contract_delta(contract(parent, parent_package), contract(run, package))
+        return staged_contract_delta(
+            contract(parent, parent_package), contract(run, package),
+            affected_matrix=context["delivery_scope"]["affected_matrix"],
+            target_scope=delivery_targets(context),
+        )
     except (DeliveryError, KeyError, TypeError, ValueError, OSError) as exc:
         return [f"staged extension contract inheritance: {exc}"]
 
@@ -4412,6 +4511,10 @@ def validate_direction_extension(
         if isinstance(item, dict) and isinstance(item.get("id"), str)
     }
     affected = flattened_matrix(scope.get("affected_matrix", []))
+    if inherits_parent_coverage(context):
+        expected_reuse = unchanged_parent_artifacts(parent_package, scope.get("affected_matrix"), target_scope=scope.get("delivery_targets", []))
+        if extension.get("reuse") != expected_reuse:
+            errors.append("inherited extension reuse must retain every eligible unchanged state-scoped parent artifact exactly")
     for item in extension.get("reuse", []):
         if not isinstance(item, dict):
             continue
@@ -4947,7 +5050,9 @@ def cmd_attach(args: argparse.Namespace) -> int:
     flows = parse_csv(args.flow)
     if extension_valid:
         scope = context["delivery_scope"]
-        extra_flows = sorted(set(flows) - set(scope["affected_flows"]))
+        total = (inherited_extension_coverage(extension_parent_package(repo, context), scope)
+                 if inherits_parent_coverage(context) and kind == "fidelity_contract" else None)
+        extra_flows = sorted(set(flows) - set(total["key_flows"] if total is not None else scope["affected_flows"]))
         if extra_flows:
             raise DeliveryError(
                 "artifact flows exceed approved affected scope: "
@@ -4961,7 +5066,7 @@ def cmd_attach(args: argparse.Namespace) -> int:
                 for state in states
             }
             outside = sorted(
-                requested_cells - flattened_matrix(scope["affected_matrix"])
+                requested_cells - flattened_matrix(total["target_state_matrix"] if total is not None else scope["affected_matrix"])
             )
             if outside:
                 raise DeliveryError(
@@ -5177,22 +5282,28 @@ def validate_extension_scope_manifest(value: Any) -> list[str]:
         for item in (deferred if isinstance(deferred, list) else [])
         if isinstance(item, dict) and isinstance(item.get("target"), str)
     ]
-    errors.extend(validate_delivery_scope_structure(scope, inferred_targets))
+    errors.extend(validate_delivery_scope_structure(scope, inferred_targets, inherited_coverage=True))
     return errors
 
 
 def unchanged_parent_artifacts(
-    parent_package: dict[str, Any], affected_matrix: Any
+    parent_package: dict[str, Any], affected_matrix: Any, *, target_scope: list[str] | None = None
 ) -> list[dict[str, Any]]:
     affected = flattened_matrix(affected_matrix)
     result: list[dict[str, Any]] = []
     for artifact in parent_package.get("artifacts", []):
         if not isinstance(artifact, dict):
             continue
+        # A fidelity contract binds its own run and the complete artifact set;
+        # it must always be newly authored, never carried as a stale attachment.
+        if artifact.get("kind") == "fidelity_contract":
+            continue
         targets = artifact.get("targets")
         surfaces = artifact.get("surfaces")
         states = artifact.get("states")
         if not all(isinstance(item, list) and item for item in (targets, surfaces, states)):
+            continue
+        if target_scope is not None and not set(targets) <= set(target_scope):
             continue
         cells = {
             (target, surface, state)
@@ -5253,7 +5364,7 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
         "cross_target_impact": scope_manifest.get("cross_target_impact"),
         "release_claim": scope_manifest.get("release_claim"),
     }
-    scope_errors.extend(validate_delivery_scope_structure(scope, project_targets))
+    scope_errors.extend(validate_delivery_scope_structure(scope, project_targets, inherited_coverage=True))
     if scope_errors:
         raise DeliveryError(
             "invalid extension scope manifest:\n- " + "\n- ".join(scope_errors)
@@ -5335,12 +5446,19 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
     if selected_parent is None:
         raise DeliveryError("frozen parent has no resolvable human-selected candidate")
     reuse = unchanged_parent_artifacts(
-        parent_package, scope_manifest.get("affected_matrix")
+        parent_package, scope_manifest.get("affected_matrix"), target_scope=scope["delivery_targets"]
     )
     if not reuse:
         raise DeliveryError(
-            "no unchanged state-scoped parent artifacts can be reused; use ordinary full exploration"
+            "no unchanged state-scoped parent artifacts can be reused; affected_matrix must contain only changed/new cells, not unchanged inherited coverage. If all parent cells really change, use ordinary full exploration"
         )
+    total_coverage = inherited_extension_coverage(parent_package, scope)
+    inherited_ids = {item["artifact_id"] for item in reuse}
+    inherited_artifacts = [a for a in parent_package["artifacts"] if a["id"] in inherited_ids]
+    source_artifacts = {a["id"]: a for a in package.get("artifacts", [])}
+    for artifact in inherited_artifacts:
+        if artifact["id"] in source_artifacts and source_artifacts[artifact["id"]] != artifact:
+            raise DeliveryError(f"source draft artifact {artifact['id']!r} conflicts with an unchanged frozen parent artifact; explicitly rename/remove the unapproved draft attachment before retrying")
     source_digest = tree_sha256(source_run)
     assert_no_symlinks(repo, source_run)
 
@@ -5351,6 +5469,23 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
             shutil.rmtree(receipts)
         receipts.mkdir()
         (new_run / "direction-lock.json").unlink(missing_ok=True)
+        for artifact in inherited_artifacts:
+            source_errors = []
+            validate_artifact_path(repo, parent_run, artifact, "inherited artifact", source_errors)
+            if source_errors:
+                raise DeliveryError("cannot inherit parent artifact:\n- " + "\n- ".join(source_errors))
+            rel, digest, size = cas_copy(repo, new_run, parent_run / artifact["path"])
+            if (rel, digest, size) != (artifact["path"], artifact["sha256"], artifact["size_bytes"]):
+                raise DeliveryError("inherited artifact identity changed")
+            ref = artifact.get("prototype_manifest")
+            if ref is not None:
+                source = validate_cas_ref(repo, parent_run, ref, "inherited prototype manifest", source_errors)
+                if source_errors or source is None:
+                    raise DeliveryError("cannot inherit invalid parent prototype manifest")
+                if cas_copy(repo, new_run, source) != (ref["path"], ref["sha256"], ref["size_bytes"]):
+                    raise DeliveryError("inherited prototype manifest identity changed")
+            if artifact["id"] not in source_artifacts:
+                package.setdefault("artifacts", []).append(copy.deepcopy(artifact))
         if isinstance(inherited_stage, dict):
             for item in inherited_stage["runtime_obligations"] + inherited_stage["design_assessments"]:
                 for ref in item["evidence_refs"]:
@@ -5374,7 +5509,7 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
         context["run_id"] = args.new_run
         context["delivery_scope"] = scope
         context["direction_extension"] = {
-            "schema_version": "uios.approved-direction-extension/v0.1",
+            "schema_version": "uios.approved-direction-extension/v0.2",
             "strategy": "approved_direction_extension",
             "parent": {
                 "run_id": args.parent_run,
@@ -5434,11 +5569,7 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
         }
         package["run_id"] = args.new_run
         package["status"] = "draft"
-        package["coverage"] = {
-            "key_flows": list(scope_manifest["affected_flows"]),
-            "prototype_flows": [],
-            "target_state_matrix": list(scope_manifest["affected_matrix"]),
-        }
+        package["coverage"] = total_coverage
         write_json(new_run / "context.json", context, anchor=repo)
         write_json(new_run / "catalog.json", catalog, anchor=repo)
         write_json(new_run / "style-fit.json", style_fit, anchor=repo)
@@ -5476,6 +5607,8 @@ def cmd_migrate_extension(args: argparse.Namespace) -> int:
         "deferred_targets": [item["target"] for item in scope["deferred_targets"]],
         "affected_flows": scope["affected_flows"],
         "affected_cells": len(flattened_matrix(scope["affected_matrix"])),
+        "coverage_semantics": "inherited_parent_union_delta",
+        "total_coverage_cells": len(flattened_matrix(total_coverage["target_state_matrix"])),
         "reused_parent_artifacts": len(reuse),
         "next_commands": [
             f"python3 {Path(__file__).resolve()} validate {repo} --run {args.new_run} --json",

@@ -95,6 +95,7 @@
       }
     },
     "affected_matrix": {
+      "description": "Changed/new cells only. v0.2 migration derives inherited total coverage from the pinned parent plus this delta; do not repeat unchanged cells.",
       "type": "array",
       "minItems": 1,
       "items": {

@@ -55,7 +55,7 @@ Report `implementation_scope=implementation_only`, the exact obligation list, an
 
 ## Closure stays non-compensating
 
-### Approved staged-to-staged extensions (v0.10.3)
+### Approved staged-to-staged extensions (v0.10.4)
 
 An `implementation_only` frozen parent may supply an already approved direction
 for another **implementation-only** extension. This fixes the former mismatch
@@ -81,11 +81,20 @@ Required invariants:
   including its status, target, owner, time and CAS references; new obligations
   may be added. Keep original unresolved hard-gate observations. New design-side
   assessments must be refreshed against the actual changed artifacts.
+- Keep **delta** and **inherited total** separate. In the scope input, declare
+  only changed/new cells; do not repeat unchanged parent states to preserve debt.
+  v0.2 extensions derive package coverage as parent cells union delta and copy
+  exact unchanged attachments/CAS. The successor contract must cover that total.
+  A target-isolated Windows delta does not require pretending macOS/Linux changed;
+  the existing delivery targets, parent cells and obligations still remain.
 - Final package validation retains the exact parent trust root/release policy,
   comparison policies, every parent target/surface/state/environment cell and all
-  its required lanes. New states may be added; approved successor references may
-  change through design review, never by modifying the frozen parent or rescaling
-  observations. Glyph-space and shell-hit-rectangle references remain distinct.
+  its required lanes. New states may be added; only explicitly changed cells may
+  receive new approved references/assertions. Unchanged cells retain exact truth.
+  New run/context/artifact-set bindings must be recomputed, not copied from the
+  parent; this changes no root, threshold or release requirement. Never modify the
+  frozen parent or rescale observations. Glyph-space and shell-hit-rectangle
+  references remain distinct.
 - Current scope approval, unchanged direction signature, research, changed-state
   UI/prototype/handoff artifacts, explicit selection, new independent design
   review with `--scope implementation_only` and exact stage hash remain required.

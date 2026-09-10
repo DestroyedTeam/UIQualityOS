@@ -272,7 +272,8 @@
       ],
       "properties": {
         "schema_version": {
-          "const": "uios.approved-direction-extension/v0.1"
+          "enum": ["uios.approved-direction-extension/v0.1", "uios.approved-direction-extension/v0.2"],
+          "description": "v0.2 binds delta-only affected_matrix and inherited total package coverage. v0.1 frozen data retains legacy semantics."
         },
         "strategy": {
           "const": "approved_direction_extension"

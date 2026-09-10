@@ -5,3 +5,4 @@ __pycache__/
 *.pyc
 native/windows/**/bin/
 native/windows/**/obj/
+/build/qualification/

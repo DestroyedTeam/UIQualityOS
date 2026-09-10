@@ -194,6 +194,8 @@ internal static class Desktop
             ["client_area_animation"] = motionKnown ? animation != 0 : null,
             ["foreground_hwnd"] = fg.ToInt64(), ["foreground_pid"] = pid,
             ["keyboard_focus_hwnd"] = guiKnown ? gui.focus.ToInt64() : null,
+            ["system_colors"] = SystemColorFacts.Read(),
+            ["system_colors_source"] = "GetSysColor with GetSysColorBrush support check; null means unavailable, not proof that the app rendered these colors",
             ["measurement_scope"] = "OS preferences and HWND focus; not app locale/theme override, render backend, actual glyph font, AT task, or traversal proof"
         };
     }

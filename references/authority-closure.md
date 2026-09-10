@@ -10,6 +10,10 @@ For the additional v0.10 **normal-user, unsigned** Explorer UIA / Compose JAB
 workbench and exact raw-frame comparison, see `windows-native-evidence.md`.
 Those executable probes do not extend this v0.9 protected signer's capture
 scope or create a release-authoritative all-lane broker.
+The additional v0.11 passive event/color acquisition and bounded qualification
+runner are documented in `windows-qualification.md`, including the executable
+native procedure and the per-lane implementation/owner/independent-qualification
+checklist. They are not an enrolled broker or a substitute for the missing lanes.
 
 | Facility | v0.9 status |
 | --- | --- |

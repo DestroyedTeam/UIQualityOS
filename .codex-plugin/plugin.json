@@ -1,7 +1,7 @@
 {
   "name": "ui-quality-os",
-  "version": "0.10.4+codex.20260910022805",
-  "description": "Delta-only approved scope with inherited total design/fidelity coverage, exact unchanged artifact reuse, and debt-preserving staged extensions. Native probe bytes and formal release requirements remain unchanged.",
+  "version": "0.11.0-rc.1+codex.20260910023113",
+  "description": "Candidate: inherited-total staged design coverage, passive Windows foreground/focus and system-color facts, plus exact-package serial native qualification. Cross-compiled and host-tested only; not a qualified all-lane broker or release authority.",
   "author": {
     "name": "Local developer"
   },

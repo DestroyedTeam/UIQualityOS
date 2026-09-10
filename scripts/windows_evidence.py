@@ -42,6 +42,74 @@ ENV_KEYS = {
 }
 
 
+def observation_schema(request):
+    version = request.get("schema_version")
+    if version == "uios.windows-probe-request/v0.10":
+        if "event_duration_ms" in request:
+            raise ValueError("legacy request cannot request passive events")
+        return "uios.windows-probe-observation/v0.10"
+    if version == "uios.windows-probe-request/v0.11":
+        duration = request.get("event_duration_ms")
+        if type(duration) is not int or not 1000 <= duration <= 10000:
+            raise ValueError("passive event duration must be 1000-10000 ms")
+        return "uios.windows-probe-observation/v0.11"
+    raise ValueError("unknown native probe request")
+
+
+def inspect_events(request, observed, folder):
+    """Validate captured event bytes, not task completion or semantic focus parity."""
+    f = module("fidelity")
+    expected = observation_schema(request)
+    if expected.endswith("/v0.10"):
+        if "passive_events" in observed:
+            raise ValueError("unsolicited passive event claim")
+        return None
+    ref = observed.get("passive_events")
+    if not isinstance(ref, dict) or set(ref) != {"path", "sha256"} or ref["path"] != "events.json":
+        raise ValueError("missing/noncanonical passive event reference")
+    path = f.assert_regular(folder / "events.json", anchor=folder, label="native events")
+    if path.stat().st_size > 1024 * 1024 or f.sha_file(path) != ref["sha256"]:
+        raise ValueError("passive event bytes changed or exceeded budget")
+    value = load(path)
+    if (
+        value.get("schema_version") != "uios.windows-passive-events/v0.11"
+        or value.get("request_sha256") != f.sha_json(request)
+        or type(value.get("product_pid")) is not int or value["product_pid"] != request["pid"]
+        or value.get("requested_duration_ms") != request["event_duration_ms"]
+        or type(value.get("measured_duration_ms")) is not int
+        or not request["event_duration_ms"] <= value["measured_duration_ms"] <= 12000
+        or type(value.get("started_at_qpc")) is not int or value["started_at_qpc"] <= 0
+        or type(value.get("qpc_frequency")) is not int or value["qpc_frequency"] <= 0
+        or value.get("status") != "observed" or value.get("error") is not None
+        or value.get("overflow") is not False or value.get("hooks_removed") is not True
+        or value.get("input_injected") is not False
+        or any(value.get(k) is not False for k in ("release_authoritative", "machine_parity_passed", "release_eligible"))
+    ):
+        raise ValueError("passive event binding, completion or raw-only status differs")
+    for key in ("foreground_before", "foreground_after"):
+        if not isinstance(value.get(key), dict) or set(value[key]) != {"hwnd", "pid"} or any(type(v) is not int or v < 0 for v in value[key].values()):
+            raise ValueError("invalid foreground endpoint facts")
+    events = value.get("events")
+    if not isinstance(events, list) or len(events) > 1024:
+        raise ValueError("passive event record budget differs")
+    last = -1
+    integer_keys = {"sequence", "event_id", "hwnd", "owner_pid", "object_id", "child_id", "event_thread_id", "native_event_time_ms_uint32", "callback_elapsed_ms"}
+    for i, e in enumerate(events):
+        if not isinstance(e, dict) or set(e) != integer_keys | {"kind"} or any(type(e[k]) is not int for k in integer_keys):
+            raise ValueError("malformed passive event")
+        if (e["sequence"] != i or not last <= e["callback_elapsed_ms"] <= value["measured_duration_ms"]
+            or e["callback_elapsed_ms"] < 0 or not 0 <= e["native_event_time_ms_uint32"] < 2**32
+            or e["hwnd"] < 0 or not 0 <= e["owner_pid"] < 2**32 or not 0 <= e["event_thread_id"] < 2**32
+            or (e["event_id"], e["kind"]) not in {(3, "foreground"), (0x8005, "product_focus")}
+            or (e["kind"] == "product_focus" and e["owner_pid"] != request["pid"])):
+            raise ValueError("reordered, out-of-scope or unknown passive event")
+        last = e["callback_elapsed_ms"]
+    return {"raw_event_binding_checks_passed": True, "events": len(events),
+            "product_focus_events": sum(e["kind"] == "product_focus" for e in events),
+            "semantic_focus_mapping_verified": False, "task_acceptance": False,
+            "release_authoritative": False, "machine_parity_passed": False, "release_eligible": False}
+
+
 def module(name):
     spec = importlib.util.spec_from_file_location(
         "uios_win_evidence_" + name, ROOT / "scripts" / (name + ".py")
@@ -257,7 +325,7 @@ def diagnose(args):
     if observation_path.exists():
         observed = load(observation_path)
         if (
-            observed.get("schema_version") != "uios.windows-probe-observation/v0.10"
+            observed.get("schema_version") != observation_schema(request)
             or observed.get("request_sha256") != f.sha_json(request)
             or observed.get("request") != request
         ):
@@ -274,6 +342,7 @@ def diagnose(args):
                 "observation diagnostic binding or raw-only status differs"
             )
         observation_bound = True
+        inspect_events(request, observed, path.parent)
     expected_name = None
     name_mismatches = []
     for r in records:
@@ -398,6 +467,9 @@ def prepare(args):
         selectors=selectors,
         selector_binding_sha256=f.sha_json(selectors),
     )
+    if getattr(args, "event_duration_ms", None) is not None:
+        payload.update(schema_version="uios.windows-probe-request/v0.11", event_duration_ms=args.event_duration_ms)
+        observation_schema(payload)
     return {
         "request": a.new_json(args.output, payload),
         "work_order_sha256": order["work_order_sha256"],
@@ -411,8 +483,7 @@ def inspect(args):
     f = module("fidelity")
     request, observed = load(args.request), load(args.observation)
     if (
-        request.get("schema_version") != "uios.windows-probe-request/v0.10"
-        or observed.get("schema_version") != "uios.windows-probe-observation/v0.10"
+        observed.get("schema_version") != observation_schema(request)
     ):
         raise ValueError("unknown native probe request/observation")
     if observed.get("request") != request or observed.get(
@@ -440,6 +511,7 @@ def inspect(args):
         raise ValueError("native sample count missing/incomplete")
     failures, results = [], []
     folder = Path(args.observation).resolve().parent
+    events = inspect_events(request, observed, folder)
     last_ms = -1
     for index, frame in enumerate(frames):
         if (
@@ -513,6 +585,7 @@ def inspect(args):
         "required_lane_gaps": lanes,
         "physical_font_binding_verified": False,
         "compiled_symbol_runtime_binding_verified": False,
+        "passive_event_trace": events,
         "signature_verified": False,
         "release_authoritative": False,
         "machine_parity_passed": False,
@@ -748,6 +821,7 @@ def main():
     a.add_argument("--font-file", action="append", default=[])
     a.add_argument("--samples", type=int, default=1)
     a.add_argument("--interval-ms", type=int, default=200)
+    a.add_argument("--event-duration-ms", type=int, help="optional passive WinEvent window, 1000-10000 ms; no input/task acceptance")
     b = sub.add_parser("inspect")
     b.add_argument("--request", required=True)
     b.add_argument("--observation", required=True)

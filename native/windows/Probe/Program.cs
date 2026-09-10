@@ -48,8 +48,13 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
         using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
-        Canonical.Keys(request, "schema_version", "run_id", "cell_id", "target", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "build_path", "executable_relative_path", "expected_files", "expected_file_set_sha256", "pid", "hwnd", "provider", "bridge_relative_path", "tray_identifier", "font_files", "samples", "interval_ms", "selectors", "selector_binding_sha256");
-        if (Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10" || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
+        bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11";
+        var keys = new List<string> { "schema_version", "run_id", "cell_id", "target", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "build_path", "executable_relative_path", "expected_files", "expected_file_set_sha256", "pid", "hwnd", "provider", "bridge_relative_path", "tray_identifier", "font_files", "samples", "interval_ms", "selectors", "selector_binding_sha256" };
+        if (eventRequest) keys.Add("event_duration_ms");
+        Canonical.Keys(request, keys.ToArray());
+        if ((!eventRequest && Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10") || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
+        int eventDuration = eventRequest ? request["event_duration_ms"]!.GetValue<int>() : 0;
+        if (eventRequest && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
         foreach (var field in new[] { "contract_sha256", "implementation_plan_sha256", "nonce", "expected_file_set_sha256", "selector_binding_sha256" }) Canonical.Hash(Canonical.Text(request, field));
         if (request["candidate_sha256"] != null) Canonical.Hash(Canonical.Text(request, "candidate_sha256"));
         if (Canonical.Sha(Canonical.Bytes(request["selectors"]!)) != Canonical.Text(request, "selector_binding_sha256")) throw new IOException("selector map changed");
@@ -73,6 +78,8 @@ internal static class Program
             if (!string.Equals(Canonical.Text(before, "executable_path"), SafeFile(root, Canonical.Text(request, "executable_relative_path")), StringComparison.OrdinalIgnoreCase)) throw new IOException("PID does not run measured package executable");
             Desktop.Initialize(); Desktop.CheckDesktop(); var hwnd = new nint(request["hwnd"]!.GetValue<long>());
             diagnostics.Write("process.bound", new JsonObject { ["process"] = before.DeepClone(), ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64(), ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)) });
+            using var events = eventRequest ? new PassiveEvents(process.Id, eventDuration, output, Canonical.Sha(Canonical.Bytes(request))) : null;
+            if (events != null) diagnostics.Write("events.started", new JsonObject { ["duration_ms"] = eventDuration, ["input_injected"] = false });
             string? bridge = request["bridge_relative_path"]?.GetValue<string>();
             if (bridge != null && !names.Contains(bridge)) throw new IOException("JAB DLL must belong to the measured build set");
             using var jab = provider == "jab" ? new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))) : null;
@@ -124,10 +131,14 @@ internal static class Program
                 else { if (!names.Contains(rel)) throw new IOException("font inventory must reference measured package or OS Fonts files"); entry = measured.First(v => Canonical.Text(v!.AsObject(), "path") == rel)!; }
                 fontFacts.Add(new JsonObject { ["file"] = entry.DeepClone(), ["runtime_glyph_binding_verified"] = false });
             }
+            var eventRecord = events?.Finish();
+            Desktop.CheckDesktop();
+            if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("process identity changed before evidence finalization");
+            if (eventRecord != null) diagnostics.Write("events.complete", eventRecord.DeepClone().AsObject());
             diagnostics.Write("capture.ready", new JsonObject { ["frames"] = frames.Count, ["foreground_hwnd"] = Desktop.GetForegroundWindow().ToInt64() });
             var result = new JsonObject
             {
-                ["schema_version"] = "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
+                ["schema_version"] = eventRequest ? "uios.windows-probe-observation/v0.11" : "uios.windows-probe-observation/v0.10", ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
                 ["captured_at"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"), ["observer_executable_sha256"] = Canonical.Sha(File.ReadAllBytes(Environment.ProcessPath!)), ["observer_assembly_sha256"] = Canonical.Sha(File.ReadAllBytes(typeof(Program).Assembly.Location)),
                 ["process"] = before, ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)), ["frames"] = frames, ["font_inventory"] = fontFacts,
                 ["bridge_file"] = bridge == null ? null : measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
@@ -136,6 +147,7 @@ internal static class Program
                 ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = diagnostics.Seal(),
                 ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
             };
+            if (eventRecord != null) result["passive_events"] = eventRecord;
             Canonical.SaveNew(Path.Combine(output, "observation.json"), result);
         }
         finally { foreach (var f in handles) f.Dispose(); }

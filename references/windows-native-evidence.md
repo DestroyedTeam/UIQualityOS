@@ -218,6 +218,11 @@ observed label; preserve earlier error/ready-without-manifest evidence.
 
 ## Remaining formal closure — do not collapse these into one “missing root”
 
+For the v0.11 passive event producer, observed Windows system colors and exact
+package-bound serial qualification workbench, read `windows-qualification.md`.
+That executable increment retains all raw-only flags and does not close the
+remaining formal facilities below.
+
 1. **Reviewed native measurement mapping**: the old reference may describe an
    SVG glyph while OS geometry describes a tray hit target; abstract intended
    actions are not raw `InvokePattern` names. A source-level Kotlin extension

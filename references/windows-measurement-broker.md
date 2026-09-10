@@ -1,5 +1,9 @@
 # Windows raw measurement coordinator (v0.12/v0.13 candidates)
 
+For the distinct source-only v0.14 JAB callback/focus/text producer, read
+[Windows JAB trace](windows-jab-trace.md). It captures no pixels, remains native-unqualified,
+and does not resolve physical font/glyph/resource, AT, lifetime or release gaps.
+
 This increment contains executable producers and orchestration, not an owner
 checklist. It is still **not** the protected OS release broker. No signing role,
 root, frozen design, product source, input, clipboard, AT configuration or live

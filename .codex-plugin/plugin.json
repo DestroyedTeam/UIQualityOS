@@ -1,7 +1,7 @@
 {
   "name": "ui-quality-os",
-  "version": "0.13.0-rc.1+codex.20260910083402",
-  "description": "Candidate: native DXGI output-present timeline, original measured-ROI frames, stale/pointer/timeout classification and strict pinned raw broker inspection. Cross-built and host-tested only; not Windows-qualified, installed, product-paint proof or release authority.",
+  "version": "0.14.0-rc.1+codex.20260910092603",
+  "description": "Candidate: standalone native JAB callbacks, target-bound sampled virtual focus, provider text-position fonts/rectangles and durable native-call failure journals. Host-tested/cross-built only; not installed, Windows-qualified, physical glyph/paint/AT proof or release authority.",
   "author": {
     "name": "Local developer"
   },

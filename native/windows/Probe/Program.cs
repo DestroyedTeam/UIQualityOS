@@ -48,6 +48,7 @@ internal static class Program
     {
         if (!OperatingSystem.IsWindows() || !Environment.UserInteractive) throw new IOException("real interactive Windows required");
         using var me = WindowsIdentity.GetCurrent(); if (new WindowsPrincipal(me).IsInRole(WindowsBuiltInRole.Administrator)) throw new IOException("read-only probe must run as normal user, not elevated owner");
+        bool jabTraceRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.14";
         bool presentationRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.13";
         bool motionRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.12";
         bool eventRequest = Canonical.Text(request, "schema_version") == "uios.windows-probe-request/v0.11" || motionRequest || presentationRequest;
@@ -55,8 +56,10 @@ internal static class Program
         if (eventRequest) keys.Add("event_duration_ms");
         if (motionRequest) keys.Add("motion_capture");
         if (presentationRequest) keys.Add("presentation_capture");
+        if (jabTraceRequest) keys.Add("jab_trace");
         Canonical.Keys(request, keys.ToArray());
-        if ((!eventRequest && Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10") || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
+        if ((!eventRequest && !jabTraceRequest && Canonical.Text(request, "schema_version") != "uios.windows-probe-request/v0.10") || Canonical.Text(request, "target") != "windows") throw new IOException("unknown probe request");
+        if (jabTraceRequest) JabTracePolicy.Spec(request);
         int eventDuration = eventRequest && request["event_duration_ms"] != null ? request["event_duration_ms"]!.GetValue<int>() : 0;
         if (eventRequest && !((motionRequest || presentationRequest) && request["event_duration_ms"] == null) && (eventDuration < 1000 || eventDuration > 10000)) throw new IOException("passive event budget must be 1000-10000 ms");
         if (presentationRequest) PresentationPolicy.Spec(request);
@@ -93,6 +96,41 @@ internal static class Program
             if (events != null) diagnostics.Write("events.started", new JsonObject { ["duration_ms"] = eventDuration, ["input_injected"] = false });
             string? bridge = request["bridge_relative_path"]?.GetValue<string>();
             if (bridge != null && !names.Contains(bridge)) throw new IOException("JAB DLL must belong to the measured build set");
+            if (jabTraceRequest)
+            {
+                using var journal = new JabTraceJournal(output, request);
+                journal.Add("load_begin", new());
+                using (var traceReader = new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))))
+                {
+                    journal.Add("load_end", new());
+                    var session = new JabTraceSession(traceReader.TraceApi(), journal, hwnd, () =>
+                    {
+                        Desktop.CheckDesktop(); Desktop.CheckJabWindow(hwnd, process.Id);
+                        if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("JAB trace process identity changed");
+                    });
+                    session.Run(JabTracePolicy.Spec(request));
+                }
+                Desktop.CheckDesktop(); Desktop.CheckJabWindow(hwnd, process.Id);
+                if (!JsonNode.DeepEquals(before, Desktop.ProcessIdentity(process))) throw new IOException("JAB trace process identity changed before finalization");
+                var reference = journal.Seal();
+                diagnostics.Write("capture.ready", new JsonObject { ["frames"] = 0, ["capture_kind"] = "jab_trace_no_pixels" });
+                Canonical.SaveNew(Path.Combine(output, "observation.json"), new JsonObject
+                {
+                    ["schema_version"] = "uios.windows-probe-observation/v0.14", ["capture_kind"] = "jab_trace_no_pixels",
+                    ["request"] = request.DeepClone(), ["request_sha256"] = Canonical.Sha(Canonical.Bytes(request)),
+                    ["captured_at"] = DateTimeOffset.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"),
+                    ["observer_executable_sha256"] = Canonical.Sha(File.ReadAllBytes(Environment.ProcessPath!)),
+                    ["observer_assembly_sha256"] = Canonical.Sha(File.ReadAllBytes(typeof(Program).Assembly.Location)),
+                    ["process"] = before, ["measured_file_set_sha256"] = Canonical.Sha(Canonical.Bytes(measured)),
+                    ["frames"] = new JsonArray(), ["font_inventory"] = new JsonArray(), ["jab_trace"] = reference,
+                    ["bridge_file"] = measured.First(v => Canonical.Text(v!.AsObject(), "path") == bridge)!.DeepClone(),
+                    ["acquisition"] = "standalone passive JAB callbacks and sampled virtual-focus/text attributes; no GDI/DXGI/input/AT speech",
+                    ["process_binding_scope"] = "live PID/start-time/executable path and read-locked disk package; loaded memory/resources are not attested",
+                    ["diagnostics_path"] = ProbeDiagnostics.Filename, ["diagnostics_sha256"] = diagnostics.Seal(),
+                    ["release_authoritative"] = false, ["machine_parity_passed"] = false, ["release_eligible"] = false
+                });
+                return;
+            }
             using var jab = provider == "jab" ? new JabReader(SafeFile(root, bridge ?? throw new IOException("packaged bridge path required"))) : null;
             var frames = new JsonArray(); var timer = Stopwatch.StartNew();
             nint motionHost = 0; Desktop.Rect motionBounds = default; Func<Desktop.Rect>? motionRemeasure = null;

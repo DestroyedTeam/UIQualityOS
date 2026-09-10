@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json.Nodes;
 
-internal sealed class JabReader : IDisposable
+internal sealed partial class JabReader : IDisposable
 {
     // JDK 9+ 64-bit IPC ABI: Windows long/BOOL/jint=32, JOBJECT64=64,
     // wchar_t=UTF-16. There are no mutation, action-execution, or focus-setting imports.

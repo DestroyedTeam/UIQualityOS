@@ -38,7 +38,7 @@ def prepare(args):
     output.mkdir(parents=True, exist_ok=False)
     Q.prepare(SimpleNamespace(package=args.package, manifest_sha256=args.manifest_sha256, request=args.request, output=output / "suite"))
     suite, _, case, package = Q.suite_case(output / "suite", "baseline", args.package, args.manifest_sha256)
-    job = {"schema_version": "uios.windows-broker-job/v0.13" if request["schema_version"].endswith("/v0.13") else "uios.windows-broker-job/v0.12", "producer": PRODUCER, "lanes": list(LANES),
+    job = {"schema_version": job_version(request), "producer": PRODUCER, "lanes": list(LANES),
            "probe_manifest_sha256": args.manifest_sha256, "runtime": package["runtime"],
            "source_request_sha256": Q.digest(Q.canonical(request)), "suite_sha256": Q.digest(Q.canonical(suite)),
            "capture_request_sha256": case["request_sha256"], "case_id": "baseline", **Q.FLAGS}
@@ -53,13 +53,18 @@ def job_check(args):
         raise ValueError("broker job pin differs")
     job = Q.load(folder / "job.json")
     suite, source, case, manifest = Q.suite_case(folder / "suite", "baseline", args.package, args.manifest_sha256)
-    expected = {"schema_version": "uios.windows-broker-job/v0.13" if source["schema_version"].endswith("/v0.13") else "uios.windows-broker-job/v0.12", "producer": PRODUCER, "lanes": list(LANES),
+    expected = {"schema_version": job_version(source), "producer": PRODUCER, "lanes": list(LANES),
                 "probe_manifest_sha256": args.manifest_sha256, "runtime": manifest["runtime"],
                 "source_request_sha256": Q.digest(Q.canonical(source)), "suite_sha256": Q.digest(Q.canonical(suite)),
                 "capture_request_sha256": case["request_sha256"], "case_id": "baseline", **Q.FLAGS}
     if Q.canonical(job) != Q.canonical(expected):
         raise ValueError("broker registry, scope, lane or source binding differs")
     return folder, job, source
+
+
+def job_version(request):
+    version = request["schema_version"].rsplit("/", 1)[1]
+    return "uios.windows-broker-job/" + (version if version in {"v0.13", "v0.14"} else "v0.12")
 
 
 def lane_measurements(request, observed, raw_checks, observation_sha):
@@ -107,6 +112,11 @@ def lane_measurements(request, observed, raw_checks, observation_sha):
         if field in observed:
             add(lane, "/" + field, observed[field])
     add("assets", "/measured_file_set_sha256", observed["measured_file_set_sha256"], context=True)
+    if "jab_trace" in observed:
+        for lane in ("focus", "interaction"):
+            add(lane, "/jab_trace", observed["jab_trace"])
+        for lane in ("semantic", "geometry", "tokens", "content", "accessibility"):
+            add(lane, "/jab_trace", observed["jab_trace"], context=True)
     gaps = {
         "visual": ["product paint/freshness binding and independently enrolled capture-to-reference comparison for every frozen cell"],
         "geometry": ["reviewed native/design coordinate mapping including JAB HiDPI, clipping and typography bounds"],
@@ -122,10 +132,10 @@ def lane_measurements(request, observed, raw_checks, observation_sha):
     for name, lane in lanes.items():
         lane["status"] = "partial" if lane["measurements"] else "unavailable"
         lane["missing_engineering"] = gaps[name]
-    lanes["visual"]["status"] = "observed_raw_frames"  # Still no comparison or acceptance.
+    lanes["visual"]["status"] = "observed_raw_frames" if observed["frames"] else "unavailable"
     if "presentation_capture" in observed:
         lanes["motion"]["missing_engineering"] = ["native qualification of output-present acquisition; product animation duration/easing/interruption/reduced-motion producer and correlation"]
-    return {"schema_version": "uios.windows-lane-measurements/v0.13" if "presentation_capture" in observed else "uios.windows-lane-measurements/v0.12", "lanes": lanes,
+    return {"schema_version": job_version(request).replace("-broker-job/", "-lane-measurements/"), "lanes": lanes,
             "request_sha256": Q.digest(Q.canonical(request)), "observation_sha256": observation_sha,
             "binding": {k: request.get(k) for k in ("run_id", "cell_id", "candidate_sha256", "contract_sha256", "implementation_plan_sha256", "nonce", "expected_file_set_sha256", "selector_binding_sha256", "pid")},
             "raw_binding_checks": raw_checks, "all_lane_broker_qualified": False,

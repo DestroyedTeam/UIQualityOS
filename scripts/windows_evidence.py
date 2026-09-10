@@ -44,6 +44,11 @@ ENV_KEYS = {
 
 def observation_schema(request):
     version = request.get("schema_version")
+    if "jab_trace" in request and version != "uios.windows-probe-request/v0.14":
+        raise ValueError("JAB trace requires an explicit v0.14 request")
+    if version == "uios.windows-probe-request/v0.14":
+        module("windows_jab_trace").validate_spec(request)
+        return "uios.windows-probe-observation/v0.14"
     if "presentation_capture" in request and version != "uios.windows-probe-request/v0.13":
         raise ValueError("presentation requires an explicit v0.13 request")
     if "motion_capture" in request and version != "uios.windows-probe-request/v0.12":
@@ -379,6 +384,14 @@ def diagnose(args):
                     "matching_was_not_normalized": True,
                 }
             )
+    jab_trace = None
+    if request.get("schema_version") == "uios.windows-probe-request/v0.14":
+        try:
+            jab_trace = module("windows_jab_trace").inspect(request, load(observation_path) if observation_path.exists() else None, path.parent, f)
+        except Exception as error:
+            # Keep the original native failure rather than replacing it with a
+            # secondary journal error. Malformed evidence never gains a pass.
+            jab_trace = {"collection_completed": False, "validation_error": type(error).__name__ + ": " + str(error)}
     producer_failed = (
         "probe.failed" in stages or bool(terminal_errors) or timeout_present
     )
@@ -389,6 +402,7 @@ def diagnose(args):
         "producer_failure_reported": producer_failed,
         "terminal_errors": terminal_errors,
         "timeout_present": timeout_present,
+        "jab_trace": jab_trace,
         "observation_manifest_bound": observation_bound,
         "name_only_mismatches": name_mismatches,
         "diagnostics_truncated": "diagnostics.truncated" in stages,
@@ -491,6 +505,9 @@ def prepare(args):
                        presentation_capture={"duration_ms": getattr(args, "presentation_duration_ms", None),
                                              "max_frames": 301 if getattr(args, "presentation_max_frames", None) is None else args.presentation_max_frames})
         observation_schema(payload)
+    if getattr(args, "jab_duration_ms", None) is not None:
+        payload.update(schema_version="uios.windows-probe-request/v0.14", jab_trace={"duration_ms": args.jab_duration_ms})
+        observation_schema(payload)
     return {
         "request": a.new_json(args.output, payload),
         "work_order_sha256": order["work_order_sha256"],
@@ -527,6 +544,14 @@ def inspect(args):
     validate_selectors(selectors)
     if f.sha_json(selectors) != request["selector_binding_sha256"]:
         raise ValueError("selector binding changed")
+    if request["schema_version"] == "uios.windows-probe-request/v0.14":
+        if type(observed.get("process", {}).get("pid")) is not int:
+            raise ValueError("JAB process PID must be an integer")
+        trace = module("windows_jab_trace").inspect(request, observed, Path(args.observation).resolve().parent, f)
+        return {"raw_binding_checks_passed": trace["collection_completed"] and not trace["provider_read_failures"], "jab_trace": trace,
+                "selector_hits": [], "selector_coverage_checked": False, "failures": [],
+                "physical_font_binding_verified": False, "compiled_symbol_runtime_binding_verified": False,
+                "signature_verified": False, "release_authoritative": False, "machine_parity_passed": False, "release_eligible": False}
     frames = observed.get("frames")
     if not isinstance(frames, list) or len(frames) != request["samples"]:
         raise ValueError("native sample count missing/incomplete")
@@ -626,9 +651,18 @@ def compare(args):
         raise ValueError(
             "raw bindings failed; inspect failures before visual comparison"
         )
+    request, observed = load(args.request), load(args.observation)
+    if (
+        request.get("schema_version") == "uios.windows-probe-request/v0.14"
+        or observed.get("capture_kind") == "jab_trace_no_pixels"
+        or not isinstance(observed.get("frames"), list)
+        or not observed["frames"]
+    ):
+        raise ValueError(
+            "visual comparison requires nonempty pixel frames; JAB no_pixels evidence is not visual input"
+        )
     repo = f.repo_path(args.repo)
     plan, digest = f.ensure_implementation_plan(repo, args.run, check_only=True)
-    request, observed = load(args.request), load(args.observation)
     if (
         request.get("run_id") != args.run
         or request.get("implementation_plan_sha256") != digest
@@ -671,6 +705,8 @@ def compare(args):
         results.append(
             {"sample": frame["sample"], "comparison_passed": passed, "metrics": details}
         )
+    if not results:
+        raise ValueError("visual comparison produced no sample results")
     return {
         "raw_visual_comparison_passed": all(v["comparison_passed"] for v in results),
         "samples": results,
@@ -851,6 +887,7 @@ def main():
     a.add_argument("--motion-duration-ms", type=int, help="dense capture window 1000-5000 ms; no input injection")
     a.add_argument("--presentation-duration-ms", type=int, help="opt-in distinct DXGI output-present capture, 1000-5000 ms; requires one semantic snapshot and no GDI-motion flags")
     a.add_argument("--presentation-max-frames", type=int, help="DXGI PNG budget 1-301, default 301; exhausting it before the full window is a failure")
+    a.add_argument("--jab-duration-ms", type=int, help="standalone v0.14 JAB callbacks/focus/text sampling, 1000-5000 ms; --provider jab --samples 1; no pixels/WinEvent/motion mixing")
     b = sub.add_parser("inspect")
     b.add_argument("--request", required=True)
     b.add_argument("--observation", required=True)

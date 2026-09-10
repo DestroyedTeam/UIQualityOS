@@ -125,6 +125,7 @@ def derive(source, case, nonce):
     elif case == "passive-events":
         value.pop("motion_capture", None)
         value.pop("presentation_capture", None)
+        value.pop("jab_trace", None)
         value.update(schema_version="uios.windows-probe-request/v0.11", event_duration_ms=5000, samples=1)
     return value
 

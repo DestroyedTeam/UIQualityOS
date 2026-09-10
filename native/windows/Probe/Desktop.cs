@@ -74,6 +74,13 @@ internal static class Desktop
         if (owner != pid || !GetWindowRect(hwnd, out var r) || !IsWindowVisible(hwnd) || IsIconic(hwnd)) throw new IOException("wrong-owner/nonvisible window");
         ClearRectangle(hwnd, r); return r;
     }
+    internal static void CheckJabWindow(nint hwnd, int pid)
+    {
+        // Semantic observation is not pixel capture. Popup overlap and a
+        // background target are not reasons to synthesize fresh pixels.
+        uint thread = GetWindowThreadProcessId(hwnd, out var owner);
+        if (hwnd == 0 || thread == 0 || owner != pid) throw new IOException("JAB target HWND no longer belongs to measured process");
+    }
     internal static Rect Tray(nint owner, uint uid, Guid guid, int productPid, ProbeDiagnostics? diagnostics = null)
     {
         // For nonzero GUID, Shell ignores owner/uid. A supplied product HWND

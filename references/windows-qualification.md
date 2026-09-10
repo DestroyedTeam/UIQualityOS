@@ -1,5 +1,9 @@
 # Windows producer qualification workbench (v0.11/v0.12/v0.13)
 
+For the distinct source-only v0.14 JAB callback/focus/text producer, read
+[Windows JAB trace](windows-jab-trace.md). It captures no pixels, remains native-unqualified,
+and does not resolve physical font/glyph/resource, AT, lifetime or release gaps.
+
 This is executable acquisition/qualification infrastructure, **not a completed
 all-lane release broker**. It does not enroll a role, install a root, accept a
 caller screenshot, sign observations, or set any formal release flag true.

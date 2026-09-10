@@ -1,5 +1,9 @@
 # Windows native evidence workbench (v0.10.2)
 
+For the distinct source-only v0.14 JAB callback/focus/text producer, read
+[Windows JAB trace](windows-jab-trace.md). It captures no pixels, remains native-unqualified,
+and does not resolve physical font/glyph/resource, AT, lifetime or release gaps.
+
 This is executable acquisition and comparison infrastructure, **not a formal
 all-lane release broker**. It fills previously missing Windows shell UIA, Compose
 JAB and compiled-declaration acquisition. No product, frozen run, VM, signing key

@@ -1,0 +1,337 @@
+{
+  "schema_version": "uios.effects-catalog/v0.1",
+  "catalog_id": "uios-effects-materials-craft-catalog",
+  "updated_at": "2026-12-01T00:00:00Z",
+  "effects": [
+    {
+      "id": "apple-liquid-glass-surface",
+      "name": "Liquid Glass / Translucent Specular Surface",
+      "category": "material_translucency",
+      "purpose": "Give floating shells, sidebars, and quick-recall shelves layered spatial depth and native macOS 26 Tahoe / iOS 26 visual integration without losing text legibility.",
+      "targets": ["macos", "ios", "web", "desktop-webview"],
+      "compatible_style_packs": ["liquid-glass", "tactile-spatial", "ambient-hud", "neural-console"],
+      "implementation_recipes": {
+        "css": "background: color-mix(in srgb, var(--surface-glass) 76%, transparent); backdrop-filter: blur(22px) saturate(160%); -webkit-backdrop-filter: blur(22px) saturate(160%); border: 1px solid color-mix(in srgb, var(--specular-rim) 22%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 16px 40px rgba(0,0,0,0.24);",
+        "swiftui": "Use .glassEffect() on macOS 26+/iOS 26+ or .ultraThinMaterial / NSVisualEffectView(.hudWindow/.sidebar) with continuous rounded corner clipShape(.rect(cornerRadius: r, style: .continuous)) and subtle 0.5pt top specular stroke.",
+        "compose": "Combine translucent surface container with native macOS NSVisualEffectView host window backdrop + 1.dp inner highlight stroke and crisp continuous RoundedCornerShape."
+      },
+      "parameters": {
+        "blur_px": 22,
+        "saturation_pct": 160,
+        "min_scrim_opacity": 0.72,
+        "min_text_contrast": 4.5
+      },
+      "reduced_motion_fallback": "Keep static translucency without blur-radius animation or dynamic refraction parallax.",
+      "high_contrast_fallback": "Replace translucency with opaque solid canvas surface + 1px/2px high-contrast system border under Reduce Transparency or High Contrast.",
+      "performance_budget": "Limit simultaneous backdrop-filter layers to <= 3 visible surfaces per viewport; avoid animating blur radius directly.",
+      "avoid_when": [
+        "Behind dense multi-column data tables or long reading paragraphs",
+        "When underlying content contrast cannot be guaranteed >= 4.5:1"
+      ]
+    },
+    {
+      "id": "windows-dwm-mica-rounded-chrome",
+      "name": "Windows 11 Mica/Acrylic + DWM Rounded Corners & Dark Titlebar Parity",
+      "category": "window_chrome",
+      "purpose": "Ensure Windows desktop apps (WinUI, Compose, Qt, Tauri, Electron) adopt true Windows 11 rounded corners, immersive dark titlebar, and subtle Mica/Acrylic material instead of square legacy Win32 chrome.",
+      "targets": ["windows"],
+      "compatible_style_packs": ["quiet-precision", "liquid-glass", "neural-console", "warm-guidance"],
+      "implementation_recipes": {
+        "win32_dwm": "Call DwmSetWindowAttribute with DWMWA_WINDOW_CORNER_PREFERENCE (33) = DWMWCP_ROUND (2) or DWMWCP_ROUNDSMALL (3), DWMWA_USE_IMMERSIVE_DARK_MODE (20) synced with active Light/Dark/System theme, and DWMWA_SYSTEMBACKDROP_TYPE (38) = DWMSBT_MAINWINDOW (Mica) or DWMSBT_TRANSIENTWINDOW (Acrylic).",
+        "winui3": "Set SystemBackdrop = MicaBackdrop() or DesktopAcrylicBackdrop() and bind RequestedTheme to ElementTheme.Default/Light/Dark.",
+        "compose_or_qt": "Invoke DwmSetWindowAttribute via JNI/JNA/ctypes on the native HWND upon window realization and on every WM_SETTINGCHANGE / theme toggle event."
+      },
+      "parameters": {
+        "corner_preference": "DWMWCP_ROUND",
+        "sync_dark_titlebar": true,
+        "high_contrast_override": "opaque_system_colors"
+      },
+      "reduced_motion_fallback": "No animation impact; preserve native geometry.",
+      "high_contrast_fallback": "Disable Mica/Acrylic translucency when SPI_GETHIGHCONTRAST is active and map directly to Windows native foreground/background/selection system colors.",
+      "performance_budget": "Zero per-frame CPU cost (handled natively by DWM compositor).",
+      "avoid_when": [
+        "Borderless fullscreen game rendering where OS chrome is intentionally hidden"
+      ]
+    },
+    {
+      "id": "ghost-rail-transient-scrollbar",
+      "name": "Ghost Rail Auto-Hiding Smooth Scrollbar",
+      "category": "control_micro_craft",
+      "purpose": "Eliminate ugly permanent chunky OS/Qt/browser scrollbars with a slim translucent thumb that fades in smoothly on scroll or hover and widens subtly on pointer engage.",
+      "targets": ["macos", "windows", "linux", "web", "desktop-webview"],
+      "compatible_style_packs": ["quiet-precision", "neural-console", "liquid-glass", "dense-command-center", "warm-guidance", "player-arcade"],
+      "implementation_recipes": {
+        "css": "Reserve transparent 12px hit rail; render 6px->8px rounded pill thumb via scrollbar-color / ::-webkit-scrollbar-thumb with idle opacity 0 or 0.18, hover 0.45, active 0.70, and smooth 160ms opacity transition.",
+        "qt": "Use overlay QScrollBar with transparent track, 12px hit width, 6-8px translucent rounded pill painted inside paintEvent, QPropertyAnimation fade-in (120ms) / idle fade-out (650ms delay, 260ms ease-out), and hover-reveal splitter handles.",
+        "compose": "Use VerticalScrollbar with animated alpha (animateFloatAsState) triggered by scrollState.isScrollInProgress or pointer hover over the 12.dp edge rail."
+      },
+      "parameters": {
+        "hit_width_px": 12,
+        "thumb_width_px": 6,
+        "thumb_hover_width_px": 8,
+        "idle_hide_delay_ms": 650,
+        "fade_out_ms": 240
+      },
+      "reduced_motion_fallback": "Snap thumb visibility immediately without fade animation while preserving clean slim geometry.",
+      "high_contrast_fallback": "Keep scrollbar thumb permanently visible at >= 3:1 contrast ratio with solid outline.",
+      "performance_budget": "Opacity-only compositor animation; zero layout reflow on scroll.",
+      "avoid_when": [
+        "System Accessibility 'Always show scrollbars' preference is enabled (must stay persistently visible)"
+      ]
+    },
+    {
+      "id": "neural-ambient-mesh-depth",
+      "name": "Restrained Ambient Mesh & Specular Card Depth",
+      "category": "lighting_elevation",
+      "purpose": "Give futuristic/AI developer consoles atmospheric visual depth and clear foreground/background separation without neon glare or readability loss.",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux"],
+      "compatible_style_packs": ["neural-console", "cinematic-focus", "player-arcade", "expressive-utility"],
+      "implementation_recipes": {
+        "css": "Layer two large low-opacity radial-gradients (--bg-mesh-1, --bg-mesh-2 at 6%-12% alpha) over deep obsidian canvas (#0B0E14), topped by crisp 1px inner-highlight card borders (rgba(255,255,255,0.08)) and layered soft drop shadows.",
+        "swiftui": "Use MeshGradient (macOS 15+/iOS 18+) at 0.08-0.14 opacity beneath primary cards with crisp hairline strokeBorder."
+      },
+      "parameters": {
+        "mesh_alpha_max": 0.12,
+        "card_border_alpha": 0.09,
+        "min_body_contrast": 7.0
+      },
+      "reduced_motion_fallback": "Keep mesh gradient static; disable any slow drift keyframes.",
+      "high_contrast_fallback": "Remove mesh background completely; use pure solid background and high-contrast borders.",
+      "performance_budget": "Static CSS radial gradients cost virtually zero GPU/battery.",
+      "avoid_when": [
+        "Print/PDF documents or light civic/editorial forms"
+      ]
+    },
+    {
+      "id": "cursor-reactive-spotlight-card",
+      "name": "Pointer-Tracking Specular Spotlight Card",
+      "category": "lighting_elevation",
+      "purpose": "Provide refined tactile spatial feedback on card grids (harnesses, games, tools, templates) where a subtle radial sheen tracks pointer position along the card surface and rim.",
+      "targets": ["web", "desktop-webview"],
+      "compatible_style_packs": ["neural-console", "liquid-glass", "player-arcade", "modular-showcase"],
+      "implementation_recipes": {
+        "css": "Update --mx/--my CSS custom properties on pointermove via requestAnimationFrame and render ::before radial-gradient(240px circle at var(--mx) var(--my), rgba(var(--accent-rgb), 0.12), transparent 70%) with pointer-events: none."
+      },
+      "parameters": {
+        "spotlight_radius_px": 240,
+        "spotlight_alpha": 0.12,
+        "throttle": "requestAnimationFrame"
+      },
+      "reduced_motion_fallback": "Replace pointer-tracking radial sheen with subtle static border-color tint on :hover / :focus-visible.",
+      "high_contrast_fallback": "Use crisp 2px solid focus/hover border instead of translucent gradient sheen.",
+      "performance_budget": "Single CSS variable update throttled to rAF; zero DOM mutation or layout recalc.",
+      "avoid_when": [
+        "Touch-only mobile interfaces or high-frequency dense table rows"
+      ]
+    },
+    {
+      "id": "pointer-down-immediate-tactile",
+      "name": "Pointer-Down Immediate Tactile Response",
+      "category": "spring_physics",
+      "purpose": "Kill perceived click latency by acknowledging press immediately on pointerdown/touchstart (subtle 0.97-0.985 scale + crisp highlight) instead of waiting for click release.",
+      "targets": ["web", "macos", "ios", "android", "windows", "linux"],
+      "compatible_style_packs": ["quiet-precision", "warm-guidance", "neural-console", "liquid-glass", "expressive-elastic", "player-arcade", "ambient-hud"],
+      "implementation_recipes": {
+        "css": "button:active:not(:disabled) { transform: scale(0.975); transition: transform 80ms cubic-bezier(0.2, 0, 0, 1); }",
+        "swiftui": "ButtonStyle reading configuration.isPressed with .scaleEffect(configuration.isPressed ? 0.97 : 1.0) and .animation(.spring(response: 0.22, dampingFraction: 0.78), value: configuration.isPressed).",
+        "compose": "Observe interactionSource.collectIsPressedAsState() and animate graphicsLayer scaleX/scaleY with spring(stiffness = Spring.StiffnessMediumLow)."
+      },
+      "parameters": {
+        "press_scale": 0.975,
+        "response_ms": 80,
+        "never_scale_layout_flow": true
+      },
+      "reduced_motion_fallback": "Use immediate color/border press highlight without scale transform.",
+      "high_contrast_fallback": "Invert or thicken border immediately on active state.",
+      "performance_budget": "GPU transform-only; zero layout shift.",
+      "avoid_when": [
+        "Disabled buttons (must never show tactile press sink)"
+      ]
+    },
+    {
+      "id": "velocity-aware-interruptible-spring",
+      "name": "Interruptible Fluid Spring Transitions",
+      "category": "spring_physics",
+      "purpose": "Make drawers, sheets, segmented tabs, popovers, and panels feel physically connected and instantly redirectable mid-flight instead of sluggish ease-in transitions.",
+      "targets": ["web", "macos", "ios", "android", "windows", "linux"],
+      "compatible_style_packs": ["liquid-glass", "expressive-elastic", "neural-console", "player-arcade", "warm-guidance", "tactile-spatial"],
+      "implementation_recipes": {
+        "motion_react": "transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }} for crisp UI surfaces; never use ease-in for enter transitions.",
+        "css": "Use fast ease-out cubic-bezier(0.22, 1, 0.36, 1) (160-240ms) or CSS linear() spring approximations for state entry/exit.",
+        "swiftui": ".spring(duration: 0.32, bounce: 0.14) for sheets/drawers; .snappy(duration: 0.22) for inline controls."
+      },
+      "parameters": {
+        "snappy_stiffness": 420,
+        "snappy_damping": 32,
+        "max_ui_duration_ms": 300,
+        "ban_ease_in_on_enter": true
+      },
+      "reduced_motion_fallback": "Replace spatial travel/spring with 120ms opacity crossfade or immediate swap.",
+      "high_contrast_fallback": "Keep crisp instant borders and focus ring continuity.",
+      "performance_budget": "Animate transform and opacity exclusively; 60/120fps target.",
+      "avoid_when": [
+        "100+/day keyboard recall actions (e.g. instant hotkey shelf selection) where 0ms or <=90ms crisp response is superior"
+      ]
+    },
+    {
+      "id": "shared-element-layout-morph",
+      "name": "Shared-Element Continuity & Sliding Selection Indicator",
+      "category": "layout_transition",
+      "purpose": "Maintain spatial orientation across tab switches, segmented controls, and master-detail expansions by smoothly morphing the active pill or card container.",
+      "targets": ["web", "macos", "ios", "android", "desktop-webview"],
+      "compatible_style_packs": ["neural-console", "liquid-glass", "expressive-elastic", "player-arcade", "quiet-precision"],
+      "implementation_recipes": {
+        "motion_react": "Use shared layoutId='active-tab-pill' inside AnimatePresence / LayoutGroup.",
+        "css": "Use document.startViewTransition() with matching view-transition-name on the active indicator or hero card.",
+        "swiftui": "Use matchedGeometryEffect(id:in:) with .snappy spring.",
+        "compose": "Use SharedTransitionLayout + sharedElement / animateBounds."
+      },
+      "parameters": {
+        "duration_ms": 220,
+        "interruptible": true
+      },
+      "reduced_motion_fallback": "Swap active state immediately with crisp opacity/border update.",
+      "high_contrast_fallback": "Maintain high-contrast active underline/outline indicator.",
+      "performance_budget": "Compositor-only transform projection.",
+      "avoid_when": [
+        "Unrelated global route jumps with no spatial parent-child relationship"
+      ]
+    },
+    {
+      "id": "ambient-companion-pointer-presence",
+      "name": "Layered Companion Pointer & Truthful Activity Halo",
+      "category": "ambient_presence",
+      "purpose": "Make an AI/automation companion cursor or floating HUD unmistakably distinct from the human OS cursor, with rich layered elevation shadow and truthful state transitions (idle, targeting, clicking, waiting) without fake looping spinners.",
+      "targets": ["windows", "macos", "linux", "web"],
+      "compatible_style_packs": ["ambient-hud", "liquid-glass", "neural-console"],
+      "implementation_recipes": {
+        "svg_canvas_native": "Combine a distinct geometric beacon silhouette (never an ordinary OS arrow), multi-stop soft contact + ambient drop shadow, crisp outer contrast stroke for any light/dark wallpaper, and discrete state-triggered pulse/ripple on real click/action events only.",
+        "css": "Use layered filter: drop-shadow(0 2px 4px rgba(0,0,0,0.38)) drop-shadow(0 8px 18px rgba(var(--accent-rgb),0.28)); animate ring expansion strictly on confirmed action timestamps."
+      },
+      "parameters": {
+        "distinct_from_os_cursor": true,
+        "dual_contrast_rim": true,
+        "idle_loop_forbidden": true,
+        "event_ripple_ms": 280
+      },
+      "reduced_motion_fallback": "Swap action ripple for brief high-contrast ring highlight change; zero continuous oscillation.",
+      "high_contrast_fallback": "Use solid dual-ring black/white high-contrast silhouette legible on every background.",
+      "performance_budget": "Event-driven repaint only; 0% idle GPU spin.",
+      "avoid_when": [
+        "Hiding or replacing the human user's actual OS mouse cursor"
+      ]
+    },
+    {
+      "id": "compact-floating-hud-bar",
+      "name": "Compact Floating Control Pill / Dynamic HUD",
+      "category": "window_chrome",
+      "purpose": "Provide unobtrusive always-on-top live monitoring and emergency stop/collapse controls without blocking the user's underlying workspace.",
+      "targets": ["macos", "windows", "linux", "web"],
+      "compatible_style_packs": ["ambient-hud", "liquid-glass", "neural-console"],
+      "implementation_recipes": {
+        "native_or_webview": "Non-activating floating panel with compact pill footprint (max height 36-44px collapsed), translucent glass/Mica backdrop, 1 status beacon + terse state label + crisp icon buttons (expand, pause/stop, hide/close) with clear hover tooltips and Esc/hotkey support."
+      },
+      "parameters": {
+        "collapsed_height_px": 40,
+        "corner_style": "pill_continuous",
+        "non_activating_window": true
+      },
+      "reduced_motion_fallback": "Instant expand/collapse resize without spring bounce.",
+      "high_contrast_fallback": "Opaque solid pill with 2px focus/edge border.",
+      "performance_budget": "Lightweight single floating layer; zero idle polling redraw.",
+      "avoid_when": [
+        "Primary multi-step configuration forms that belong in a standard window"
+      ]
+    },
+    {
+      "id": "three-mode-system-appearance-engine",
+      "name": "3-Mode System Appearance Engine (System / Light / Dark + High Contrast)",
+      "category": "feedback_state",
+      "purpose": "Ensure every desktop and web app follows OS appearance automatically by default while letting users override to Light or Dark and honoring OS High Contrast cleanly.",
+      "targets": ["macos", "windows", "linux", "web", "ios", "android"],
+      "compatible_style_packs": ["quiet-precision", "warm-guidance", "neural-console", "liquid-glass", "player-arcade", "dense-command-center", "editorial-signal", "civic-clarity", "expressive-elastic", "ambient-hud"],
+      "implementation_recipes": {
+        "css": "Define semantic tokens for :root (light), @media (prefers-color-scheme: dark), explicit [data-theme='light'|'dark'] overrides, and @media (forced-colors: active) / (prefers-contrast: more). Bind icon fills to currentColor / semantic tokens — never hardcode black/white icons.",
+        "qt": "Listen to QStyleHints::colorSchemeChanged (Qt 6.5+) / macOS effectiveAppearance / Windows AppsUseLightTheme when theme=='system'; rebuild palette + QSS tokens atomically.",
+        "compose_or_winui": "Bind to isSystemInDarkTheme() + native high-contrast listener; wire every IconButton and toolbar glyph to semantic onSurface tokens."
+      },
+      "parameters": {
+        "default_mode": "system",
+        "modes": ["system", "light", "dark"],
+        "icon_token_binding_required": true
+      },
+      "reduced_motion_fallback": "Switch theme tokens immediately without slow full-page color fades.",
+      "high_contrast_fallback": "Automatically override custom palettes with native OS high-contrast foreground/background/selection tokens and restore cleanly when disabled.",
+      "performance_budget": "Single atomic token/class switch; zero component tree teardown.",
+      "avoid_when": [
+        "Print/PDF export output (always render crisp white-paper ink tokens)"
+      ]
+    },
+    {
+      "id": "unified-control-chrome-parity",
+      "name": "Cross-Surface Unified Control & Disabled-State Grammar",
+      "category": "control_micro_craft",
+      "purpose": "Prevent raw unstyled browser/Qt/AWT checkboxes, radios, dropdowns, and ambiguous disabled buttons from clashing with custom surfaces.",
+      "targets": ["macos", "windows", "linux", "web", "android", "ios"],
+      "compatible_style_packs": ["quiet-precision", "neural-console", "warm-guidance", "player-arcade", "liquid-glass", "dense-command-center"],
+      "implementation_recipes": {
+        "css": "Style every native/headless input, select, checkbox, radio, switch, and button from shared --control-height, --control-radius, --control-border, --focus-ring tokens; disabled controls apply opacity/muted fg across text+icon+border AND expose a visible disabled reason.",
+        "qt": "Provide one cohesive QStyle / stylesheet module governing QPushButton, QComboBox (+ popup menu shadow/radius), QCheckBox, QRadioButton, QSlider, and :disabled states uniformly across main window and all settings dialogs."
+      },
+      "parameters": {
+        "control_height_scale": [28, 34, 40],
+        "focus_ring_px": 2,
+        "disabled_downgrades_icon_and_text": true
+      },
+      "reduced_motion_fallback": "Immediate state paint without transition lag.",
+      "high_contrast_fallback": "Ensure checkboxes, radios, focus rings, and disabled text meet Windows/macOS high-contrast system color roles.",
+      "performance_budget": "Pure tokenized styles; zero runtime overhead.",
+      "avoid_when": [
+        "Never skip — baseline craft invariant for every application"
+      ]
+    },
+    {
+      "id": "progressive-streaming-and-inline-popover",
+      "name": "Contextual Info Popover & Live Streaming Progress Feedback",
+      "category": "feedback_state",
+      "purpose": "Keep primary surfaces uncluttered by moving technical explanations into crisp anchored info popovers while showing real-time deterministic step/byte progress for long operations.",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux"],
+      "compatible_style_packs": ["neural-console", "quiet-precision", "warm-guidance", "liquid-glass", "dense-command-center"],
+      "implementation_recipes": {
+        "css": "Use CSS Anchor Positioning (or Floating UI / Base UI Popover) with @starting-style opacity+scale(0.96)->1 (140ms ease-out) for info popovers; pair real progress bars with tabular percentage, current step label, and cancellable action."
+      },
+      "parameters": {
+        "popover_enter_ms": 140,
+        "popover_origin_scale": 0.96,
+        "tabular_progress_numbers": true
+      },
+      "reduced_motion_fallback": "Open popover with instant visibility; show solid non-shimmer progress fill.",
+      "high_contrast_fallback": "Solid 1px/2px bordered popover surface and solid high-contrast progress bar.",
+      "performance_budget": "Update progress at <= 15-30Hz with transform: scaleX() rather than animating width.",
+      "avoid_when": [
+        "Hiding critical destructive warnings or required prerequisites inside an optional hover-only tooltip"
+      ]
+    },
+    {
+      "id": "rich-hybrid-card-and-compatibility-prompt",
+      "name": "Mixed-Content Rich Card & Target-Aware Compatibility Prompt",
+      "category": "feedback_state",
+      "purpose": "Clearly present compound payloads (body text + image/PDF/file attachment chips) inside one coherent card and show an explicit non-destructive choice prompt when a target field only accepts plain text.",
+      "targets": ["macos", "windows", "linux", "web"],
+      "compatible_style_packs": ["liquid-glass", "quiet-precision", "neural-console", "warm-guidance"],
+      "implementation_recipes": {
+        "general": "Render distinct preview zone (syntax/text excerpt or thumbnail) + compact typed attachment chips (icon + file extension/count + filename) inside one card; on target mismatch, display inline scoped recovery sheet offering 'Paste Plain Text' vs 'Cancel' without silently dropping attachments."
+      },
+      "parameters": {
+        "max_visible_chips": 3,
+        "silent_drop_forbidden": true
+      },
+      "reduced_motion_fallback": "Show inline choice sheet immediately without slide animation.",
+      "high_contrast_fallback": "Use solid pill outlines for attachment type badges and high-contrast default focus on primary safe choice.",
+      "performance_budget": "Async thumbnail decoding off UI thread with bounded cache.",
+      "avoid_when": [
+        "Single-type plain-text lists with zero mixed attachments"
+      ]
+    }
+  ]
+}

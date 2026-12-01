@@ -1,7 +1,7 @@
 {
   "schema_version": "uios.style-taxonomy/v0.4",
   "taxonomy_id": "uios-stable-style-taxonomy",
-  "updated_at": "2026-08-13T00:00:00Z",
+  "updated_at": "2026-12-01T00:00:00Z",
   "axes": [
     {
       "id": "density",
@@ -1029,6 +1029,513 @@
           "Avoid mass staggered entrances, autonomous tile rearrangement, hover-only transforms, and simultaneous animation across the full grid."
         ]
       }
+    },
+    {
+      "id": "neural-console",
+      "display_name": "Neural Console",
+      "description": "Tech-forward, obsidian-anchored workspace for AI harnesses, routing consoles, and developer/prosumer utilities combining subtle atmospheric depth with symmetric card clarity.",
+      "vector": {
+        "density": 0.56,
+        "expressiveness": 0.68,
+        "warmth": 0.22,
+        "playfulness": 0.16,
+        "formality": 0.58,
+        "novelty": 0.66,
+        "ornament": 0.26,
+        "material_depth": 0.64,
+        "type_contrast": 0.62,
+        "motion_energy": 0.44,
+        "content_focus": 0.84,
+        "platform_fidelity": 0.62
+      },
+      "suitable_contexts": [
+        "AI harness and agent tools",
+        "model routing and orchestration consoles",
+        "developer migration and diagnostic suites",
+        "prosumer technical workspaces"
+      ],
+      "contraindications": [
+        "print-first legal or resume documents",
+        "child-oriented educational software"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Pair clean geometric neo-grotesque UI sans with tabular monospace for identifiers, hashes, step metrics, and model latencies.",
+          "Include explicit CJK fallbacks and maintain high contrast (>= 7:1 primary body on obsidian surfaces) across both dark default and crisp light themes."
+        ],
+        "color": [
+          "Anchor dark mode on deep obsidian-slate surfaces rather than flat pure black, using at most two calibrated cool-tech accents and restrained radial ambient mesh depth (<= 12% alpha).",
+          "Keep semantic safety, dry-run, warning, and destructive status colors unmistakable and paired with text/icon cues."
+        ],
+        "geometry": [
+          "Use disciplined 10-16px card corners with crisp 1px specular hairline borders to separate elevated workspaces from the canvas.",
+          "Enforce visual symmetry across paired selectors (e.g., source and target grids use identical card geometry, spacing, and active rings)."
+        ],
+        "surface": [
+          "Separate primary workspace, inspection drawers, and safety footers with layered tonal elevation and subtle translucent glass where overlays cross content.",
+          "Provide first-class System/Light/Dark appearance parity and opaque high-contrast fallbacks."
+        ],
+        "iconography": [
+          "Enforce 100% symmetric icon coverage across entity/provider grids by pairing monochrome brand SVGs with uniform geometric monogram tiles for unlisted tools.",
+          "Match icon stroke weights across toolbars and bind icon fills strictly to semantic foreground tokens."
+        ],
+        "imagery": [
+          "Prefer crisp vector topology diagrams, inline preview readers, and live status visualizations over stock sci-fi wallpaper.",
+          "Keep any ambient gradient texture subtle enough that card boundaries and code blocks stay effortless to scan."
+        ],
+        "layout_rhythm": [
+          "Keep end-to-end linear workflows (Select -> Preview -> Stage -> Apply -> Rollback) visible in one unified progression rather than hiding commit actions in unrelated tabs.",
+          "Move secondary technical details into anchored info popovers or collapsible inspection drawers."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Acknowledge control presses immediately on pointer-down and stream real progress counts, byte totals, and verification hashes in place.",
+          "Surface dry-run content previews directly inside the workflow so users inspect real data before applying changes."
+        ],
+        "disclosure": [
+          "Keep primary decisions, safety guarantees, and next-step cues permanently visible while deferring raw JSON logs and advanced flags to explicit drawers."
+        ],
+        "emphasis": [
+          "Guide the user forward with one unmistakable primary CTA per stage and explicit disabled reasons whenever prerequisites are unmet."
+        ],
+        "control_treatment": [
+          "Use unified custom-styled inputs, Ghost Rail auto-hiding scrollbars, and symmetric entity card pickers rather than mixing raw OS dropdowns with styled cards."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use crisp spring or fast ease-out transitions (140-220ms) for step switches, active tab indicators, and anchored info popovers."
+        ],
+        "navigation": [
+          "Keep the active step context anchored via shared-element indicator transitions rather than sliding whole pages."
+        ],
+        "asynchronous": [
+          "Render live deterministic progress fills and per-item completion badges without replacing completed preview content with blocking spinners."
+        ],
+        "reduced_motion": [
+          "Disable ambient mesh drift, pointer spotlights, and spring travel; keep crisp opacity/border swaps and instant step focus."
+        ],
+        "avoid": [
+          "Avoid neon cyber-slop glow around every button, spinning radar rings on idle screens, and ease-in delays on dropdowns."
+        ]
+      }
+    },
+    {
+      "id": "liquid-glass",
+      "display_name": "Liquid Glass",
+      "description": "Layered optical translucency with continuous squircle geometry, subtle specular rims, and adaptive native vibrancy inspired by modern Apple Tahoe/visionOS and Windows Fluent materials.",
+      "vector": {
+        "density": 0.48,
+        "expressiveness": 0.62,
+        "warmth": 0.44,
+        "playfulness": 0.24,
+        "formality": 0.54,
+        "novelty": 0.6,
+        "ornament": 0.34,
+        "material_depth": 0.94,
+        "type_contrast": 0.48,
+        "motion_energy": 0.56,
+        "content_focus": 0.88,
+        "platform_fidelity": 0.92
+      },
+      "suitable_contexts": [
+        "macOS Tahoe and iOS 26 native shells",
+        "quick-recall clipboard shelves and command launchers",
+        "Windows 11 Mica/Acrylic utilities with native DWM rounded chrome",
+        "floating sidebars and inspector overlays"
+      ],
+      "contraindications": [
+        "dense multi-column financial spreadsheets",
+        "print/PDF exports or low-contrast busy photo backgrounds without scrims"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Use native platform system typography (SF Pro / Segoe UI Variable + PingFang/YaHei CJK) with crisp optical sizing so glyphs stay razor-sharp over translucent surfaces."
+        ],
+        "color": [
+          "Derive translucent surface tints from semantic canvas tokens with guaranteed scrim opacity floors (>= 72% effective backing) so text contrast always exceeds 4.5:1.",
+          "Pair light and dark appearances with system-following defaults and clean opaque High Contrast / Reduce Transparency fallbacks."
+        ],
+        "geometry": [
+          "Use continuous squircle corners across windows, shelves, cards, and floating bars (matching native OS corner curvature via macOS continuous corners and Windows DWM rounded chrome)."
+        ],
+        "surface": [
+          "Apply optical translucency selectively to navigation chrome, floating shelves, and overlays while keeping primary reading/editing panes calm and solidly legible.",
+          "Add a delicate 1px specular top/edge hairline border to define glass layers cleanly in both light and dark modes."
+        ],
+        "iconography": [
+          "Use native monochrome/hierarchical glyphs (SF Symbols / Fluent System Icons / Lucide) bound strictly to dynamic foreground tokens."
+        ],
+        "imagery": [
+          "Let user content thumbnails and rich media previews shine cleanly inside rounded masks with subtle inner borders."
+        ],
+        "layout_rhythm": [
+          "Give translucent floating chrome generous breathing margins from edges and preserve stable hit-target spacing during keyboard and pointer navigation."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Respond on pointer-down with subtle specular tint and tactile depth shifts while preserving immediate keyboard selection responsiveness."
+        ],
+        "disclosure": [
+          "Reveal auxiliary actions through crisp contextual popovers and hover-revealed handles without cluttering the resting glass surface."
+        ],
+        "emphasis": [
+          "Highlight active selection with unmistakable high-contrast focus rings and elevated card fill rather than relying on subtle blur changes alone."
+        ],
+        "control_treatment": [
+          "Pair translucent chrome with slim Ghost Rail auto-hiding scrollbars and native OS menus/dialogs."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use velocity-aware interruptible springs for shelf reveal, popover morphs, and segmented selection pills."
+        ],
+        "navigation": [
+          "Connect floating controls to their spawned sheets with matched geometry or anchor-origin scale transitions."
+        ],
+        "asynchronous": [
+          "Keep backdrop blur static during loading and animate only lightweight content placeholders or inline progress indicators."
+        ],
+        "reduced_motion": [
+          "Replace spring entrance/refraction motion with crisp opacity transitions and honor Reduce Transparency with solid surfaces."
+        ],
+        "avoid": [
+          "Avoid stacking more than three live blur layers, animating blur radius per frame, or leaving unreadable white-on-white glass in light mode."
+        ]
+      }
+    },
+    {
+      "id": "expressive-elastic",
+      "display_name": "Expressive Elastic",
+      "description": "High-contrast, emotionally resonant color and variable typography paired with elastic spring continuity inspired by Material 3 Expressive and modern tactile consumer interfaces.",
+      "vector": {
+        "density": 0.44,
+        "expressiveness": 0.88,
+        "warmth": 0.64,
+        "playfulness": 0.66,
+        "formality": 0.24,
+        "novelty": 0.72,
+        "ornament": 0.46,
+        "material_depth": 0.58,
+        "type_contrast": 0.84,
+        "motion_energy": 0.78,
+        "content_focus": 0.72,
+        "platform_fidelity": 0.74
+      },
+      "suitable_contexts": [
+        "modern Android and cross-platform consumer apps",
+        "interactive creative or habit/companion experiences",
+        "product onboarding and interactive galleries"
+      ],
+      "contraindications": [
+        "high-frequency clinical, financial, or safety-critical expert consoles"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Use expressive variable display headings paired with disciplined, highly legible body copy and clear hierarchy steps."
+        ],
+        "color": [
+          "Build cohesive tonal container hierarchies (primary, secondary, tertiary, surface-container levels) with strict WCAG AA contrast verification."
+        ],
+        "geometry": [
+          "Use purposeful shape contrast (pill primary actions, generous rounded cards, crisp nested inner radii) and shape morphing on active states."
+        ],
+        "surface": [
+          "Distinguish interactive containers through tonal surface elevation before adding heavy drop shadows."
+        ],
+        "iconography": [
+          "Use variable-weight/filled-active glyph pairs (Material Symbols / Phosphor / Hugeicons) so active navigation tabs feel unmistakably alive."
+        ],
+        "imagery": [
+          "Frame illustrations, interactive Rive vectors, and photography in cohesive geometric containers aligned to the shape scale."
+        ],
+        "layout_rhythm": [
+          "Alternate expressive focal cards with generous open spacing so energetic color and shape never tip into clutter."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Deliver immediate tactile press compression, shape morphing, and optional native haptics on primary user milestones."
+        ],
+        "disclosure": [
+          "Use smooth expandable cards and bottom sheets to keep primary consumer flows calm and approachable."
+        ],
+        "emphasis": [
+          "Reserve saturated expressive accent fills strictly for the single primary action per view."
+        ],
+        "control_treatment": [
+          "Keep touch and pointer hit targets generous (>= 44-48dp/pt) with unmistakable focus and disabled contrast."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use calibrated spatial springs with subtle overshoot for celebratory or large container transitions, and critically damped springs for utility controls."
+        ],
+        "navigation": [
+          "Use shared-element container transforms between browse cards and detail screens."
+        ],
+        "asynchronous": [
+          "Show fluid progress indicators that morph cleanly into completion confirmation without layout jumps."
+        ],
+        "reduced_motion": [
+          "Swap elastic overshoot and shape travel for calm opacity crossfades while keeping bold color and typographic emphasis."
+        ],
+        "avoid": [
+          "Avoid bouncy overshoot on error banners, keyboard shortcuts, or high-frequency list scrolling."
+        ]
+      }
+    },
+    {
+      "id": "ambient-hud",
+      "display_name": "Ambient Companion HUD",
+      "description": "Ultra-compact, non-stealing floating overlays, live control pills, and unmistakable companion pointer beacons engineered to sit cleanly over real user workspaces.",
+      "vector": {
+        "density": 0.66,
+        "expressiveness": 0.52,
+        "warmth": 0.34,
+        "playfulness": 0.18,
+        "formality": 0.56,
+        "novelty": 0.58,
+        "ornament": 0.22,
+        "material_depth": 0.86,
+        "type_contrast": 0.42,
+        "motion_energy": 0.52,
+        "content_focus": 0.94,
+        "platform_fidelity": 0.82
+      },
+      "suitable_contexts": [
+        "computer-use and automation live HUD bars",
+        "non-OS companion pointer overlays and visual feedback beacons",
+        "screen recording, voice dictation, and floating assistant pills"
+      ],
+      "contraindications": [
+        "full-page document editors",
+        "multi-level settings trees or long dashboards"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Keep HUD labels ultra-terse (1-3 words + tabular timer/counter) at crisp small-display legibility with zero line wrapping inside collapsed pills."
+        ],
+        "color": [
+          "Guarantee dual-environment legibility over arbitrary light, dark, or colorful wallpapers via dark translucent backing plus crisp dual-contrast outer rims."
+        ],
+        "geometry": [
+          "Minimize occluded screen footprint with a compact pill profile (36-44px height collapsed) and distinct non-OS-cursor geometric beacon silhouettes."
+        ],
+        "surface": [
+          "Use rich multi-layer contact + ambient shadows so floating pills and pointers read cleanly above complex desktop windows."
+        ],
+        "iconography": [
+          "Use unmistakable high-contrast action glyphs (pause, stop, expand/collapse, hide/close) with clear hover tooltips and Esc/hotkey shortcuts."
+        ],
+        "imagery": [
+          "Avoid decorative imagery; any thumbnail or live frame preview must be compact, crisp, and collapsible."
+        ],
+        "layout_rhythm": [
+          "Keep emergency stop/takeover and hide/close controls in fixed, predictable positions across collapsed and expanded states."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Animate pointer ripples, status halos, and state badges strictly on genuine observed actions rather than fake idle activity."
+        ],
+        "disclosure": [
+          "Default to the compact collapsed HUD; expand live preview or action logs only on explicit user click or hotkey."
+        ],
+        "emphasis": [
+          "Give safety takeover / stop controls unmistakable immediate affordance without blocking visibility of the target screen."
+        ],
+        "control_treatment": [
+          "Keep overlay windows non-activating unless the user intentionally focuses an interactive control, preserving underlying app focus."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use brief crisp ripples (<= 280ms) and smooth state-color transitions on confirmed input/capture events."
+        ],
+        "navigation": [
+          "Morph smoothly between compact pill and expanded drawer anchored to the same screen edge."
+        ],
+        "asynchronous": [
+          "Distinguish idle, observing, acting, waiting, and paused states through clear static icon/color grammar plus subtle state transitions."
+        ],
+        "reduced_motion": [
+          "Replace action ripples and pill spring expansion with instant discrete state badges and high-contrast border cues."
+        ],
+        "avoid": [
+          "Avoid perpetual idle looping spinners, oversized HUD windows covering workspace controls, or mimicking the human OS arrow cursor."
+        ]
+      }
+    },
+    {
+      "id": "player-arcade",
+      "display_name": "Player Showcase Shell",
+      "description": "Artwork-first entertainment, game-library, and emulator shell with tactile media elevation, rich contextual controls, and unified cross-surface control styling.",
+      "vector": {
+        "density": 0.48,
+        "expressiveness": 0.78,
+        "warmth": 0.46,
+        "playfulness": 0.54,
+        "formality": 0.28,
+        "novelty": 0.56,
+        "ornament": 0.42,
+        "material_depth": 0.78,
+        "type_contrast": 0.72,
+        "motion_energy": 0.64,
+        "content_focus": 0.9,
+        "platform_fidelity": 0.78
+      },
+      "suitable_contexts": [
+        "game launchers and multi-engine emulators",
+        "media libraries, artwork galleries, and controller-friendly living-room or desktop apps"
+      ],
+      "contraindications": [
+        "austere enterprise compliance forms",
+        "monochrome print documents"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Give selected title headings confident display weight while keeping technical metadata (engine, region, play time, compatibility) structured in compact tabular badges."
+        ],
+        "color": [
+          "Let cover artwork provide chromatic richness over refined dark/light neutral stages; use subtle sampled artwork tinting with guaranteed text scrim contrast."
+        ],
+        "geometry": [
+          "Standardize cover aspect ratios, rounded artwork cards, and unified control heights across library, inspector, and settings dialogs."
+        ],
+        "surface": [
+          "Separate browse grid, detail hero/inspector, and modal settings cleanly with layered elevation and smooth Ghost Rail scrollbars."
+        ],
+        "iconography": [
+          "Provide dedicated semantic icons for play, settings (gear, never three lines), controller input, enhancements, saves, and engine tags from one consistent icon family."
+        ],
+        "imagery": [
+          "Showcase authentic game/media cover artwork asynchronously with crisp fallback cover art when metadata is unavailable."
+        ],
+        "layout_rhythm": [
+          "Preserve discoverable primary Play and engine-scoped Configure actions in the detail panel; never hide incompatible engine capabilities behind misleading identical buttons."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Combine crisp hover/focus card elevation, unmistakable controller/keyboard focus rings, and clear greyed-out disabled states with inline reasons for unavailable features."
+        ],
+        "disclosure": [
+          "Separate per-title overrides from global engine settings with clear inherited vs overridden indicators."
+        ],
+        "emphasis": [
+          "Make Launch/Play the unmistakable focal action while keeping secondary configuration grouped coherently."
+        ],
+        "control_treatment": [
+          "Unify dropdowns, checkboxes, radio buttons, sliders, and popup menus across BOTH library and settings so no unstyled default OS/Qt widget breaks immersion."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Use responsive hover/focus lift, smooth selection highlight glides, and crisp state transitions so the shell feels alive rather than stark and static."
+        ],
+        "navigation": [
+          "Transition smoothly between library grid selection and detail artwork backdrop without losing scroll position."
+        ],
+        "asynchronous": [
+          "Decode cover artwork and engine readiness asynchronously with stable card slots and zero scroll jumps."
+        ],
+        "reduced_motion": [
+          "Replace card elevation travel and backdrop cross-zoom with crisp focus rings and subtle opacity fades."
+        ],
+        "avoid": [
+          "Avoid austere grey bare-text developer shells for player audiences, raw unstyled dropdowns, or misleading clickable-looking disabled buttons."
+        ]
+      }
+    },
+    {
+      "id": "editorial-print",
+      "display_name": "Editorial Print & Document",
+      "description": "Typographic, print-accurate visual language engineered for resumes, structured portfolios, executive reports, and bilingual CJK+Latin PDF/web documents.",
+      "vector": {
+        "density": 0.58,
+        "expressiveness": 0.5,
+        "warmth": 0.52,
+        "playfulness": 0.1,
+        "formality": 0.86,
+        "novelty": 0.28,
+        "ornament": 0.16,
+        "material_depth": 0.12,
+        "type_contrast": 0.94,
+        "motion_energy": 0.08,
+        "content_focus": 0.98,
+        "platform_fidelity": 0.72
+      },
+      "suitable_contexts": [
+        "resumes and executive portfolios",
+        "printable reports, whitepapers, and architecture briefs",
+        "bilingual CJK+Latin publication layouts"
+      ],
+      "contraindications": [
+        "real-time gaming shells or ambient floating HUD overlays"
+      ],
+      "status": "approved_overlay",
+      "visual_grammar": {
+        "typography": [
+          "Build clear typographic hierarchy through size, weight, tracking, and serif/sans pairing with generous line-height (>= 1.45) for bilingual CJK+Latin reading."
+        ],
+        "color": [
+          "Use ink-first high-contrast palettes (deep charcoal on crisp paper white) with at most one restrained accent rule so monochrome printing stays impeccable."
+        ],
+        "geometry": [
+          "Align strictly to typographic baselines, print margins, and explicit page-break boundaries; avoid shadows or gradients that degrade in PDF export."
+        ],
+        "surface": [
+          "Use whitespace, hairline rules, and subtle tonal callout bands instead of heavy cards or blur."
+        ],
+        "iconography": [
+          "Keep contact/metadata icons minimal, razor-sharp vector marks aligned optically to text cap-height."
+        ],
+        "imagery": [
+          "Include portraits, diagrams, or charts only when directly substantive and high-DPI print crisp."
+        ],
+        "layout_rhythm": [
+          "Design pagination explicitly (prevent orphaned headings, clipped multi-column overflows, or awkward page splits)."
+        ]
+      },
+      "interaction_grammar": {
+        "feedback": [
+          "Keep web-view interactions restrained (print preview, section jump, copy link, PDF export) without obstructing reading flow."
+        ],
+        "disclosure": [
+          "Never hide required printable content behind collapsed accordions in print stylesheets."
+        ],
+        "emphasis": [
+          "Guide recruiter/reader scanning via strong section anchors, bold outcome metrics, and clean left-to-right/top-to-bottom rhythm."
+        ],
+        "control_treatment": [
+          "Hide interactive web toolbar chrome cleanly in @media print."
+        ]
+      },
+      "motion_grammar": {
+        "state": [
+          "Limit web interactions to minimal opacity or underline transitions (<= 140ms)."
+        ],
+        "navigation": [
+          "Use immediate anchor scrolling without disorienting parallax."
+        ],
+        "asynchronous": [
+          "Confirm PDF generation progress cleanly with exact page count verification."
+        ],
+        "reduced_motion": [
+          "Zero motion required; immediate focus and state updates."
+        ],
+        "avoid": [
+          "Avoid scroll-jacking, drop-shadow boxes that bleed across PDF page breaks, and decorative web animations."
+        ]
+      }
     }
   ],
   "experience_templates": [
@@ -1677,6 +2184,256 @@
           "when": "Evidence is partial or stale.",
           "adapt": "Mark the affected sections and limit unsupported actions.",
           "preserve": "Keep verified evidence and uncertainty visibly separate."
+        }
+      ]
+    },
+    {
+      "id": "floating-hud-companion",
+      "display_name": "Floating HUD and companion overlay",
+      "jobs": [
+        "monitor live activity",
+        "pause or take over safely",
+        "toggle compact and expanded views"
+      ],
+      "surfaces": [
+        "compact-pill",
+        "expanded-inspector",
+        "pointer-beacon",
+        "status-popover"
+      ],
+      "states": [
+        "idle",
+        "active",
+        "paused",
+        "attention-required",
+        "hidden"
+      ],
+      "navigation_model": {
+        "primary": "Single non-activating floating pill with explicit expand, pause/stop, and hide controls.",
+        "secondary": "Collapsible activity drawer or detail popover anchored to the pill without stealing foreground focus.",
+        "location_memory": "Remember screen edge position and compact/expanded preference across runs while clamping inside active display bounds."
+      },
+      "flow_topology": {
+        "shape": "Persistent ambient control surface with one-click pause/stop interrupt and optional inspection expansion.",
+        "entry_points": "Active automation session, global hotkey, or menu bar / tray toggle.",
+        "completion_signal": "Clear idle/completed badge with immediate dismiss or return to full workbench."
+      },
+      "first_run_strategy": {
+        "entry": "Appear in compact pill mode with clear hover labels and visible hotkey hint for emergency stop or hide.",
+        "guidance": "Distinguish companion pointer/activity indicators clearly from native OS cursors.",
+        "success": "User can pause, collapse, or dismiss the HUD on the first try without losing work in the active app."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Provide global hotkeys for stop/takeover, compact toggle, and hide.",
+          "Support direct drag repositioning with edge snapping."
+        ],
+        "bypasses": [
+          "Stay collapsed by default once the user prefers minimal HUD mode.",
+          "Never hide emergency stop or obscure who currently owns input control."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep underlying app focus and session logs intact when hiding or pausing the HUD.",
+        "explain": "Show exact permission, focus-conflict, or capture-pause reasons inline inside the status popover.",
+        "resume": "Provide one-click resume or safe abort without restarting the parent session."
+      },
+      "adaptive_rules": [
+        {
+          "when": "Display resolution is small or an active window occupies the corner.",
+          "adapt": "Collapse automatically to the minimal pill footprint and allow effortless edge docking.",
+          "preserve": "Keep status indicator and emergency stop/hide controls immediately reachable."
+        },
+        {
+          "when": "Screen capture hides overlays.",
+          "adapt": "Acknowledge capture-hide state truthfully without creating ghost visuals.",
+          "preserve": "Restore exact pill state and pointer visibility immediately afterward."
+        }
+      ]
+    },
+    {
+      "id": "quick-recall-shelf",
+      "display_name": "Quick recall shelf and command palette",
+      "jobs": [
+        "invoke instantly via hotkey",
+        "recall and select recent items by keyboard",
+        "filter or transform payload",
+        "deliver and restore prior app focus"
+      ],
+      "surfaces": [
+        "edge-shelf",
+        "item-card",
+        "inline-search",
+        "compatibility-prompt",
+        "context-menu"
+      ],
+      "states": [
+        "empty",
+        "ready",
+        "filtering",
+        "mixed-payload",
+        "target-mismatch-prompt",
+        "error"
+      ],
+      "navigation_model": {
+        "primary": "Keyboard-first immediate preselection of the first item; arrow keys navigate immediately while typing activates inline search.",
+        "secondary": "Context menu and shortcut modifiers offer alternate delivery modes (e.g., Paste Plain Text) and management settings.",
+        "location_memory": "Always capture the originating foreground app before opening and restore focus reliably on paste or Esc dismiss."
+      },
+      "flow_topology": {
+        "shape": "Ultra-fast transient invocation loop: Hotkey/Tray -> Preselected Card -> Enter/Double-Click/Context Action -> Restore Target Focus.",
+        "entry_points": "Global keyboard shortcut, menu bar / system tray click, or pinned launcher action.",
+        "completion_signal": "Payload delivered cleanly to the confirmed originating target and shelf dismissed without stealing focus."
+      },
+      "first_run_strategy": {
+        "entry": "Guide required OS shortcut/accessibility permissions clearly and verify one real recall cycle.",
+        "guidance": "Display subtle inline shortcut hints (Arrows, Enter, Esc) without cluttering cards.",
+        "success": "Complete one keyboard-only recall and confirm focus returns to the originating editor."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Zero-click recall: Hotkey -> Right -> Enter works without moving the mouse.",
+          "Direct numeric shortcuts and plain-text paste shortcuts for rich HTML/Link items."
+        ],
+        "bypasses": [
+          "Allow immediate typing to filter without clicking a search input first.",
+          "Never silently drop mixed attachments when the target input only accepts plain text."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep the full mixed history entry (text + images/PDF/files) intact regardless of target field limitations.",
+        "explain": "When a receiving field rejects rich attachments, present a clear inline choice (Paste Plain Text vs Cancel).",
+        "resume": "Dismiss cleanly to the originating app or keep the shelf open on cancel so the user chooses another action."
+      },
+      "adaptive_rules": [
+        {
+          "when": "An item combines body text and file/image/PDF attachments.",
+          "adapt": "Render both text excerpt and typed attachment chips cleanly inside one unified card.",
+          "preserve": "Keep single-item identity, preview legibility, and keyboard navigation order."
+        },
+        {
+          "when": "OS switches between Light, Dark, and High Contrast or platform changes (macOS/Windows/Linux).",
+          "adapt": "Apply native platform translucency, DWM rounded corners, and system high-contrast tokens.",
+          "preserve": "Keep identical recall semantics, keyboard flow, and focus-return guarantees."
+        }
+      ]
+    },
+    {
+      "id": "bot-card-control-plane",
+      "display_name": "Interactive chat bot and card control plane",
+      "jobs": [
+        "discover available automation capabilities",
+        "inspect live status and queued jobs",
+        "configure safe parameters",
+        "trigger or abort actions with confirmation"
+      ],
+      "surfaces": [
+        "capability-directory-card",
+        "status-summary-card",
+        "parameter-action-card",
+        "confirmation-card"
+      ],
+      "states": [
+        "idle",
+        "running",
+        "awaiting-confirmation",
+        "blocked",
+        "completed",
+        "failed"
+      ],
+      "navigation_model": {
+        "primary": "Structured interactive capability cards grouped by Tasks, Modules, and System Configuration rather than flat walls of text.",
+        "secondary": "Scoped card action buttons and deep links back to the full desktop/web workbench for complex editing.",
+        "location_memory": "Keep card thread updates anchored to the originating command message with clear state timestamps."
+      },
+      "flow_topology": {
+        "shape": "Discoverable command directory -> structured card action -> explicit safety check -> live status update card.",
+        "entry_points": "Bot menu/help command, pinned status topic card, or alert notification.",
+        "completion_signal": "Card updates in place (or posts bounded receipt) showing exact outcome, changed settings, and next valid action."
+      },
+      "first_run_strategy": {
+        "entry": "Present a scannable capability catalog card showing top tasks, status badges, and safe read-only commands first.",
+        "guidance": "Label every button with concrete verbs and scope instead of cryptic slash syntax alone.",
+        "success": "User discovers and triggers a safe status/config check directly from interactive card controls."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support terse slash commands mirroring exact interactive card actions.",
+          "Provide pinned quick-status and stop controls in dedicated control topics."
+        ],
+        "bypasses": [
+          "Allow direct parameterized commands for known tasks.",
+          "Never bypass authorization checks or destructive confirmation boundaries."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Reject expired or duplicate card callbacks idempotently without mutating running jobs.",
+        "explain": "State permission, busy-lock, or validation failures clearly inside the card response.",
+        "resume": "Offer immediate retry, refresh status, or safe abort buttons."
+      },
+      "adaptive_rules": [
+        {
+          "when": "A chat platform limits card nesting or interactive inputs (Feishu/Slack/Discord/Telegram).",
+          "adapt": "Group options into concise structured sections and offload dense multi-field editing to a linked settings panel.",
+          "preserve": "Keep complete capability discoverability, task/module/config hierarchy, and safety boundaries."
+        }
+      ]
+    },
+    {
+      "id": "document-print-canvas",
+      "display_name": "Document and print-accurate publication",
+      "jobs": [
+        "structure narrative and metrics",
+        "preview exact page breaks",
+        "export crisp PDF or printable view"
+      ],
+      "surfaces": [
+        "document-page",
+        "section-header",
+        "metric-callout",
+        "export-toolbar"
+      ],
+      "states": [
+        "draft",
+        "pagination-warning",
+        "print-ready",
+        "exported"
+      ],
+      "navigation_model": {
+        "primary": "Continuous paginated sheet view with explicit page boundaries matching final PDF dimensions.",
+        "secondary": "Non-printing toolbar for zoom, locale/variant toggle, and PDF export.",
+        "location_memory": "Preserve scroll page and zoom level during live content updates."
+      },
+      "flow_topology": {
+        "shape": "Content lock -> live paginated layout verification -> print/PDF export verification.",
+        "entry_points": "Document root or print preview mode.",
+        "completion_signal": "Exact target page count, zero clipped glyphs or orphaned headers, and verified PDF export."
+      },
+      "first_run_strategy": {
+        "entry": "Display exact page frames and safe print margins immediately.",
+        "guidance": "Flag overflow or orphan-heading risks inline before export.",
+        "success": "Export a crisp multi-page PDF matching the screen layout verbatim."
+      },
+      "expert_path": {
+        "accelerators": [
+          "Support structured JSON/YAML content locks feeding deterministic print templates.",
+          "Provide one-command headless PDF build and rendered-page visual verification."
+        ],
+        "bypasses": [
+          "Allow direct CSS print token tuning without breaking content schema.",
+          "Never allow print export with silent overflow clipping or missing embedded fonts."
+        ]
+      },
+      "recovery_pattern": {
+        "preserve": "Keep locked source content immutable when adjusting layout density or page breaks.",
+        "explain": "Identify the exact section and page causing overflow or font fallback.",
+        "resume": "Adjust density/spacing tokens and re-verify rendered page snapshots."
+      },
+      "adaptive_rules": [
+        {
+          "when": "Viewed on mobile/narrow web screens versus A4/Letter print output.",
+          "adapt": "Reflow cleanly on narrow viewports while locking exact multi-column print geometry in @media print.",
+          "preserve": "Keep content order, factual hierarchy, and bilingual typography legibility."
         }
       ]
     }

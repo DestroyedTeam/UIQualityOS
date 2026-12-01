@@ -795,8 +795,21 @@ class DesignDeliveryTests(unittest.TestCase):
     def test_builtin_taxonomy_has_executable_grammars_and_templates(self) -> None:
         taxonomy = json.loads((ROOT / "assets" / "style-taxonomy.json").read_text())
         self.assertEqual(VALIDATE_TAXONOMY(taxonomy), [])
-        self.assertEqual(len(taxonomy["style_packs"]), 10)
-        self.assertEqual(len(taxonomy["experience_templates"]), 10)
+        self.assertEqual(len(taxonomy["style_packs"]), 16)
+        self.assertEqual(len(taxonomy["experience_templates"]), 14)
+        baseline_pack_ids = {
+            "quiet-precision",
+            "editorial-signal",
+            "expressive-utility",
+            "dense-command-center",
+            "warm-guidance",
+            "tactile-spatial",
+            "cinematic-focus",
+            "civic-clarity",
+            "playful-learning",
+            "modular-showcase",
+        }
+        self.assertTrue(baseline_pack_ids.issubset({p["id"] for p in taxonomy["style_packs"]}))
         for pack in taxonomy["style_packs"]:
             self.assertEqual(
                 set(pack["visual_grammar"]),

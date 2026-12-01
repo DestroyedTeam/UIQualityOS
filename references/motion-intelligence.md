@@ -39,6 +39,16 @@ Use physics/springs when continuity and interruption matter and the native frame
 
 Share motion intent and state identity, not raw milliseconds or easing curves. Resolve through SwiftUI/UIKit/AppKit, Compose/Views, WinUI/Fluent, Web/CSS/framework, Qt, GNOME, or KDE conventions. Prefer native/system transitions before custom effects.
 
+## Craft calibration by product class
+
+Restraint does not mean lifeless static chrome. Match motion craft and visual dynamism to the product class (see concrete blueprints in `effects-and-craft.md` and `../assets/effects-catalog.json`):
+
+- **Pointer-down immediate response:** Acknowledge press on pointer-down (`scale(0.975)` or crisp highlight in ~80ms) instead of waiting for click release.
+- **Interruptible fluid springs:** Prefer velocity-preserving springs or fast ease-out curves (`cubic-bezier(0.22, 1, 0.36, 1)`, 140–240ms) for enter/popover/drawer transitions; avoid sluggish `ease-in` on entering surfaces.
+- **System control micro-craft:** Use auto-hiding Ghost Rail smooth scrollbars and hover-reveal splitters where appropriate rather than permanent chunky scrollbars (honoring OS "Always show scrollbars" and High Contrast).
+- **Truthful companion presence:** Floating HUDs and non-OS pointers benefit from layered elevation shadows and brief event-triggered action ripples (<= 280ms) on confirmed actions, while staying calm and non-looping when idle.
+- **Product-class expressiveness:** Game/media player shells, creative apps, and AI consoles warrant richer hover/focus depth, shared-element selection pills, and calibrated surface lighting than austere compliance forms—always paired with crisp `prefers-reduced-motion` fallbacks.
+
 ## Rejections to consider
 
-Looping empty-state icons, success confetti in safety tools, failure shake, global page slides, staggered form load, custom hover lift on every native control, and ornamental particle/background motion usually fail frequency, purpose, or accessibility gates. They may be valid in a different product class only with explicit evidence.
+Looping empty-state icons, success confetti in safety tools, failure shake, global page slides, staggered form load, custom hover lift on every native control, ease-in dropdown entrances, and ornamental particle/background motion usually fail frequency, purpose, or accessibility gates. They may be valid in a different product class only with explicit evidence.

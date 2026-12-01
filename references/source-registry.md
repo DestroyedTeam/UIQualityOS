@@ -76,8 +76,18 @@ Treat these as query seeds and open/verify them during the task; never cite this
 - Storybook AI/MCP: `https://storybook.js.org/docs/ai`
 - DTCG stable reports: `https://www.designtokens.org/technical-reports/`
 - shadcn registry MCP: `https://ui.shadcn.com/docs/mcp`
+- 21st.dev Magic MCP & community blocks: `https://21st.dev/`
+- Base UI (headless React 1.0): `https://base-ui.com/`
+- Ark UI / Zag.js (multi-framework headless): `https://ark-ui.com/`
+- Tailwind CSS v4: `https://tailwindcss.com/`
+- HeroUI v3 & MCP: `https://www.heroui.com/`
+- Open animated registries (Origin UI, Magic UI, React Bits, Cult UI, Motion Primitives, Animate UI, Kokonut UI, Kibo UI): `https://originui.com/`, `https://magicui.design/`, `https://reactbits.dev/`, `https://www.cult-ui.com/`, `https://motion-primitives.com/`, `https://animate-ui.com/`, `https://kokonutui.com/`, `https://www.kibo-ui.com/`
+- Motion & interactive vector engines (Motion, GSAP, Rive, dotLottie, Three.js): `https://motion.dev/`, `https://gsap.com/`, `https://rive.app/`, `https://dotlottie.io/`, `https://threejs.org/`
+- Open icon & brand registries (Lucide, Phosphor, Tabler, Hugeicons, Iconify, Simple Icons): `https://lucide.dev/`, `https://phosphoricons.com/`, `https://tabler.io/icons`, `https://hugeicons.com/`, `https://iconify.design/`, `https://simpleicons.org/`
+- Cross-platform desktop & mobile frameworks (Tauri v2, GPUI, Slint, Iced, Dioxus, Compose Multiplatform, Flutter, Expo, Lynx, Avalonia): `https://v2.tauri.app/`, `https://www.gpui.rs/`, `https://slint.dev/`, `https://iced.rs/`, `https://dioxuslabs.com/`, `https://www.jetbrains.com/compose-multiplatform/`, `https://flutter.dev/`, `https://expo.dev/`, `https://lynxjs.org/`, `https://avaloniaui.net/`
 - Page Flows: `https://pageflows.com/`
 - Codrops current craft/experiments: `https://tympanus.net/codrops/hub/`
+- Design engineering motion craft reference: `https://animations.dev/`
 
 ## Source record
 

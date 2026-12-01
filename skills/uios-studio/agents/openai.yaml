@@ -1,0 +1,7 @@
+interface:
+  display_name: "UIOS Studio"
+  short_description: "Assemble domain-fit styles, 2026 OSS libraries, assets, effects, and inline previews"
+  default_prompt: "Use $uios-studio to select domain-fit StylePacks, 2026 open-source libraries, complete icon/CJK font assets, visual effects, and inline visual previews while logging feedback to UIOS."
+
+policy:
+  allow_implicit_invocation: false

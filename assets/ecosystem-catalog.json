@@ -1,0 +1,1090 @@
+{
+  "schema_version": "uios.ecosystem-catalog/v0.1",
+  "catalog_id": "uios-open-source-ui-ecosystem",
+  "updated_at": "2026-12-01T00:00:00Z",
+  "categories": [
+    "headless_primitives",
+    "component_registry",
+    "styled_component_system",
+    "styling_engine",
+    "motion_animation",
+    "graphics_3d_shaders",
+    "desktop_framework",
+    "mobile_universal_framework",
+    "ai_design_mcp",
+    "ai_craft_skill"
+  ],
+  "entries": [
+    {
+      "id": "base-ui",
+      "name": "Base UI",
+      "category": "headless_primitives",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Zero-runtime unstyled headless accessible primitives from the creators of MUI, Radix, and Floating UI",
+      "strengths": [
+        "WAI-ARIA compliant keyboard, focus, roving tabindex, and floating anchor behavior",
+        "Zero enforced CSS opinions; clean render-prop and data-attribute state styling",
+        "Primary headless foundation powering modern shadcn/ui registries"
+      ],
+      "best_for": [
+        "Custom design systems requiring full visual ownership",
+        "Complex popovers, dialogs, menus, comboboxes, and desktop-class web workbenches"
+      ],
+      "contraindications": [
+        "Non-React stacks (use Ark UI or Bits UI instead)",
+        "Teams that want zero-styling turnkey enterprise themes without Tailwind"
+      ],
+      "pair_with": ["tailwindcss-v4", "shadcn-ui", "motion", "animate-ui"],
+      "accessibility_baseline": "WAI-ARIA APG compliant with managed focus trapping, escape layers, and screen-reader attributes",
+      "mcp_or_cli": null,
+      "official_url": "https://base-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "ark-ui",
+      "name": "Ark UI (Zag.js)",
+      "category": "headless_primitives",
+      "targets": ["web"],
+      "ecosystems": ["react", "vue", "solid", "svelte", "typescript"],
+      "license": "MIT",
+      "paradigm": "State-machine driven (Zag.js) framework-agnostic headless UI components",
+      "strengths": [
+        "Identical accessible interaction logic across React, Vue, Solid, and Svelte",
+        "Deterministic finite-state transitions ideal for complex widgets (date pickers, sliders, tree views, splitters)",
+        "Works cleanly with Tailwind v4, Panda CSS, or CSS Modules"
+      ],
+      "best_for": [
+        "Multi-framework organizations sharing one interaction grammar",
+        "High-complexity productivity and data tools"
+      ],
+      "contraindications": [
+        "Single-file zero-build HTML prototypes where native HTML/CSS suffices"
+      ],
+      "pair_with": ["tailwindcss-v4", "motion", "lucide"],
+      "accessibility_baseline": "Deterministic state-machine keyboard and ARIA roles tested against APG patterns",
+      "mcp_or_cli": null,
+      "official_url": "https://ark-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "react-aria",
+      "name": "React Aria / React Aria Components",
+      "category": "headless_primitives",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "Apache-2.0",
+      "paradigm": "Adobe-maintained accessible interaction hooks and unstyled primitives with pointer/touch/keyboard normalization",
+      "strengths": [
+        "Industry-leading internationalization (RTL, calendar systems, locale formatting) and screen-reader behavior",
+        "Press/hover/focus-visible normalization across mouse, touch, and keyboard",
+        "Virtualization and collection primitives for large tables and lists"
+      ],
+      "best_for": [
+        "Accessibility-critical public, enterprise, and multilingual apps",
+        "Complex data tables, drag-and-drop lists, and date/time pickers"
+      ],
+      "contraindications": [
+        "Non-React frontends",
+        "Tiny embedded WebViews where bundle size is strictly constrained"
+      ],
+      "pair_with": ["tailwindcss-v4", "heroui", "motion"],
+      "accessibility_baseline": "Full WCAG 2.2 AA/AAA support across VoiceOver, NVDA, JAWS, and TalkBack",
+      "mcp_or_cli": null,
+      "official_url": "https://react-spectrum.adobe.com/react-aria/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "radix-ui",
+      "name": "Radix UI Primitives",
+      "category": "headless_primitives",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Composable unstyled React primitives with wide community registry compatibility",
+      "strengths": [
+        "Battle-tested modal, popover, select, tabs, and tooltip primitives",
+        "Massive existing ecosystem of copy-paste blocks and migration tooling"
+      ],
+      "best_for": [
+        "Existing React codebases already standardized on Radix",
+        "Interoperating with legacy shadcn/Origin UI blocks"
+      ],
+      "contraindications": [
+        "Greenfield projects preferring Base UI 1.0 or framework-agnostic Ark UI"
+      ],
+      "pair_with": ["tailwindcss-v4", "shadcn-ui", "origin-ui", "animate-ui"],
+      "accessibility_baseline": "WAI-ARIA compliant keyboard and focus management",
+      "mcp_or_cli": null,
+      "official_url": "https://www.radix-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "bits-ui",
+      "name": "Bits UI",
+      "category": "headless_primitives",
+      "targets": ["web"],
+      "ecosystems": ["svelte", "typescript"],
+      "license": "MIT",
+      "paradigm": "Svelte-native headless accessible primitives built for Svelte 5 runes",
+      "strengths": [
+        "Idiomatic Svelte 5 reactivity with zero React runtime overhead",
+        "Powers shadcn-svelte with full keyboard and ARIA fidelity"
+      ],
+      "best_for": [
+        "SvelteKit web apps and lightweight Tauri desktop frontends"
+      ],
+      "contraindications": [
+        "React or Vue projects"
+      ],
+      "pair_with": ["tailwindcss-v4", "shadcn-svelte"],
+      "accessibility_baseline": "WAI-ARIA compliant Svelte primitives",
+      "mcp_or_cli": null,
+      "official_url": "https://bits-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "tailwindcss-v4",
+      "name": "Tailwind CSS v4",
+      "category": "styling_engine",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["html", "react", "vue", "svelte", "solid", "astro"],
+      "license": "MIT",
+      "paradigm": "Rust-accelerated CSS-first utility engine with native @theme tokens, container queries, and cascade layers",
+      "strengths": [
+        "CSS-native @theme configuration aligns cleanly with DTCG semantic tokens and CSS variables",
+        "Built-in container queries, OKLCH wide-gamut color scales, @starting-style, and dark/high-contrast variants",
+        "Sub-millisecond incremental builds via Oxide Rust engine"
+      ],
+      "best_for": [
+        "Modern web apps, Tauri/Electron desktop interfaces, and shadcn-compatible registries"
+      ],
+      "contraindications": [
+        "Native-only SwiftUI/WinUI/Qt projects without WebView surfaces"
+      ],
+      "pair_with": ["shadcn-ui", "base-ui", "heroui", "motion"],
+      "accessibility_baseline": "First-class forced-colors, prefers-reduced-motion, prefers-contrast, and focus-visible utilities",
+      "mcp_or_cli": "npx @tailwindcss/cli",
+      "official_url": "https://tailwindcss.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "shadcn-ui",
+      "name": "shadcn/ui & Open Registry Spec",
+      "category": "component_registry",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["react", "nextjs", "vite", "typescript"],
+      "license": "MIT",
+      "paradigm": "Source-owned copy-paste component registry powered by Base UI / Radix and Tailwind CSS v4 with official MCP",
+      "strengths": [
+        "Full source ownership eliminates black-box styling overrides",
+        "Registry protocol standardizes installing community blocks from Origin UI, Magic UI, Cult UI, Kibo UI, and Kokonut UI",
+        "Official shadcn MCP server lets AI agents inspect real local and remote registries accurately"
+      ],
+      "best_for": [
+        "SaaS dashboards, developer consoles, AI workspaces, and Tauri webview apps"
+      ],
+      "contraindications": [
+        "Blindly leaving stock monochrome defaults unchanged when product context calls for stronger visual identity"
+      ],
+      "pair_with": ["base-ui", "tailwindcss-v4", "origin-ui", "motion-primitives", "shadcn-mcp"],
+      "accessibility_baseline": "Inherits Base UI / Radix WAI-ARIA guarantees; verify customized focus rings and contrast",
+      "mcp_or_cli": "npx shadcn@latest add / npx shadcn@latest mcp",
+      "official_url": "https://ui.shadcn.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "origin-ui",
+      "name": "Origin UI",
+      "category": "component_registry",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "High-craft operational micro-component registry for everyday product inputs, switches, tables, and popovers",
+      "strengths": [
+        "Hundreds of deeply polished input, segmented control, tree, stepper, and data-table variants",
+        "Restrained, functional craft suited to real productivity tools rather than flashy demos"
+      ],
+      "best_for": [
+        "Dense forms, inspector panels, settings surfaces, and enterprise utilities"
+      ],
+      "contraindications": [
+        "Copying dozens of mismatched input variants into one app without unifying tokens"
+      ],
+      "pair_with": ["shadcn-ui", "tailwindcss-v4", "radix-ui"],
+      "accessibility_baseline": "Built on accessible primitives with clear label, focus, and validation states",
+      "mcp_or_cli": "shadcn registry CLI compatible",
+      "official_url": "https://originui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "magic-ui",
+      "name": "Magic UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Motion-driven visual component blocks (animated beams, bento grids, border beams, marquees, shimmer cues)",
+      "strengths": [
+        "Fast assembly of high-impact landing, onboarding, and architecture-flow visualizations",
+        "Shadcn registry compatible and Tailwind/Motion native"
+      ],
+      "best_for": [
+        "Product launches, interactive system topology diagrams, and celebratory completion states"
+      ],
+      "contraindications": [
+        "Overusing continuous glowing borders or ambient beams inside frequent operational forms"
+      ],
+      "pair_with": ["shadcn-ui", "motion", "tailwindcss-v4"],
+      "accessibility_baseline": "Must wrap continuous motion effects in prefers-reduced-motion guards",
+      "mcp_or_cli": "npx shadcn@latest add @magicui/<component>",
+      "official_url": "https://magicui.design/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "aceternity-ui",
+      "name": "Aceternity UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Expressive dark-mode, 3D tilt, spotlight, aurora, and SVG path visual blocks",
+      "strengths": [
+        "Rich lighting, specular glow, and spatial card depth primitives for futuristic/editorial showcases",
+        "Copy-paste Tailwind + Motion architecture"
+      ],
+      "best_for": [
+        "AI showcase heroes, interactive media galleries, and tech-forward product surfaces"
+      ],
+      "contraindications": [
+        "Safety-critical enterprise forms or low-power devices without GPU/reduced-motion fallbacks"
+      ],
+      "pair_with": ["tailwindcss-v4", "motion", "three-js"],
+      "accessibility_baseline": "Audit dark-mode text contrast over glows and disable parallax/3D tilt under reduced motion",
+      "mcp_or_cli": "shadcn registry CLI compatible",
+      "official_url": "https://ui.aceternity.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "react-bits",
+      "name": "React Bits",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Large open-source library of animated text effects, interactive backgrounds, WebGL/canvas shaders, and micro-interactions",
+      "strengths": [
+        "Covers kinetic typography, aurora/mesh shaders, cursor spotlights, and physics-based interactive cards",
+        "Installable via CLI with clean TypeScript + Tailwind or plain CSS variants"
+      ],
+      "best_for": [
+        "Adding calibrated atmospheric depth, interactive cursors, and bespoke hero/empty-state polish"
+      ],
+      "contraindications": [
+        "Stacking multiple heavy canvas/WebGL backgrounds on a single operational screen"
+      ],
+      "pair_with": ["tailwindcss-v4", "motion", "gsap", "three-js"],
+      "accessibility_baseline": "Enforce pause/static fallback on prefers-reduced-motion and preserve text legibility",
+      "mcp_or_cli": "jsrepo / shadcn registry CLI",
+      "official_url": "https://reactbits.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "cult-ui",
+      "name": "Cult UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Design-engineer curated Motion + Tailwind components tailored for modern AI workspaces and craft interfaces",
+      "strengths": [
+        "High taste bar for AI prompt bars, dynamic island/dock controls, texture cards, and popover morphs",
+        "Fully open-source MIT and shadcn-compatible"
+      ],
+      "best_for": [
+        "AI tools, developer suites, and design-forward product surfaces"
+      ],
+      "contraindications": [
+        "Strict OS-native macOS/Windows desktop chrome that must match AppKit/WinUI verbatim"
+      ],
+      "pair_with": ["shadcn-ui", "motion", "tailwindcss-v4"],
+      "accessibility_baseline": "Verify focus management and reduced-motion swaps on morphing containers",
+      "mcp_or_cli": "shadcn registry CLI compatible",
+      "official_url": "https://www.cult-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "motion-primitives",
+      "name": "Motion Primitives",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Drop-in restrained animation primitives (morphing dialogs, sliding tabs, disclosure, animated numbers, tooltips)",
+      "strengths": [
+        "Focuses on functional, interruptible, Emil-Kowalski-aligned micro-motion rather than gimmicks",
+        "Lightweight copy-paste blocks built on Motion + Tailwind"
+      ],
+      "best_for": [
+        "Elevating everyday SaaS/desktop-webview interfaces with purposeful state continuity"
+      ],
+      "contraindications": [
+        "Pure CSS / zero-JS static documents"
+      ],
+      "pair_with": ["motion", "shadcn-ui", "base-ui"],
+      "accessibility_baseline": "Built with MotionConfig reducedMotion support",
+      "mcp_or_cli": "npx motion-primitives add / shadcn CLI",
+      "official_url": "https://motion-primitives.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "animate-ui",
+      "name": "Animate UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Drop-in animated replacements for Radix UI, Base UI, and React Aria primitives",
+      "strengths": [
+        "Preserves exact accessible headless APIs while adding spring-driven enter/exit, highlight, and layout transitions",
+        "Reduces custom animation boilerplate across dialogs, accordions, tabs, and checkboxes"
+      ],
+      "best_for": [
+        "Upgrading static shadcn/Base UI/Radix apps to fluid tactile feel"
+      ],
+      "contraindications": [
+        "Frequent 100+/day keyboard actions where immediate snap is required"
+      ],
+      "pair_with": ["base-ui", "radix-ui", "motion", "tailwindcss-v4"],
+      "accessibility_baseline": "Maintains underlying headless ARIA contracts plus reduced-motion compliance",
+      "mcp_or_cli": "shadcn registry CLI compatible",
+      "official_url": "https://animate-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "kokonut-ui",
+      "name": "Kokonut UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "AI-first animated component registry (agent chat bars, streaming status pills, action cards, command palettes)",
+      "strengths": [
+        "Purpose-built patterns for AI harnesses, model routers, streaming tools, and multi-step agent status",
+        "Tailwind + Motion + shadcn registry compatible"
+      ],
+      "best_for": [
+        "AI assistants, model routing centers, agent orchestrators, and neural consoles"
+      ],
+      "contraindications": [
+        "Traditional document/print layouts"
+      ],
+      "pair_with": ["shadcn-ui", "motion", "lucide"],
+      "accessibility_baseline": "Add aria-live polite regions for streaming AI status pills",
+      "mcp_or_cli": "shadcn registry CLI compatible",
+      "official_url": "https://kokonutui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "kibo-ui",
+      "name": "Kibo UI",
+      "category": "component_registry",
+      "targets": ["web"],
+      "ecosystems": ["react", "typescript"],
+      "license": "MIT",
+      "paradigm": "Production-grade composable blocks (kanban, gantt, code blocks, dropzones, AI thread elements) for shadcn ecosystems",
+      "strengths": [
+        "Covers complex product-surface widgets missing from base shadcn (file dropzones, calendars, code viewers, trees)",
+        "Consistent visual tokens and compound component APIs"
+      ],
+      "best_for": [
+        "Rich project workspaces, migration tools, and developer dashboards"
+      ],
+      "contraindications": [
+        "Simple marketing pages"
+      ],
+      "pair_with": ["shadcn-ui", "tailwindcss-v4"],
+      "accessibility_baseline": "Keyboard navigation and ARIA semantics built on standard primitives",
+      "mcp_or_cli": "npx kibo-ui add / shadcn CLI",
+      "official_url": "https://www.kibo-ui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "heroui",
+      "name": "HeroUI (v3 + HeroUI Native)",
+      "category": "styled_component_system",
+      "targets": ["web", "ios", "android"],
+      "ecosystems": ["react", "react-native", "typescript"],
+      "license": "MIT",
+      "paradigm": "Zero-runtime styled component system built on React Aria and Tailwind CSS v4 with first-party AI MCP server",
+      "strengths": [
+        "Polished out-of-the-box visual depth, compound APIs, and consistent dark/light tokens",
+        "First-party HeroUI MCP and agent skills reduce component API hallucination",
+        "HeroUI Native extends visual consistency to React Native / Expo"
+      ],
+      "best_for": [
+        "Fast-moving React and Expo products wanting high default craft with strong accessibility"
+      ],
+      "contraindications": [
+        "Non-React stacks or apps needing 100% native macOS AppKit/WinUI widget chrome"
+      ],
+      "pair_with": ["tailwindcss-v4", "react-aria", "motion"],
+      "accessibility_baseline": "Backed by React Aria for full keyboard, focus, and screen-reader parity",
+      "mcp_or_cli": "@heroui/mcp / heroui-cli",
+      "official_url": "https://www.heroui.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "shadcn-vue",
+      "name": "shadcn-vue & PrimeVue",
+      "category": "styled_component_system",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["vue", "nuxt", "typescript"],
+      "license": "MIT",
+      "paradigm": "Modern Vue 3 UI pair: Reka UI / shadcn-vue for owned Tailwind blocks and PrimeVue for enterprise data grids",
+      "strengths": [
+        "Full Vue 3 composition ergonomics with accessible headless foundations (Reka UI / PrimeVue unstyled mode)",
+        "Covers both lightweight custom aesthetics and dense enterprise tables"
+      ],
+      "best_for": [
+        "Vue/Nuxt web apps and Vue-fronted Tauri desktop apps"
+      ],
+      "contraindications": [
+        "Mixing PrimeVue pre-styled themes and shadcn-vue tokens incoherently on the same screen"
+      ],
+      "pair_with": ["tailwindcss-v4", "ark-ui", "lucide"],
+      "accessibility_baseline": "WCAG 2.1/2.2 keyboard navigation and ARIA roles via Reka UI / PrimeVue PassThrough",
+      "mcp_or_cli": "npx shadcn-vue@latest",
+      "official_url": "https://www.shadcn-vue.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "shadcn-svelte",
+      "name": "shadcn-svelte",
+      "category": "component_registry",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["svelte", "sveltekit", "typescript"],
+      "license": "MIT",
+      "paradigm": "Source-owned Svelte 5 + Tailwind v4 component registry backed by Bits UI",
+      "strengths": [
+        "Tiny compiled bundle sizes ideal for fast Tauri desktop UIs and interactive web apps",
+        "Native Svelte transitions combined with accessible Bits UI primitives"
+      ],
+      "best_for": [
+        "Performance-sensitive desktop webview tools and SvelteKit apps"
+      ],
+      "contraindications": [
+        "React/Vue codebases"
+      ],
+      "pair_with": ["bits-ui", "tailwindcss-v4", "lucide"],
+      "accessibility_baseline": "Full WAI-ARIA behavior from Bits UI",
+      "mcp_or_cli": "npx shadcn-svelte@latest",
+      "official_url": "https://www.shadcn-svelte.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "motion",
+      "name": "Motion (formerly Framer Motion)",
+      "category": "motion_animation",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["react", "vanilla-js", "vue", "typescript"],
+      "license": "MIT",
+      "paradigm": "Hardware-accelerated spring physics, shared-element layoutId transitions, and gesture-driven UI animation engine",
+      "strengths": [
+        "Interruptible, velocity-preserving spring physics aligned with Apple Fluid Interfaces",
+        "Shared-element layout morphing (layoutId) and exit presence (AnimatePresence)",
+        "Hybrid WAAPI + scroll-linked animation engine with tiny bundle options"
+      ],
+      "best_for": [
+        "Fluid component state transitions, tabs, modals, drawers, and gesture interactions"
+      ],
+      "contraindications": [
+        "Animating non-composited layout properties on huge lists without transform projection"
+      ],
+      "pair_with": ["base-ui", "shadcn-ui", "motion-primitives", "animate-ui"],
+      "accessibility_baseline": "Wrap root in <MotionConfig reducedMotion='user'> to honor OS Reduce Motion automatically",
+      "mcp_or_cli": null,
+      "official_url": "https://motion.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "gsap",
+      "name": "GSAP (GreenSock Animation Platform)",
+      "category": "motion_animation",
+      "targets": ["web"],
+      "ecosystems": ["vanilla-js", "react", "vue", "svelte", "typescript"],
+      "license": "Standard No-Charge License (check commercial terms for paid club use)",
+      "paradigm": "Deterministic timeline choreography, ScrollTrigger storytelling, FLIP layout, and precision SVG morphing",
+      "strengths": [
+        "Unmatched multi-element timeline scrubbing, pinning, and SVG path choreography",
+        "Framework-agnostic with clean React useGSAP cleanup hook"
+      ],
+      "best_for": [
+        "Editorial storytelling, interactive onboarding sequences, and complex SVG/canvas choreography"
+      ],
+      "contraindications": [
+        "Simple CSS hover/focus transitions or projects requiring strictly OSI MIT-only dependencies"
+      ],
+      "pair_with": ["three-js", "tailwindcss-v4"],
+      "accessibility_baseline": "Use gsap.matchMedia() to disable motion timelines under (prefers-reduced-motion: reduce)",
+      "mcp_or_cli": null,
+      "official_url": "https://gsap.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "rive",
+      "name": "Rive Runtime",
+      "category": "motion_animation",
+      "targets": ["web", "ios", "macos", "android", "windows", "linux", "flutter"],
+      "ecosystems": ["react", "vanilla-js", "swift", "kotlin", "flutter", "cpp", "rust"],
+      "license": "MIT (runtimes)",
+      "paradigm": "Real-time state-machine interactive vector graphics that react to pointer, focus, and app state",
+      "strengths": [
+        "Tiny binary .riv assets with GPU-accelerated vector rendering across web, mobile, and desktop",
+        "State machines respond dynamically to user cursor, progress, error, and success inputs (unlike static video/GIF)"
+      ],
+      "best_for": [
+        "Expressive empty states, interactive mascots, AI companion presence, and onboarding illustrations"
+      ],
+      "contraindications": [
+        "Replacing standard accessible text controls or routine form buttons"
+      ],
+      "pair_with": ["swiftui", "compose-multiplatform", "flutter", "tauri-v2"],
+      "accessibility_baseline": "Always provide aria-hidden for decorative canvas or accessible text/state alternatives; pause on Reduce Motion",
+      "mcp_or_cli": null,
+      "official_url": "https://rive.app/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "lottie-dotlottie",
+      "name": "Lottie / dotLottie",
+      "category": "motion_animation",
+      "targets": ["web", "ios", "macos", "android", "windows", "flutter"],
+      "ecosystems": ["react", "vanilla-js", "swift", "kotlin", "flutter", "dotnet"],
+      "license": "MIT / Apache-2.0",
+      "paradigm": "Lightweight compressed vector animation format (.lottie / JSON) for micro-icons and onboarding states",
+      "strengths": [
+        "Broadest cross-platform runtime support with compact .lottie ZIP packaging",
+        "Easy integration for animated icons, loaders, and empty-state graphics"
+      ],
+      "best_for": [
+        "Animated icon feedback, onboarding steps, and celebratory completion accents"
+      ],
+      "contraindications": [
+        "Heavy continuous looping illustrations on active work surfaces"
+      ],
+      "pair_with": ["lucide", "tailwindcss-v4", "compose-multiplatform"],
+      "accessibility_baseline": "Bind playback to state changes and freeze to meaningful static keyframe under Reduce Motion",
+      "mcp_or_cli": null,
+      "official_url": "https://dotlottie.io/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "native-css-2026",
+      "name": "Modern Web Platform CSS Primitives (View Transitions, Anchor Positioning, Scroll-Driven, @starting-style)",
+      "category": "motion_animation",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["html", "css", "react", "vue", "svelte"],
+      "license": "W3C Open Web Standard",
+      "paradigm": "Zero-dependency browser-native layout transitions, tethered popovers, off-main-thread scroll timelines, and linear() springs",
+      "strengths": [
+        "Zero JS runtime overhead; compositor-thread smoothness",
+        "Anchor Positioning eliminates fragile tooltip/popover coordinate hacks",
+        "@starting-style + transition-behavior: allow-discrete enables pure-CSS dialog/popover entry/exit"
+      ],
+      "best_for": [
+        "Zero-dependency desktop WebViews, lightweight prototypes, and progressive-enhancement web apps"
+      ],
+      "contraindications": [
+        "Legacy browser engines lacking progressive fallback checks (@supports)"
+      ],
+      "pair_with": ["tailwindcss-v4", "base-ui"],
+      "accessibility_baseline": "Pair with @media (prefers-reduced-motion: reduce), prefers-contrast, and forced-colors",
+      "mcp_or_cli": null,
+      "official_url": "https://developer.chrome.com/docs/web-platform/view-transitions",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "three-js",
+      "name": "Three.js & React Three Fiber",
+      "category": "graphics_3d_shaders",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["vanilla-js", "react", "typescript"],
+      "license": "MIT",
+      "paradigm": "WebGL / WebGPU 3D graphics and custom GLSL/WGSL shader engine",
+      "strengths": [
+        "Full control over fluid mesh gradients, real-time lighting, particle telemetry, and interactive 3D models",
+        "React Three Fiber + drei integrates declarative 3D scenes into React apps"
+      ],
+      "best_for": [
+        "Spatial hero visuals, 3D hardware/device previews, shader backgrounds, and creative tools"
+      ],
+      "contraindications": [
+        "Backgrounds behind dense operational forms or battery-constrained laptops without FPS/visibility throttling"
+      ],
+      "pair_with": ["react-bits", "gsap", "tailwindcss-v4"],
+      "accessibility_baseline": "Provide static CSS fallback on prefers-reduced-motion or low-GPU environments; never render primary text only inside WebGL",
+      "mcp_or_cli": null,
+      "official_url": "https://threejs.org/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "tauri-v2",
+      "name": "Tauri v2",
+      "category": "desktop_framework",
+      "targets": ["macos", "windows", "linux", "ios", "android"],
+      "ecosystems": ["rust", "typescript", "react", "svelte", "vue"],
+      "license": "MIT OR Apache-2.0",
+      "paradigm": "Rust-backed native OS shell + system WebView frontend with tiny binary size and capability-scoped IPC",
+      "strengths": [
+        "Small footprint (<15MB) and low RAM vs bundled Chromium",
+        "Direct Rust access to native macOS vibrancy, Windows Mica/Acrylic/DWM rounded corners, trays, and hotkeys",
+        "Full modern web UI ecosystem (Tailwind v4, Base UI, shadcn, Motion) inside a native shell"
+      ],
+      "best_for": [
+        "Cross-platform desktop utilities, AI workbenches, local-first tools, and companion apps"
+      ],
+      "contraindications": [
+        "Apps requiring identical WebView CSS feature parity on outdated OS WebKit/WebView2 without feature guards"
+      ],
+      "pair_with": ["tailwindcss-v4", "shadcn-ui", "shadcn-svelte", "motion"],
+      "accessibility_baseline": "Combines native window/tray accessibility with web DOM ARIA semantics",
+      "mcp_or_cli": "cargo tauri",
+      "official_url": "https://v2.tauri.app/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "gpui",
+      "name": "GPUI (Zed Rust GPU UI)",
+      "category": "desktop_framework",
+      "targets": ["macos", "linux", "windows"],
+      "ecosystems": ["rust"],
+      "license": "Apache-2.0",
+      "paradigm": "GPU-accelerated hybrid immediate/retained Rust UI framework built for ultra-low-latency desktop tools",
+      "strengths": [
+        "120fps GPU rendering with Tailwind-like ergonomic Rust styling builders",
+        "Near-zero input latency and tiny memory footprint for heavy code/data tools"
+      ],
+      "best_for": [
+        "High-frequency developer tools, editors, command palettes, and performance-critical Rust desktop apps"
+      ],
+      "contraindications": [
+        "Apps heavily dependent on native OS accessibility widgets without checking current platform AX maturity"
+      ],
+      "pair_with": ["lucide", "phosphor"],
+      "accessibility_baseline": "Verify current platform Accessibility (NSAccessibility / UIA / AT-SPI) coverage per target before release claims",
+      "mcp_or_cli": null,
+      "official_url": "https://www.gpui.rs/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "slint",
+      "name": "Slint",
+      "category": "desktop_framework",
+      "targets": ["macos", "windows", "linux", "embedded"],
+      "ecosystems": ["rust", "cpp", "javascript", "python"],
+      "license": "GPL-3.0 OR Royalty-Free / Commercial",
+      "paradigm": "Declarative .slint UI markup compiling to compact native GPU/software widgets",
+      "strengths": [
+        "Clean separation between declarative UI design (.slint) and Rust/C++/Python backend logic",
+        "Tiny RAM footprint with built-in Fluent, Cupertino, Material, and Cosmic native-style themes"
+      ],
+      "best_for": [
+        "Rust/C++ desktop utilities, embedded hardware consoles, and lightweight system companions"
+      ],
+      "contraindications": [
+        "Commercial proprietary apps unwilling to evaluate Slint licensing terms"
+      ],
+      "pair_with": ["lucide"],
+      "accessibility_baseline": "Built-in AccessKit integration for macOS, Windows UIA, and Linux AT-SPI",
+      "mcp_or_cli": "slint-viewer",
+      "official_url": "https://slint.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "iced",
+      "name": "Iced",
+      "category": "desktop_framework",
+      "targets": ["macos", "windows", "linux", "web"],
+      "ecosystems": ["rust"],
+      "license": "MIT",
+      "paradigm": "Elm-architecture type-safe reactive cross-platform Rust GUI library (powers COSMIC desktop)",
+      "strengths": [
+        "Predictable unidirectional state updates and pure Rust toolchain",
+        "GPU-accelerated wgpu + tiny-skia fallback rendering"
+      ],
+      "best_for": [
+        "Pure Rust desktop applications, system settings panels, and Linux COSMIC-native tools"
+      ],
+      "contraindications": [
+        "Teams needing rich HTML/rich-text rendering or turnkey complex data grids"
+      ],
+      "pair_with": ["lucide"],
+      "accessibility_baseline": "Validate AccessKit and IME/CJK text input support on target OSes before release",
+      "mcp_or_cli": null,
+      "official_url": "https://iced.rs/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "dioxus",
+      "name": "Dioxus",
+      "category": "desktop_framework",
+      "targets": ["web", "macos", "windows", "linux", "ios", "android"],
+      "ecosystems": ["rust"],
+      "license": "MIT OR Apache-2.0",
+      "paradigm": "Full-stack React-inspired Rust framework targeting Web (WASM), Desktop (WebView/Blitz), and Mobile",
+      "strengths": [
+        "Write UI and backend in one Rust language with hot-reloading RSX templates and Tailwind integration",
+        "Supports both system WebView and native rendering paths"
+      ],
+      "best_for": [
+        "Rust-first teams building unified web + desktop + mobile tools"
+      ],
+      "contraindications": [
+        "JS/TS teams who move faster with Tauri + React/Svelte"
+      ],
+      "pair_with": ["tailwindcss-v4", "lucide"],
+      "accessibility_baseline": "Standard DOM/ARIA accessibility in WebView/WASM targets",
+      "mcp_or_cli": "dx cli",
+      "official_url": "https://dioxuslabs.com/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "compose-multiplatform",
+      "name": "Compose Multiplatform (JetBrains)",
+      "category": "desktop_framework",
+      "targets": ["android", "macos", "windows", "linux", "ios", "web"],
+      "ecosystems": ["kotlin", "jvm"],
+      "license": "Apache-2.0",
+      "paradigm": "Declarative Kotlin UI rendered via Skia/Skiko across mobile and desktop",
+      "strengths": [
+        "Single Kotlin codebase across Android, macOS, Windows, Linux, and iOS",
+        "Strong animation primitives, custom canvas drawing, and Material 3 / Jewel desktop components"
+      ],
+      "best_for": [
+        "Cross-platform clipboard/sync utilities, IDE-class desktop tools, and Kotlin mobile+desktop suites"
+      ],
+      "contraindications": [
+        "Remember platform gaps: Windows needs jdk.accessibility + JAB bridges; Linux native screen-reader bridge remains limited; Windows DWM rounded chrome/dark titlebar require explicit native interop; CI needs CJK fonts installed"
+      ],
+      "pair_with": ["material-symbols", "noto-sans-cjk"],
+      "accessibility_baseline": "Native Android TalkBack & macOS NSAccessibility; Windows requires packaged JAB modules; explicitly track Linux AT capability stage",
+      "mcp_or_cli": null,
+      "official_url": "https://www.jetbrains.com/compose-multiplatform/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "avalonia",
+      "name": "Avalonia UI",
+      "category": "desktop_framework",
+      "targets": ["windows", "macos", "linux", "ios", "android", "web"],
+      "ecosystems": ["csharp", "dotnet"],
+      "license": "MIT",
+      "paradigm": "Cross-platform .NET XAML/Fluent UI framework with Skia rendering and native OS interop",
+      "strengths": [
+        "Mature desktop controls, Fluent/Simple themes, and native accessibility across Windows, macOS, and Linux",
+        "Strong tooling for enterprise .NET apps migrating beyond Windows-only WPF/WinUI"
+      ],
+      "best_for": [
+        "Enterprise cross-platform desktop apps in C#/.NET"
+      ],
+      "contraindications": [
+        "Lightweight CLI-adjacent tools where .NET runtime footprint is undesirable"
+      ],
+      "pair_with": ["fluent-system-icons"],
+      "accessibility_baseline": "Built-in UIA (Windows), NSAccessibility (macOS), and AT-SPI (Linux) bridges",
+      "mcp_or_cli": "dotnet new avalonia",
+      "official_url": "https://avaloniaui.net/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "swiftui-liquid-glass",
+      "name": "SwiftUI (macOS 26 Tahoe / iOS 26 Liquid Glass)",
+      "category": "desktop_framework",
+      "targets": ["macos", "ios", "ipados", "visionos"],
+      "ecosystems": ["swift"],
+      "license": "Apple Platform SDK",
+      "paradigm": "Apple-native declarative UI with Liquid Glass refraction materials, fluid spring animations, and SF Symbols",
+      "strengths": [
+        "Unmatched native Apple ergonomics, Liquid Glass floating chrome, continuous squircle corners, and menu-bar integration",
+        "Automatic Dynamic Type, VoiceOver, Increase Contrast, Reduce Transparency, and Reduce Motion support"
+      ],
+      "best_for": [
+        "Apple-first desktop and mobile products demanding true OS-native craft"
+      ],
+      "contraindications": [
+        "Cross-platform Windows/Linux UI sharing without separate target adapters"
+      ],
+      "pair_with": ["sf-symbols", "rive"],
+      "accessibility_baseline": "First-party VoiceOver, Switch Control, Dynamic Type, Reduce Transparency, and Reduce Motion",
+      "mcp_or_cli": "xcodebuild",
+      "official_url": "https://developer.apple.com/documentation/swiftui/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "winui-3",
+      "name": "WinUI 3 & Windows App SDK (Fluent 2)",
+      "category": "desktop_framework",
+      "targets": ["windows"],
+      "ecosystems": ["csharp", "cpp", "dotnet"],
+      "license": "MIT",
+      "paradigm": "Microsoft-native Windows 11 Fluent 2 UI with Mica/Acrylic backdrops, NavigationView, and UI Automation",
+      "strengths": [
+        "True Windows 11 native Mica/Acrylic chrome, automatic DWM rounded corners, and High Contrast theme resources",
+        "First-party UIA and Narrator support"
+      ],
+      "best_for": [
+        "Windows-first desktop applications and system utilities"
+      ],
+      "contraindications": [
+        "macOS/Linux targets (requires separate native profiles or cross-platform framework)"
+      ],
+      "pair_with": ["fluent-system-icons"],
+      "accessibility_baseline": "First-party UI Automation, Narrator, Access Keys, High Contrast themes, and visible focus visuals",
+      "mcp_or_cli": null,
+      "official_url": "https://learn.microsoft.com/en-us/windows/apps/winui/winui3/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "qt6-qml",
+      "name": "Qt 6 (Qt Widgets & Qt Quick / QML)",
+      "category": "desktop_framework",
+      "targets": ["macos", "windows", "linux", "android"],
+      "ecosystems": ["cpp", "python", "qml"],
+      "license": "LGPL-3.0 / GPL-3.0 / Commercial",
+      "paradigm": "High-performance C++/Python cross-platform native desktop toolkit",
+      "strengths": [
+        "Mature C++/PySide6 integration for emulators, media apps, and automation workbenches",
+        "Custom QStyle / QSS / QML shaders allow Ghost Rail scrollbars, OS-following dark/light themes, and unified control chrome"
+      ],
+      "best_for": [
+        "C++/Python native desktop apps, emulators, and hardware/automation workbenches"
+      ],
+      "contraindications": [
+        "Leaving unstyled default Fusion scrollbars, splitter dots, or mismatched QComboBox/QCheckBox sizing across screens"
+      ],
+      "pair_with": ["lucide", "phosphor"],
+      "accessibility_baseline": "Expose QAccessible names/roles/descriptions and test focus rings + OS appearance auto-switching",
+      "mcp_or_cli": null,
+      "official_url": "https://doc.qt.io/qt-6/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "flutter-impeller",
+      "name": "Flutter (Impeller Engine)",
+      "category": "mobile_universal_framework",
+      "targets": ["ios", "android", "macos", "windows", "linux", "web"],
+      "ecosystems": ["dart"],
+      "license": "BSD-3-Clause",
+      "paradigm": "Single-codebase Skia/Impeller direct-rendered UI with Material 3 Expressive & Cupertino widget kits",
+      "strengths": [
+        "Shader-jank-free 120Hz Impeller rendering on iOS/Android and consistent cross-platform desktop output",
+        "Rich built-in animation, custom fragment shader, and adaptive layout primitives"
+      ],
+      "best_for": [
+        "Mobile-first cross-platform apps scaling to desktop with expressive motion"
+      ],
+      "contraindications": [
+        "Content-heavy SEO websites or ultra-tiny native CLI companion utilities"
+      ],
+      "pair_with": ["rive", "lottie-dotlottie", "material-symbols"],
+      "accessibility_baseline": "Semantics widget tree bridges to VoiceOver, TalkBack, UIA, and NSAccessibility",
+      "mcp_or_cli": "flutter cli",
+      "official_url": "https://flutter.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "react-native-expo-tamagui",
+      "name": "React Native (New Architecture) + Expo + Tamagui / Uniwind",
+      "category": "mobile_universal_framework",
+      "targets": ["ios", "android", "web"],
+      "ecosystems": ["react", "react-native", "typescript"],
+      "license": "MIT",
+      "paradigm": "Native Fabric/TurboModules rendering with Expo workflow and compile-time universal styling (Tamagui / Uniwind)",
+      "strengths": [
+        "Native OS views with JS/TS velocity, Reanimated 60/120fps UI-thread gestures, and Tailwind-style utility ergonomics via Uniwind/NativeWind",
+        "Tamagui compiles universal tokens across Web + iOS + Android"
+      ],
+      "best_for": [
+        "TypeScript teams shipping native mobile + companion web apps"
+      ],
+      "contraindications": [
+        "Heavy desktop-only utilities better served by Tauri, SwiftUI, or WinUI"
+      ],
+      "pair_with": ["heroui", "lucide", "rive"],
+      "accessibility_baseline": "Native accessibilityRole/accessibilityLabel/accessibilityState mapped to VoiceOver and TalkBack",
+      "mcp_or_cli": "npx expo",
+      "official_url": "https://expo.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "lynx",
+      "name": "Lynx (Cross-Platform Web-to-Native Engine)",
+      "category": "mobile_universal_framework",
+      "targets": ["ios", "android", "web", "harmonyos"],
+      "ecosystems": ["react", "vue", "typescript", "css"],
+      "license": "Apache-2.0",
+      "paradigm": "Dual-threaded UI/JS engine rendering real CSS and web frameworks to native platform elements with instant first-frame",
+      "strengths": [
+        "Separates privileged UI thread from background JS thread for instant responsiveness and smooth native scrolling",
+        "Genuine CSS styling (variables, gradients, animations) without full browser overhead"
+      ],
+      "best_for": [
+        "High-performance mobile and multi-surface apps authored by web/CSS teams"
+      ],
+      "contraindications": [
+        "Desktop-only projects needing mature native desktop widget ecosystems"
+      ],
+      "pair_with": ["tailwindcss-v4", "lucide"],
+      "accessibility_baseline": "Native mobile accessibility element mapping; verify target screen-reader parity per surface",
+      "mcp_or_cli": "rspeedy cli",
+      "official_url": "https://lynxjs.org/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "21st-dev-magic-mcp",
+      "name": "21st.dev Magic MCP",
+      "category": "ai_design_mcp",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["react", "tailwindcss", "mcp"],
+      "license": "Open-Source MCP + Community Registry",
+      "paradigm": "MCP server for searching and generating curated React/Tailwind/shadcn UI blocks directly inside coding agents",
+      "strengths": [
+        "Rapid discovery of 10,000+ community-crafted UI blocks, hero sections, cards, and micro-interactions",
+        "Prevents repetitive generic AI boilerplate when combined with UIOS semantic constraints"
+      ],
+      "best_for": [
+        "Accelerating Web/Tauri component exploration and finding high-craft visual blocks"
+      ],
+      "contraindications": [
+        "Treating generated community blocks as unchecked release truth without accessibility, token, and license review"
+      ],
+      "pair_with": ["shadcn-ui", "shadcn-mcp", "tailwindcss-v4"],
+      "accessibility_baseline": "Audit fetched blocks for WCAG AA contrast, keyboard traps, and semantic headings",
+      "mcp_or_cli": "npx @21st-dev/magic@latest",
+      "official_url": "https://21st.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "shadcn-mcp",
+      "name": "shadcn Official MCP Server",
+      "category": "ai_design_mcp",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["react", "tailwindcss", "mcp"],
+      "license": "MIT",
+      "paradigm": "First-party MCP connecting agents to local and remote shadcn component registries",
+      "strengths": [
+        "Eliminates hallucinated component props and import paths by reading exact registry schemas",
+        "Supports private company/project registries alongside public community registries"
+      ],
+      "best_for": [
+        "Any React/Tailwind project using shadcn or compatible registries"
+      ],
+      "contraindications": [
+        "Non-shadcn projects"
+      ],
+      "pair_with": ["shadcn-ui", "base-ui", "origin-ui", "motion-primitives"],
+      "accessibility_baseline": "Preserves registry primitive accessibility contracts",
+      "mcp_or_cli": "npx shadcn@latest mcp",
+      "official_url": "https://ui.shadcn.com/docs/mcp",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "figma-mcp",
+      "name": "Figma Official MCP Server",
+      "category": "ai_design_mcp",
+      "targets": ["web", "macos", "ios", "android", "windows", "linux"],
+      "ecosystems": ["figma", "mcp"],
+      "license": "Figma Platform License",
+      "paradigm": "Official design-context bridge exposing exact Figma frames, variables, tokens, and Code Connect mappings",
+      "strengths": [
+        "Provides exact approved frame geometry, variable bindings, and component structure as Tier 0 input",
+        "Reduces guesswork during design-to-code handoff"
+      ],
+      "best_for": [
+        "Teams maintaining formal approved Figma design systems"
+      ],
+      "contraindications": [
+        "Treating unapproved Figma scratchpads as release truth or bypassing runtime verification"
+      ],
+      "pair_with": ["shadcn-mcp", "playwright-mcp"],
+      "accessibility_baseline": "Verify Figma annotations against runtime DOM/AX semantics",
+      "mcp_or_cli": "Figma MCP Server",
+      "official_url": "https://developers.figma.com/docs/figma-mcp-server/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "google-stitch-mcp",
+      "name": "Google Stitch & DESIGN.md Workflow",
+      "category": "ai_design_mcp",
+      "targets": ["web", "ios", "android"],
+      "ecosystems": ["mcp", "html", "react"],
+      "license": "Apache-2.0 (skills) / Google Labs service",
+      "paradigm": "Rapid multi-screen visual ideation, variant exploration, and DESIGN.md token extraction",
+      "strengths": [
+        "Fast visual direction prototyping and structured DESIGN.md authoring",
+        "Good exploration companion before locking exact platform-native design contracts"
+      ],
+      "best_for": [
+        "Early-stage visual exploration when no external Figma designer is assigned"
+      ],
+      "contraindications": [
+        "Shipping unreviewed raw generated markup without accessibility, binding, or token unification"
+      ],
+      "pair_with": ["shadcn-ui", "playwright-mcp"],
+      "accessibility_baseline": "Generated output is candidate-only; run WCAG AA and keyboard checks before adoption",
+      "mcp_or_cli": "stitch-skills / Stitch MCP",
+      "official_url": "https://github.com/google-labs-code/stitch-skills",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "playwright-devtools-mcp",
+      "name": "Playwright MCP & Chrome DevTools MCP",
+      "category": "ai_design_mcp",
+      "targets": ["web", "desktop-webview"],
+      "ecosystems": ["playwright", "chromium", "mcp"],
+      "license": "Apache-2.0",
+      "paradigm": "Live browser automation, ARIA snapshot inspection, computed-style audit, screenshot diffing, and console verification",
+      "strengths": [
+        "Verifies real rendered layouts, responsive breakpoints, focus order, dark/light themes, and CJK typography in a real browser",
+        "Turns visual and interactive E2E regression into deterministic CI gates"
+      ],
+      "best_for": [
+        "Visual preview capture, interactive prototype verification, and Web/WebView E2E acceptance"
+      ],
+      "contraindications": [
+        "Claiming WebView Playwright results prove native OS tray/DWM/NSAccessibility behavior"
+      ],
+      "pair_with": ["shadcn-ui", "tauri-v2"],
+      "accessibility_baseline": "Combine ARIA tree snapshots with axe-core contrast and keyboard tab traversal checks",
+      "mcp_or_cli": "npx @playwright/mcp@latest",
+      "official_url": "https://playwright.dev/",
+      "last_verified": "2026-12-01"
+    },
+    {
+      "id": "craft-design-engineering",
+      "name": "Design Engineering Craft Methodologies (Fluid Interfaces, Animation Audits, UI UX Pro Max)",
+      "category": "ai_craft_skill",
+      "targets": ["web", "macos", "ios", "android", "windows", "linux"],
+      "ecosystems": ["skills", "design-engineering"],
+      "license": "Community / Reference Methodologies",
+      "paradigm": "Encoded human design taste: optical alignment, pointer-down responsiveness, velocity-preserving springs, anti-AI-slop rules, and motion code audits",
+      "strengths": [
+        "Eliminates generic AI-slop aesthetics (muddy gradients, sluggish ease-in menus, raw browser scrollbars, inconsistent icon strokes)",
+        "Provides concrete numeric heuristics for spring physics, duration budgets, and interaction frequency gates"
+      ],
+      "best_for": [
+        "Pairing with UIOS Studio mode to raise visual polish, motion feel, and interaction ergonomics"
+      ],
+      "contraindications": [
+        "Treating static taste checklists as a substitute for live target research or runtime evidence"
+      ],
+      "pair_with": ["motion", "base-ui", "swiftui-liquid-glass", "tailwindcss-v4"],
+      "accessibility_baseline": "Integrates mandatory Reduce Motion, immediate visual response, and high-contrast legibility",
+      "mcp_or_cli": null,
+      "official_url": "https://animations.dev/",
+      "last_verified": "2026-12-01"
+    }
+  ]
+}

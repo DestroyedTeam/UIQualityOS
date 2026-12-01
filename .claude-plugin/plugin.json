@@ -1,0 +1,10 @@
+{
+  "name": "ui-quality-os",
+  "version": "0.15.0",
+  "description": "UI Quality OS: shared cross-platform UI kernel, expanded 2026 style taxonomy (16 StylePacks, 14 ExperienceTemplates), 44-entry open-source UI library/framework catalog, curated icon/CJK font assets, 14 visual-effect/micro-craft recipes, Express Studio mode, active usage telemetry & recency-weighted vault harvester, and local MCP server.",
+  "author": {
+    "name": "Local developer"
+  },
+  "keywords": ["ui", "ux", "design", "style", "effects", "fidelity", "uios", "mcp"],
+  "skills": "./skills/"
+}

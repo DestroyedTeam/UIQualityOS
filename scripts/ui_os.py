@@ -1415,6 +1415,30 @@ def cmd_init(args: argparse.Namespace) -> int:
     return 0
 
 
+def _emit_telemetry(
+    *,
+    command: str,
+    repo: Path,
+    exit_code: int,
+    issues: list[str] | None = None,
+    project_id: str | None = None,
+    targets: list[str] | None = None,
+) -> None:
+    try:
+        from telemetry_harvester import emit_command_telemetry
+
+        emit_command_telemetry(
+            command=command,
+            repo=repo,
+            exit_code=exit_code,
+            issues=issues,
+            project_id=project_id,
+            targets=targets,
+        )
+    except Exception:
+        return
+
+
 def cmd_validate(args: argparse.Namespace) -> int:
     root = Path(args.repo).expanduser().resolve()
     errors, summary = validate_project(root)
@@ -1430,7 +1454,16 @@ def cmd_validate(args: argparse.Namespace) -> int:
         print(f"Cells: {summary['cells']} | verifier: {summary['verifier_status']} | release: {summary['verdicts'].get('release')}")
         print(f"Implementation authorized: {'yes' if summary['readiness']['implementation_authorized'] else 'no'}")
         print(f"Implementation bound: {'yes' if summary['readiness']['implementation_bound'] else 'no'}")
-    return 1 if errors else 0
+    rc = 1 if errors else 0
+    _emit_telemetry(
+        command="validate",
+        repo=root,
+        exit_code=rc,
+        issues=errors,
+        project_id=summary.get("product"),
+        targets=summary.get("targets") or [],
+    )
+    return rc
 
 
 def cmd_report(args: argparse.Namespace) -> int:
@@ -1476,7 +1509,16 @@ def cmd_report(args: argparse.Namespace) -> int:
         print(f"Machine / AI / human / release: {summary['verdicts'].get('machine')} / {summary['verdicts'].get('independent_ai')} / {summary['verdicts'].get('human')} / {summary['verdicts'].get('release')}")
         if errors:
             print(f"Open deterministic issues: {len(errors)}")
-    return 1 if errors else 0
+    rc = 1 if errors else 0
+    _emit_telemetry(
+        command="report",
+        repo=root,
+        exit_code=rc,
+        issues=errors,
+        project_id=summary.get("product"),
+        targets=summary.get("project_targets") or [],
+    )
+    return rc
 
 
 def cmd_release_check(args: argparse.Namespace) -> int:
@@ -1522,7 +1564,16 @@ def cmd_release_check(args: argparse.Namespace) -> int:
             print(f"- {error}")
     else:
         print("UI Quality OS release check passed from recomputed fidelity evidence")
-    return 1 if unique_errors else 0
+    rc = 1 if unique_errors else 0
+    _emit_telemetry(
+        command="release-check",
+        repo=root,
+        exit_code=rc,
+        issues=unique_errors,
+        project_id=summary.get("product"),
+        targets=summary.get("project_targets") or [],
+    )
+    return rc
 
 
 def cmd_fidelity_check(args: argparse.Namespace) -> int:
@@ -1535,6 +1586,12 @@ def cmd_fidelity_check(args: argparse.Namespace) -> int:
     print(result.stdout, end="")
     if result.stderr:
         print(result.stderr, end="", file=sys.stderr)
+    _emit_telemetry(
+        command="fidelity-check",
+        repo=Path(args.repo).expanduser().resolve(),
+        exit_code=result.returncode,
+        issues=[result.stderr.strip()] if result.returncode != 0 and result.stderr.strip() else [],
+    )
     return result.returncode
 
 

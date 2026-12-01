@@ -9,18 +9,20 @@ Use one shared product kernel with composable native profiles. Never create sepa
 
 ## Start
 
-1. Read `../../references/kernel.md`, `../../references/workflow.md`, and, for material style or design work, `../../references/style-intelligence.md`, `../../references/design-delivery.md`, and `../../references/design-fidelity.md`.
+1. Read `../../references/kernel.md`, `../../references/workflow.md`, and, for material style or design work, `../../references/style-intelligence.md`, `../../references/ecosystem-and-assets.md`, `../../references/effects-and-craft.md`, `../../references/telemetry-and-vault.md`, `../../references/design-delivery.md`, and `../../references/design-fidelity.md`.
 2. Inspect the real product, runtime, component system, target platforms, and user task before proposing design.
-3. After product class, targets, flow, and state are known, invoke `$uios-feedback` for a bounded relevant query. Present it only as `Historical Local Experience — NOT current research`; if the store is absent/unavailable, continue and report `memory_unavailable`.
-4. Classify the smallest route before creating artifacts.
-5. If `.ui-os/project.json` exists, validate it. If absent, initialize it only for Standard/Deep or another material design change; do not scaffold UI OS for a mechanical repair.
+3. Query the domain-fit starter kit via `python3 ../../scripts/catalog_query.py recommend --product "<summary>" --target <t> [--framework <fw>] [--mood "<mood>"] --json` (or MCP `uios_recommend_kit`) to resolve matching StylePacks, ExperienceTemplates, 2026 open-source UI libraries/frameworks, icon/CJK font assets, visual effects/micro-craft recipes, and recent local vault gaps.
+4. After product class, targets, flow, and state are known, invoke `$uios-feedback` for a bounded relevant query (or MCP `uios_recall_experience`). Present it only as `Historical Local Experience — NOT current research`; if the store is absent/unavailable, continue and report `memory_unavailable`.
+5. Classify the smallest route before creating artifacts.
+6. If `.ui-os/project.json` exists, validate it. If absent, initialize it only for Standard/Deep or another material formal-contract design change; do not scaffold formal contract machinery for a mechanical repair or Express Studio run.
 
 Choose the smallest route that fits:
 
 - **Mechanical:** one known property/token/alignment/clipping fix; no new UI, copy, state, action, motion, component structure, or product meaning.
 - **Micro:** one reversible component/surface polish decision inside a frozen design language; no flow/state meaning change.
-- **Standard:** a new page, new motion/interaction, multi-component or multi-state style change, systemic token change, or change spanning targets.
-- **Deep:** a new visual language, major IA/task-flow change, novel cross-platform interaction, or high-cost rollout.
+- **Express Studio:** a rapid new desktop/web/mobile UI or existing-app UI reorganization where full domain-fit styles, 2026 OSS libraries, icon/font/effect craft, inline visual previews, binding preservation, and live runtime/Playwright verification are needed without cryptographic release-gate CAS ceremony. Delegate to `$uios-studio`; label outcomes truthfully as `studio_express_verified` (never formal cryptographic `release_eligible=true`).
+- **Standard:** a new page, new motion/interaction, multi-component or multi-state style change, systemic token change, or change spanning targets under formal frozen design/fidelity contracts.
+- **Deep:** a new visual language, major IA/task-flow change, novel cross-platform interaction, or high-cost rollout requiring formal multi-direction contracts and release gates.
 
 If the request is a mechanical repair inside a frozen contract—such as correcting a known alignment, clipping, or token misuse—skip research and new design exploration. Implement against the existing contract and verify the affected runtime state. Specific routing rules here override the generic full workflow.
 
@@ -54,7 +56,11 @@ When delegation is unavailable, preserve the same role boundaries in separate pa
 - Scope status and recovery to the affected surface/control.
 - Generate/review full flows when navigation, state progression, or multiple surfaces are in scope; use a focused affected-state check for Mechanical/Micro work.
 - Reuse native controls and the project's component library.
-- Keep Figma, ImageGen, Stitch, Mobbin, and other MCPs optional inputs, not authorities.
+- Invoke `$uios-studio` to assemble domain-fit StylePacks (including futuristic/neural, Liquid Glass, Material 3 Expressive, ambient HUD, player shell, and print editorial), 2026 open-source libraries, symmetric icon & CJK font asset plans, visual effect/micro-craft recipes, and inline rendered previews before asking the user to pick a direction.
+- Never ask a user in text/voice chat to choose between design directions based on unseen file paths; always render inline HTML previews or screenshots first.
+- Enforce 100% icon symmetry across paired entity selectors, 3-mode OS appearance auto-follow (`System` / `Light` / `Dark` + High Contrast), unified cross-surface control styling (scrollbars, dropdowns, checkboxes, radios, disabled states), CJK font fallback + CI font coverage, and a binding-preservation matrix when reorganizing existing UIs.
+- Log planning decisions, missing styles/effects/assets/frameworks (`catalog_miss`), workflow friction, bypasses, and shipped design outcomes back to UIOS via `python3 ../../scripts/telemetry_harvester.py log-usage ...` or MCP `uios_log_usage`.
+- Keep Figma, ImageGen, Stitch, Mobbin, 21st.dev Magic, shadcn, and other MCPs optional inputs, not unchecked authorities.
 - If no external design tool exists, use high-fidelity editable SVG plus an isolated executable HTML/CSS/JS prototype; do not downgrade material work to low-fidelity wireframes.
 - Keep volatile pattern intelligence in a run-scoped research brief. Never let a trend search silently rewrite the stable kernel, product tokens, or approved baseline.
 - Refresh volatile style intelligence on material use and source/platform/tool change; use schedules only as a backstop. Stable StylePacks/taxonomy still require `$uios-refresh`, regression, user approval, versioning, and rollback.

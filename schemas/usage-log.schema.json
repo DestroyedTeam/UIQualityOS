@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/usage-log.schema.json",
+  "title": "UI Quality OS structured consumer usage and friction telemetry event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "recorded_at",
+    "event_type",
+    "project_id",
+    "targets",
+    "frameworks",
+    "route",
+    "stage",
+    "severity",
+    "summary",
+    "details",
+    "missing_capabilities",
+    "catalog_refs",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {"const": "uios.usage-log/v0.1"},
+    "id": {"type": "string", "pattern": "^utl_[a-f0-9]{20}$"},
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "event_type": {
+      "enum": [
+        "session_start",
+        "planning_decision",
+        "catalog_miss",
+        "workflow_friction",
+        "gate_block",
+        "fallback_bypass",
+        "design_shipped",
+        "verification_outcome",
+        "command_invocation"
+      ]
+    },
+    "project_id": {"type": "string", "minLength": 1},
+    "targets": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "frameworks": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "route": {"enum": ["mechanical", "micro", "express", "standard", "deep", "unknown"]},
+    "stage": {"enum": ["discover", "research", "design", "preview", "implement", "verify", "release", "maintenance", "unknown"]},
+    "severity": {"enum": ["blocker", "high", "medium", "low", "info"]},
+    "summary": {"type": "string", "minLength": 1},
+    "details": {"type": "string"},
+    "missing_capabilities": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["domain", "need"],
+        "properties": {
+          "domain": {"enum": ["style", "effect", "asset", "icon", "font", "framework", "mcp", "workflow", "preview", "verification", "platform_native", "other"]},
+          "need": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "catalog_refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["style_packs", "templates", "effects", "assets", "ecosystem"],
+      "properties": {
+        "style_packs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "templates": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "effects": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "assets": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "ecosystem": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "redacted"],
+      "properties": {
+        "classification": {"enum": ["local", "sensitive_local"]},
+        "redacted": {"type": "boolean"}
+      }
+    }
+  }
+}

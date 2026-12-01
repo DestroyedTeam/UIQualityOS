@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/asset-catalog.schema.json",
+  "title": "UI Quality OS curated asset library catalog (icons, fonts, illustrations, brand kits, audio/haptics)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "catalog_id",
+    "updated_at",
+    "icon_families",
+    "semantic_icon_rules",
+    "font_stacks",
+    "illustration_and_media_sources",
+    "brand_surface_checklist"
+  ],
+  "properties": {
+    "schema_version": {"const": "uios.asset-catalog/v0.1"},
+    "catalog_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "icon_families": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "license",
+          "targets",
+          "variants",
+          "grid_px",
+          "best_for",
+          "avoid_for",
+          "official_url"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["ui_glyphs", "brand_logos", "aggregator", "native_system"]},
+          "license": {"type": "string", "minLength": 1},
+          "targets": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "variants": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "grid_px": {"type": "integer", "minimum": 12, "maximum": 64},
+          "best_for": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "avoid_for": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "official_url": {"type": "string", "pattern": "^https://"}
+        }
+      }
+    },
+    "semantic_icon_rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slot", "preferred_metaphors", "banned_metaphors", "accessibility_note", "consistency_rule"],
+        "properties": {
+          "slot": {"type": "string", "pattern": "^[a-z][a-z0-9_-]*$"},
+          "preferred_metaphors": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "banned_metaphors": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "accessibility_note": {"type": "string", "minLength": 1},
+          "consistency_rule": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "font_stacks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "role", "targets", "latin_stack", "cjk_fallback", "ci_packaging_note", "license"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "role": {"enum": ["ui_sans", "display_editorial", "monospace_tabular", "print_serif", "native_system"]},
+          "targets": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "latin_stack": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "cjk_fallback": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "ci_packaging_note": {"type": "string", "minLength": 1},
+          "license": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "illustration_and_media_sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "kind", "license", "usage_rules", "official_url"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["svg_illustrations", "interactive_vector", "3d_scenes", "shader_textures", "procedural_monogram", "audio_haptics"]},
+          "license": {"type": "string", "minLength": 1},
+          "usage_rules": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "official_url": {"type": "string", "pattern": "^https://"}
+        }
+      }
+    },
+    "brand_surface_checklist": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    }
+  }
+}

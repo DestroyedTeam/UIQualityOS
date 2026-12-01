@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/project-harvest.schema.json",
+  "title": "UI Quality OS read-only consumer project harvest snapshot for the local consolidated vault",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "harvested_at",
+    "project_id",
+    "latest_activity_at",
+    "recency_weight",
+    "targets",
+    "workflow_profile",
+    "artifact_metrics",
+    "design_inventory",
+    "friction_signals",
+    "linked_experience_count",
+    "privacy"
+  ],
+  "properties": {
+    "schema_version": {"const": "uios.project-harvest/v0.1"},
+    "harvested_at": {"type": "string", "format": "date-time"},
+    "project_id": {"type": "string", "minLength": 1},
+    "latest_activity_at": {"type": "string", "format": "date-time"},
+    "recency_weight": {"type": "number", "minimum": 0, "maximum": 1},
+    "targets": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "workflow_profile": {"enum": ["full_contract", "adhoc_design_only", "hybrid_bypass", "partial_contract", "unknown"]},
+    "artifact_metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_uios_files", "design_runs", "research_runs", "fidelity_runs", "feedback_receipts", "html_prototypes", "svg_assets", "png_previews", "bloat_warning"],
+      "properties": {
+        "total_uios_files": {"type": "integer", "minimum": 0},
+        "design_runs": {"type": "integer", "minimum": 0},
+        "research_runs": {"type": "integer", "minimum": 0},
+        "fidelity_runs": {"type": "integer", "minimum": 0},
+        "feedback_receipts": {"type": "integer", "minimum": 0},
+        "html_prototypes": {"type": "integer", "minimum": 0},
+        "svg_assets": {"type": "integer", "minimum": 0},
+        "png_previews": {"type": "integer", "minimum": 0},
+        "bloat_warning": {"type": "boolean"}
+      }
+    },
+    "design_inventory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["has_design_md", "token_files", "extracted_color_tokens", "detected_effects", "detected_style_packs", "prototype_titles"],
+      "properties": {
+        "has_design_md": {"type": "boolean"},
+        "token_files": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "extracted_color_tokens": {"type": "object", "additionalProperties": {"type": "string"}},
+        "detected_effects": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "detected_style_packs": {"type": "array", "uniqueItems": true, "items": {"type": "string"}},
+        "prototype_titles": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
+      }
+    },
+    "friction_signals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "severity", "summary"],
+        "properties": {
+          "code": {"type": "string", "minLength": 1},
+          "severity": {"enum": ["blocker", "high", "medium", "low"]},
+          "summary": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "linked_experience_count": {"type": "integer", "minimum": 0},
+    "privacy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "redacted", "no_absolute_paths"],
+      "properties": {
+        "classification": {"enum": ["local"]},
+        "redacted": {"type": "boolean"},
+        "no_absolute_paths": {"type": "boolean"}
+      }
+    }
+  }
+}

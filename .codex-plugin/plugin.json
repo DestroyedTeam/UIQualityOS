@@ -1,11 +1,12 @@
 {
   "name": "ui-quality-os",
-  "version": "0.14.0-rc.1+codex.20260910092603",
-  "description": "Candidate: standalone native JAB callbacks, target-bound sampled virtual focus, provider text-position fonts/rectangles and durable native-call failure journals. Host-tested/cross-built only; not installed, Windows-qualified, physical glyph/paint/AT proof or release authority.",
+  "version": "0.15.0-rc.1+codex.20261201",
+  "description": "UI Quality OS with expanded 2026 style taxonomy (16 StylePacks, 14 ExperienceTemplates), curated open-source UI library/framework/MCP ecosystem, icon/CJK font asset catalog, visual effects/materials/micro-craft recipes, Express Studio mode, zero-dependency cross-harness MCP server, and recency-weighted usage telemetry & project vault harvesting. Candidate only; not installed, Windows-qualified, physical glyph/paint/AT proof or release authority.",
   "author": {
     "name": "Local developer"
   },
   "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "UI Quality OS",
     "shortDescription": "Exact UI delivery with truthful staged authorization",

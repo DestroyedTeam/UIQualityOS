@@ -1,0 +1,301 @@
+{
+  "schema_version": "uios.asset-catalog/v0.1",
+  "catalog_id": "uios-curated-asset-library",
+  "updated_at": "2026-12-01T00:00:00Z",
+  "icon_families": [
+    {
+      "id": "lucide",
+      "name": "Lucide Icons",
+      "kind": "ui_glyphs",
+      "license": "ISC",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux", "android", "ios"],
+      "variants": ["outline-24", "adjustable-stroke"],
+      "grid_px": 24,
+      "best_for": [
+        "Modern SaaS, developer consoles, AI harnesses, and shadcn/Tailwind interfaces",
+        "Clean consistent 1.5px-2px geometric stroke iconography"
+      ],
+      "avoid_for": [
+        "Strict Apple-native macOS/iOS toolbars where SF Symbols already integrate with Dynamic Type"
+      ],
+      "official_url": "https://lucide.dev/"
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor Icons",
+      "kind": "ui_glyphs",
+      "license": "MIT",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux", "ios", "android"],
+      "variants": ["thin", "light", "regular", "bold", "fill", "duotone"],
+      "grid_px": 24,
+      "best_for": [
+        "Data-dense workbenches, media/player shells, and active-vs-inactive outline/fill tab state pairs",
+        "Expressive duotone badges and empty-state glyphs"
+      ],
+      "avoid_for": [
+        "Mixing multiple arbitrary weights within the same toolbar row"
+      ],
+      "official_url": "https://phosphoricons.com/"
+    },
+    {
+      "id": "tabler",
+      "name": "Tabler Icons",
+      "kind": "ui_glyphs",
+      "license": "MIT",
+      "targets": ["web", "desktop-webview", "linux", "windows", "macos"],
+      "variants": ["outline", "filled"],
+      "grid_px": 24,
+      "best_for": [
+        "Technical utilities, automation workbenches, and niche developer/system metaphors (5,000+ glyphs)"
+      ],
+      "avoid_for": [
+        "Tiny 12px micro-indicators without increasing stroke contrast"
+      ],
+      "official_url": "https://tabler.io/icons"
+    },
+    {
+      "id": "hugeicons",
+      "name": "Hugeicons (Free Stroke / Core)",
+      "kind": "ui_glyphs",
+      "license": "MIT (free core set; verify pro pack license separately)",
+      "targets": ["web", "ios", "android", "desktop-webview"],
+      "variants": ["stroke-rounded", "solid", "duotone"],
+      "grid_px": 24,
+      "best_for": [
+        "Warm, friendly modern consumer apps, AI assistants, and fintech/SaaS flows"
+      ],
+      "avoid_for": [
+        "Importing paid Pro glyphs without verified project license"
+      ],
+      "official_url": "https://hugeicons.com/"
+    },
+    {
+      "id": "iconify",
+      "name": "Iconify Universal Aggregator",
+      "kind": "aggregator",
+      "license": "MIT (runtime; check individual icon set license per prefix)",
+      "targets": ["web", "desktop-webview"],
+      "variants": ["multi-set-svg", "offline-json-bundles"],
+      "grid_px": 24,
+      "best_for": [
+        "Resolving unified SVG paths across Lucide, Phosphor, Tabler, Material Symbols, and Simple Icons with offline bundling"
+      ],
+      "avoid_for": [
+        "Mixing visually incompatible icon families (e.g. thick rounded + sharp 1px wireframe) in the same UI surface"
+      ],
+      "official_url": "https://iconify.design/"
+    },
+    {
+      "id": "simple-icons",
+      "name": "Simple Icons (Brand & Tool Marks)",
+      "kind": "brand_logos",
+      "license": "CC0-1.0 (trademarks belong to respective owners)",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux", "ios", "android"],
+      "variants": ["monochrome-svg-path", "brand-hex-reference"],
+      "grid_px": 24,
+      "best_for": [
+        "Complete symmetric brand/provider/harness icon-card grids (CLI tools, AI providers, cloud platforms, browsers)",
+        "Ensuring 100% icon coverage when paired with a consistent procedural monogram fallback for unlisted tools"
+      ],
+      "avoid_for": [
+        "Using raw brand colors with poor contrast against dark/light surfaces without normalizing container tint"
+      ],
+      "official_url": "https://simpleicons.org/"
+    },
+    {
+      "id": "sf-symbols",
+      "name": "SF Symbols",
+      "kind": "native_system",
+      "license": "Apple SDK License (Apple platforms only)",
+      "targets": ["macos", "ios", "ipados", "visionos"],
+      "variants": ["monochrome", "hierarchical", "palette", "multicolor", "variable-color"],
+      "grid_px": 24,
+      "best_for": [
+        "Native macOS/iOS toolbars, menu bars, sidebars, and SwiftUI/AppKit controls with optical weight matching SF Pro"
+      ],
+      "avoid_for": [
+        "Exporting Apple proprietary SF Symbol glyphs into Windows, Linux, Android, or public Web apps"
+      ],
+      "official_url": "https://developer.apple.com/sf-symbols/"
+    },
+    {
+      "id": "material-symbols",
+      "name": "Material Symbols",
+      "kind": "native_system",
+      "license": "Apache-2.0",
+      "targets": ["android", "web", "linux", "windows", "macos"],
+      "variants": ["outlined", "rounded", "sharp", "variable-weight-fill-grade"],
+      "grid_px": 24,
+      "best_for": [
+        "Android Jetpack Compose, Material 3 Expressive apps, and cross-platform Compose/Flutter tools"
+      ],
+      "avoid_for": [
+        "Mixing Outlined, Rounded, and Sharp variants inconsistently inside one product"
+      ],
+      "official_url": "https://fonts.google.com/icons"
+    },
+    {
+      "id": "fluent-system-icons",
+      "name": "Fluent System Icons",
+      "kind": "native_system",
+      "license": "MIT",
+      "targets": ["windows", "web", "android", "ios"],
+      "variants": ["regular", "filled"],
+      "grid_px": 24,
+      "best_for": [
+        "WinUI 3, Avalonia, and Windows 11 native navigation/command surfaces"
+      ],
+      "avoid_for": [
+        "Strict macOS AppKit toolbars"
+      ],
+      "official_url": "https://github.com/microsoft/fluentui-system-icons"
+    }
+  ],
+  "semantic_icon_rules": [
+    {
+      "slot": "settings",
+      "preferred_metaphors": ["gear / cog", "horizontal sliders (for tuning/preferences)"],
+      "banned_metaphors": ["three horizontal lines (hamburger/list)", "document lines", "ambiguous three dots alone"],
+      "accessibility_note": "Always expose accessible label 'Settings' / '设置' and tooltip with keyboard shortcut (Cmd+, on macOS, Ctrl+, on Windows/Linux).",
+      "consistency_rule": "Use the exact same settings glyph family, optical box, and dark/light foreground token across header, sidebar, tray, and shelf surfaces."
+    },
+    {
+      "slot": "navigation_menu",
+      "preferred_metaphors": ["sidebar toggle icon (panel-left)", "explicit labeled tabs", "menu lines only for true drawer navigation"],
+      "banned_metaphors": ["using menu lines for preferences/settings", "using a gear icon for a navigation drawer"],
+      "accessibility_note": "Distinguish navigation drawer toggle from settings or overflow actions in ARIA/AX labels.",
+      "consistency_rule": "Keep one primary navigation metaphor per shell; do not mix incompatible navigation layouts between adjacent screens."
+    },
+    {
+      "slot": "entity_selector_grid",
+      "preferred_metaphors": ["uniform 24px/28px monochrome or tinted brand SVGs inside identical rounded icon tiles", "deterministic geometric monogram tile when a tool lacks an official brand SVG"],
+      "banned_metaphors": ["icon cards for half the items and bare text or a plain dropdown for the rest", "asymmetric source=cards vs target=select-dropdown selectors"],
+      "accessibility_note": "Every entity card must be keyboard focusable with clear selected ring, visible text title, and non-color selected indicator.",
+      "consistency_rule": "100% coverage symmetry rule: if an entity selector uses icon cards, EVERY entity in both source and target collections must render an optically uniform icon tile."
+    },
+    {
+      "slot": "disabled_action",
+      "preferred_metaphors": ["reduced opacity/muted foreground on BOTH icon AND label inside desaturated container", "adjacent info cue explaining why unavailable"],
+      "banned_metaphors": ["full-contrast colored icon paired with disabled click handler", "silent no-op click with zero explanation"],
+      "accessibility_note": "Set disabled/aria-disabled and expose the unavailability reason via adjacent text or accessible description.",
+      "consistency_rule": "Disabled state must visually downgrade text, icon, border, and fill together so unavailability is unmistakable at a glance."
+    },
+    {
+      "slot": "file_and_attachment_types",
+      "preferred_metaphors": ["explicit type badges + distinct glyphs for text, image, PDF, archive, code, link, and multi-item bundles"],
+      "banned_metaphors": ["generic blank file icon for every mixed clipboard/attachment payload", "collapsing mixed text+file items without indicating attachments"],
+      "accessibility_note": "Announce attachment count and recognized file types/names in the item's accessible summary.",
+      "consistency_rule": "Keep text preview and attachment chips visually separated inside one unified card."
+    },
+    {
+      "slot": "tray_and_menubar_brand",
+      "preferred_metaphors": ["single crisp high-contrast monochrome template silhouette (16-22px optically tuned) matching the app's unified brand mark"],
+      "banned_metaphors": ["inheriting an upstream/unrelated project icon", "busy multi-color gradients that blur at 16px in menu bar/system tray"],
+      "accessibility_note": "Bind exact accessible name matching the product brand and verify visibility in light, dark, and high-contrast OS themes.",
+      "consistency_rule": "Unify launcher, window titlebar, About dialog, installer/shortcut, and tray iconography under one coherent brand mark."
+    }
+  ],
+  "font_stacks": [
+    {
+      "id": "native-system-cjk",
+      "role": "native_system",
+      "targets": ["macos", "windows", "linux", "web", "ios", "android"],
+      "latin_stack": ["-apple-system", "BlinkMacSystemFont", "SF Pro Text", "Segoe UI Variable", "Inter", "system-ui", "sans-serif"],
+      "cjk_fallback": ["PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans CJK SC", "Source Han Sans SC", "sans-serif"],
+      "ci_packaging_note": "Linux/headless CI runners often omit CJK fonts; install fonts-noto-cjk (or bundle Noto Sans SC) so scaled CJK layout tests measure real glyph widths rather than tofu fallback.",
+      "license": "OS System / SIL OFL 1.1 (Noto/Inter)"
+    },
+    {
+      "id": "neural-tech-sans",
+      "role": "ui_sans",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux"],
+      "latin_stack": ["Geist", "Inter", "Plus Jakarta Sans", "SF Pro Display", "Segoe UI Variable", "sans-serif"],
+      "cjk_fallback": ["PingFang SC", "MiSans", "Noto Sans CJK SC", "Microsoft YaHei UI", "sans-serif"],
+      "ci_packaging_note": "Enable font-variant-numeric: tabular-nums on metrics, counters, timestamps, and progress percentages.",
+      "license": "SIL OFL 1.1"
+    },
+    {
+      "id": "code-telemetry-mono",
+      "role": "monospace_tabular",
+      "targets": ["web", "desktop-webview", "macos", "windows", "linux"],
+      "latin_stack": ["JetBrains Mono", "Geist Mono", "SF Mono", "Cascadia Code", "ui-monospace", "monospace"],
+      "cjk_fallback": ["PingFang SC", "Noto Sans Mono CJK SC", "Microsoft YaHei UI", "monospace"],
+      "ci_packaging_note": "Reserve monospace for paths, hashes, shortcuts, logs, and numeric IDs; avoid using monospace for long prose paragraphs.",
+      "license": "SIL OFL 1.1"
+    },
+    {
+      "id": "editorial-print-bilingual",
+      "role": "print_serif",
+      "targets": ["web", "pdf-print"],
+      "latin_stack": ["Newsreader", "Source Serif 4", "Instrument Serif", "Georgia", "serif"],
+      "cjk_fallback": ["Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "serif"],
+      "ci_packaging_note": "Embed exact font subsets in PDF exports and verify line-height >= 1.45 for bilingual CJK+Latin print readability.",
+      "license": "SIL OFL 1.1"
+    }
+  ],
+  "illustration_and_media_sources": [
+    {
+      "id": "procedural-monogram-tiles",
+      "name": "Deterministic SVG Monogram & Geometric Tile Generator",
+      "kind": "procedural_monogram",
+      "license": "Generated Original Asset (Project Owned)",
+      "usage_rules": [
+        "Use as the guaranteed fallback whenever a third-party brand/tool has no verified SVG in Simple Icons",
+        "Keep identical corner radius, padding, stroke weight, and WCAG AA contrast ratio as neighboring SVG icon tiles"
+      ],
+      "official_url": "https://www.w3.org/TR/SVG2/"
+    },
+    {
+      "id": "rive-community-interactive",
+      "name": "Rive State-Machine Vector Assets",
+      "kind": "interactive_vector",
+      "license": "MIT Runtime / Check per-asset CC license",
+      "usage_rules": [
+        "Use for interactive onboarding, AI companion presence, and state-driven empty states",
+        "Always supply a static reduced-motion keyframe and non-visual status copy"
+      ],
+      "official_url": "https://rive.app/community/"
+    },
+    {
+      "id": "undraw-humaaans-openpeeps",
+      "name": "Open SVG Editorial Illustration Kits (unDraw / Open Peeps / Lucide Lab)",
+      "kind": "svg_illustrations",
+      "license": "MIT / CC0 (verify kit license)",
+      "usage_rules": [
+        "Retint accent paths to active semantic tokens so illustrations belong to the product palette",
+        "Use only for onboarding, empty states, or conceptual diagrams — never as noisy background wallpaper"
+      ],
+      "official_url": "https://undraw.co/"
+    },
+    {
+      "id": "shader-mesh-textures",
+      "name": "Procedural CSS/WebGL Mesh Gradients & Subtle Grain Textures",
+      "kind": "shader_textures",
+      "license": "Generated Original CSS/GLSL",
+      "usage_rules": [
+        "Keep ambient mesh opacity restrained (<= 14% contrast delta behind text) so surface readability never degrades",
+        "Disable animated shader movement under prefers-reduced-motion"
+      ],
+      "official_url": "https://reactbits.dev/"
+    },
+    {
+      "id": "system-haptics-cues",
+      "name": "Native Platform Haptics & Optional Subtle Audio Feedback",
+      "kind": "audio_haptics",
+      "license": "OS Native APIs",
+      "usage_rules": [
+        "Use native macOS NSHapticFeedbackManager / iOS UIImpactFeedbackGenerator / Android HapticFeedbackConstants for rare confirmations or threshold snaps",
+        "Never make sound the sole indicator of state; respect OS silent/accessibility settings"
+      ],
+      "official_url": "https://developer.apple.com/design/human-interface-guidelines/playing-haptics"
+    }
+  ],
+  "brand_surface_checklist": [
+    "App launcher icon (macOS .icns squircle, Windows .ico multi-resolution 16/24/32/48/256px, Linux PNG/SVG)",
+    "Menu bar / system tray monochrome template icon tested in Light, Dark, and High Contrast",
+    "Window titlebar / taskbar / Dock identity matching launcher artwork",
+    "About dialog & installer/shortcut icon bound to the same brand mark",
+    "Favicon + web manifest icon for Web / WebView shells",
+    "100% symmetric icon coverage across all entity/provider/item card grids"
+  ]
+}

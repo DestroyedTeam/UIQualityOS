@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.ui-quality-os/schemas/effects-catalog.schema.json",
+  "title": "UI Quality OS visual effects, materials, shaders, and micro-interaction recipes",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "catalog_id", "updated_at", "effects"],
+  "properties": {
+    "schema_version": {"const": "uios.effects-catalog/v0.1"},
+    "catalog_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$"},
+    "updated_at": {"type": "string", "format": "date-time"},
+    "effects": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "category",
+          "purpose",
+          "targets",
+          "compatible_style_packs",
+          "implementation_recipes",
+          "parameters",
+          "reduced_motion_fallback",
+          "high_contrast_fallback",
+          "performance_budget",
+          "avoid_when"
+        ],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+          "name": {"type": "string", "minLength": 1},
+          "category": {
+            "enum": [
+              "material_translucency",
+              "window_chrome",
+              "lighting_elevation",
+              "control_micro_craft",
+              "spring_physics",
+              "layout_transition",
+              "ambient_presence",
+              "feedback_state",
+              "shader_canvas"
+            ]
+          },
+          "purpose": {"type": "string", "minLength": 1},
+          "targets": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "compatible_style_packs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+          "implementation_recipes": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {"type": "string", "minLength": 1}
+          },
+          "parameters": {
+            "type": "object",
+            "minProperties": 1
+          },
+          "reduced_motion_fallback": {"type": "string", "minLength": 1},
+          "high_contrast_fallback": {"type": "string", "minLength": 1},
+          "performance_budget": {"type": "string", "minLength": 1},
+          "avoid_when": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    }
+  }
+}

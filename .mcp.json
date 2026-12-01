@@ -2,7 +2,7 @@
   "mcpServers": {
     "ui-quality-os": {
       "command": "bash",
-      "args": ["scripts/run-uios-mcp.sh"],
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/run-uios-mcp.sh"],
       "description": "UI Quality OS local MCP server: style/ecosystem/asset/effects starter-kit recommendations, catalog search, active usage telemetry logging, recency-weighted consumer project harvesting, and historical experience recall."
     }
   }
